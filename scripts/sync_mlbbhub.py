@@ -18,7 +18,21 @@ import time
 import requests
 
 BASE_URL = "https://mlbbhub.com"
-SCHEMA_VERSION = "3.3.5"
+SCHEMA_VERSION = "3.3.8"
+
+GOLD_NON_MM_ALLOW = {"harith", "lunox", "alice", "ruby", "bane", "freya"}
+
+def sanitize_hero_lanes(slug: str, roles: list, lanes: list, flex_lanes: list):
+    r_set = set(roles or [])
+    clean_l = [l for l in (lanes or []) if l in ("EXP", "Jungle", "Mid", "Gold", "Roam")]
+    clean_f = [l for l in (flex_lanes or []) if l in ("EXP", "Jungle", "Mid", "Gold", "Roam")]
+    if slug == "aulus":
+        clean_l = [l for l in clean_l if l != "Gold"] or ["Jungle", "EXP"]
+        clean_f = [l for l in clean_f if l != "Gold"]
+    if "Marksman" not in r_set and slug not in GOLD_NON_MM_ALLOW:
+        clean_f = [l for l in clean_f if l != "Gold"]
+    return clean_l, clean_f
+
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -435,8 +449,8 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
         "title": h.get("title", ""),
         "role": h.get("role") or [],
         "specialty": h.get("specialty") or [],
-        "lane": h.get("lane") or [],
-        "flexLanes": h.get("flexLanes") or [],
+        "lane": sanitize_hero_lanes(hero_slug, h.get("role") or [], h.get("lane") or [], h.get("flexLanes") or [])[0],
+        "flexLanes": sanitize_hero_lanes(hero_slug, h.get("role") or [], h.get("lane") or [], h.get("flexLanes") or [])[1],
         "tier": h.get("tier", "B"),
         "difficulty": h.get("difficulty", 2),
         "stats": h.get("stats") or {},
@@ -611,8 +625,8 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
                     "title": meta.get("title", ""),
                     "role": meta.get("role") or [],
                     "specialty": meta.get("specialty") or [],
-                    "lane": meta.get("lane") or [],
-                    "flexLanes": [],
+                    "lane": sanitize_hero_lanes(meta["slug"], meta.get("role") or [], meta.get("lane") or [], [])[0],
+                    "flexLanes": sanitize_hero_lanes(meta["slug"], meta.get("role") or [], meta.get("lane") or [], [])[1],
                     "tier": meta.get("tier", "B"),
                     "difficulty": meta.get("difficulty", 2),
                     "stats": {},

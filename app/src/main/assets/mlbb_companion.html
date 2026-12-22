@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- OTA_ENGINE_VER: 3.3.5 -->
+<!-- OTA_ENGINE_VER: 3.3.8 -->
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MLBBHub Companion v3.3.5 ULTIMATE — Mobile Legends Builds, 8-Tab Guides, Draft Coach & Overlay</title>
+  <title>MLBBHub Companion v3.3.8 ULTIMATE — Mobile Legends Builds, 8-Tab Guides, Draft Coach & Overlay</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     if (window.tailwind) {
@@ -401,7 +401,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <h1 class="text-xs sm:text-sm md:text-base font-black tracking-tight text-champagne leading-tight truncate">MLBB<span class="text-hexGold">HUB</span></h1>
-              <span class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[9px] font-black tracking-wide shrink-0">v3.3.5</span>
+              <span class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[9px] font-black tracking-wide shrink-0">v3.3.8</span>
               <span id="live-sync-dot" title="Database status" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
             </div>
             <p id="header-meta-sub" class="text-[10px] text-slate-400 font-semibold truncate">134 Heroes • 104 Items • Ultimate HD Pack</p>
@@ -677,7 +677,7 @@
   </main>
 
   <!-- ==================== FULL 8-TAB HERO GUIDE MODAL ==================== -->
-  <div id="guide-modal" class="fixed inset-0 z-50 hidden bg-obsidian/90 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-4">
+  <div id="guide-modal" style="z-index: 1000;" class="fixed inset-0 hidden bg-obsidian/90 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-4">
     <div id="guide-modal-card" class="bg-card border border-hexGold/50 rounded-2xl w-full max-w-4xl max-h-[93vh] flex flex-col overflow-hidden shadow-2xl">
       <div id="guide-modal-header" class="shrink-0 relative border-b border-slate-700/80"></div>
       <div id="guide-tabs-bar" class="shrink-0 flex items-center gap-1 overflow-x-auto no-scrollbar px-2.5 py-2 bg-obsidian/90 border-b border-slate-800"></div>
@@ -686,7 +686,7 @@
   </div>
 
   <!-- ==================== CHAIN PICKER MODAL (5 REAL LANES + ✓ DONE AUTO-COMPUTE + ★ STAR) ==================== -->
-  <div id="picker-modal" class="fixed inset-0 z-50 hidden bg-obsidian/[0.92] backdrop-blur-sm flex items-start justify-center p-1.5 sm:p-4">
+  <div id="picker-modal" style="z-index: 1000;" class="fixed inset-0 hidden bg-obsidian/[0.92] backdrop-blur-sm flex items-start justify-center p-1.5 sm:p-4">
     <div class="bg-card border border-hexGold/55 rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="shrink-0 px-3 py-2 border-b border-slate-800 flex items-center justify-between gap-2 bg-obsidian/90">
         <div class="flex items-center gap-2 min-w-0">
@@ -716,7 +716,7 @@
   </div>
 
   <!-- ==================== 3-SLOT CUSTOM LOADOUT EDITOR MODAL ==================== -->
-  <div id="editor-modal" class="fixed inset-0 z-50 hidden bg-obsidian/90 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+  <div id="editor-modal" style="z-index: 1000;" class="fixed inset-0 hidden bg-obsidian/90 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
     <div class="bg-card border border-hexGold/55 rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="shrink-0 px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2 bg-obsidian/90">
         <span id="editor-title" class="text-xs sm:text-sm font-black text-hexGold truncate">✏️ Custom Loadout Editor</span>
@@ -734,15 +734,15 @@
   </div>
 
   <!-- ==================== ITEM / CODEX / SKIN HD INSPECTOR MODAL ==================== -->
-  <div id="item-modal" class="fixed inset-0 z-50 hidden bg-obsidian/88 backdrop-blur-sm flex items-center justify-center p-3">
+  <div id="item-modal" style="z-index: 1020;" class="fixed inset-0 hidden bg-obsidian/88 backdrop-blur-sm flex items-center justify-center p-3">
     <div id="item-modal-content" class="bg-card border border-hexGold/50 rounded-2xl w-full max-w-md max-h-[88vh] overflow-y-auto p-4 space-y-3 shadow-2xl"></div>
   </div>
 
   <!-- ==================== SETTINGS, OTA & HUD MODAL ==================== -->
-  <div id="sync-modal" class="fixed inset-0 z-50 hidden bg-obsidian/90 backdrop-blur-sm flex items-center justify-center p-2.5">
+  <div id="sync-modal" style="z-index: 1000;" class="fixed inset-0 hidden bg-obsidian/90 backdrop-blur-sm flex items-center justify-center p-2.5">
     <div class="bg-card border border-hexGold/50 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="shrink-0 px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-obsidian/90">
-        <span class="text-sm font-black text-hexGold">⚙️ MLBBHub v3.3.5 Sync, OTA &amp; HUD</span>
+        <span class="text-sm font-black text-hexGold">⚙️ MLBBHub v3.3.8 Sync, OTA &amp; HUD</span>
         <button type="button" data-action="close-sync-modal" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-black">✕</button>
       </div>
       <div class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
@@ -849,7 +849,8 @@
     const SUPPRESS_HEROES = new Set(['franco','kaja','barats']);
     const HEAL_SHIELD_HEROES = new Set(['estes','angela','floryn','rafaela','mathilda','minotaur','diggie','lolita','uranus','esmeralda','yu-zhong','ruby','alice','alpha','thamuz','cici','fredrinn','hylos','alucard','balmond','terizla','lapu-lapu','dyrroth','khaleed','x-borg','lukas','suyou','kalea','gatotkaca','belerick','hanabi','freya']);
     const MAGIC_DPS_HEROES = new Set(['change','chang-e','yve','zhask','kimmy','natan','harith','lunox','cyclops','valir','gord','zhuxin','alice','esmeralda','lylia','odette','julian','aamon']);
-    const MAGIC_BURST_HEROES = new Set(['eudora','kagura','kadita','aurora','pharsa','vale','vexana','novaria','xavier','cecilion','gusion','karina','selena','harley','joy','valentina','luo-yi']);
+    const MAGIC_BURST_HEROES = new Set(['eudora','kagura','kadita','aurora','pharsa','vale','vexana','novaria','xavier','cecilion','gusion','karina','selena','harley','joy','valentina','luo-yi','guinevere','silvanna']);
+    const GOLD_NON_MM_ALLOW = new Set(['harith','lunox','alice','ruby','bane','freya']);
     const AS_BASIC_HEROES = new Set(['miya','moskov','claude','karrie','wanwan','melissa','hanabi','layla','bruno','natan','irithel','sun','argus','zilong','freya','masha','roger','aulus','ling','obsidia']);
 
     const STORE_DRAFT_KEY = 'mlbbhub_draft_v3';
@@ -1248,11 +1249,13 @@
     function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selectedBuildId, manualThreats) {
       const hero = getHero(heroSlug);
       if (!hero) return null;
+      const effLane = lane || getHeroLanes(hero)[0] || 'Gold';
+      const effSafe1v2 = Boolean(safeLane1v2 && effLane === 'Gold');
       const threat = analyzeEnemies(enemies, fedMap, manualThreats);
       const act = threat.active;
       const reasons = [], swaps = [], swappedIdx = new Set();
       const customSlots = getCustomSlots(heroSlug);
-      const curated = (hero.builds && hero.builds.length) ? hero.builds : [inferFallbackBuild(hero, lane)];
+      const curated = (hero.builds && hero.builds.length) ? hero.builds : [inferFallbackBuild(hero, effLane)];
       let chosen = curated[0], isCustomSelected = false;
 
       if (selectedBuildId && selectedBuildId.startsWith('custom_')) {
@@ -1260,7 +1263,7 @@
         const cs = customSlots[sIdx];
         if (cs && cs.items && cs.items.length === 6) {
           isCustomSelected = true;
-          chosen = { id: selectedBuildId, name: cs.label || `Custom #${sIdx+1}`, roleContext: lane || '', notes: `Your saved custom loadout slot #${sIdx+1}.`, items: cs.items, coreItems: [], emblem: cs.emblem || curated[0].emblem, spell: cs.spell || curated[0].spell, blessing: cs.blessing !== undefined ? cs.blessing : curated[0].blessing, flexItems: [] };
+          chosen = { id: selectedBuildId, name: cs.label || `Custom #${sIdx+1}`, roleContext: effLane, notes: `Your saved custom loadout slot #${sIdx+1}.`, items: cs.items, coreItems: [], emblem: cs.emblem || curated[0].emblem, spell: cs.spell || curated[0].spell, blessing: cs.blessing !== undefined ? cs.blessing : curated[0].blessing, flexItems: [] };
         }
       } else if (selectedBuildId && selectedBuildId !== 'auto') {
         chosen = curated.find(b => b.id === selectedBuildId) || curated[0];
@@ -1269,13 +1272,13 @@
         for (const b of curated) {
           let sc = b.slot === 1 ? 2 : 0;
           const txt = `${b.name} ${b.roleContext} ${b.notes || ''}`.toLowerCase();
-          if (lane && b.roleContext && b.roleContext.toLowerCase().includes(lane.toLowerCase())) sc += 4;
-          if (safeLane1v2 && (txt.includes('safe') || txt.includes('defens') || txt.includes('sustain') || txt.includes('late'))) sc += 6;
+          if (effLane && b.roleContext && b.roleContext.toLowerCase().includes(effLane.toLowerCase())) sc += 4;
+          if (effSafe1v2 && (txt.includes('safe') || txt.includes('defens') || txt.includes('sustain') || txt.includes('late'))) sc += 6;
           if (act.has('tanks') && (txt.includes('on-hit') || txt.includes('front-to-back') || txt.includes('tank') || txt.includes('trinity'))) sc += 5;
           if ((act.has('heavyCC') || act.has('physBurst') || act.has('magicBurst')) && (txt.includes('safe') || txt.includes('bruiser') || txt.includes('sustain'))) sc += 4;
           if (sc > bestSc) { bestSc = sc; chosen = b; }
         }
-        if (chosen !== curated[0]) reasons.push({ text: `Auto-selected "${chosen.name}" path for this enemy draft`, safe: safeLane1v2 });
+        if (chosen !== curated[0]) reasons.push({ text: `Auto-selected "${chosen.name}" path for this enemy draft`, safe: effSafe1v2 });
       }
 
       let items = Array.from(new Set((chosen.items || []).map(it => typeof it === 'string' ? it : it.slug).filter(Boolean)));
@@ -1289,85 +1292,185 @@
       let spell = chosen.spell ? Object.assign({}, chosen.spell) : { slug: 'flicker', name: 'Flicker' };
       let blessing = chosen.blessing ? Object.assign({}, chosen.blessing) : null;
 
-      if (!isCustomSelected && (act.size > 0 || safeLane1v2)) {
-        const roles = hero.role || [], magic = isMagicHero(hero), isMM = roles.includes('Marksman'), tankSup = isTankSup(hero);
-        const hasGS = items.includes('golden-staff');
+      const roles = hero.role || [];
+      const magic = isMagicHero(hero);
+      const tankSup = isTankSup(hero);
+      const isAssassinRoam = (effLane === 'Roam' && roles.includes('Assassin') && !roles.includes('Tank') && !roles.includes('Support'));
+      const isFighterRoam = (effLane === 'Roam' && roles.includes('Fighter') && !roles.includes('Assassin'));
+      const isFrontline = tankSup || isFighterRoam;
+      const isMM = roles.includes('Marksman') && !isFrontline;
+      const isPhysMM = isMM && !magic;
+      const isMagicCarry = magic && !isFrontline;
+      const isFighter = !isFrontline && !isMM && !magic && roles.includes('Fighter');
+      const isAssassin = !isFrontline && !isMM && !magic && !isFighter && roles.includes('Assassin');
+
+      if (!isCustomSelected && (act.size > 0 || effSafe1v2)) {
+        let nonBootSwaps = 0;
+        const maxNonBootSwaps = isFrontline ? 3 : 2;
         const trySwap = (targetSlug, newSlug, reason, safeFlag) => {
           if (!newSlug || items.includes(newSlug)) return false;
+          const isBootSwap = BOOTS_SLUGS.has(newSlug);
+          if (!isBootSwap && nonBootSwaps >= maxNonBootSwaps) return false;
+          const hasGS = items.includes('golden-staff');
           if (hasGS && CRIT_CORE_SLUGS.has(newSlug)) return false;
           if (newSlug === 'golden-staff' && items.some(s => CRIT_CORE_SLUGS.has(s))) return false;
           if (LIFEBANE_SLUGS.has(newSlug) && items.some(s => LIFEBANE_SLUGS.has(s) && s !== targetSlug)) return false;
           if (ARMOR_BUSTER_SLUGS.has(newSlug) && items.some(s => ARMOR_BUSTER_SLUGS.has(s) && s !== targetSlug)) return false;
+
           let idx = targetSlug ? items.indexOf(targetSlug) : -1;
+          if (idx !== -1 && swappedIdx.has(idx)) return false;
           if (idx === -1) {
-            for (let i = items.length - 1; i >= 1; i--) { if (!BOOTS_SLUGS.has(items[i]) && !coreSet.has(items[i]) && !swappedIdx.has(i)) { idx = i; break; } }
-            if (idx === -1) idx = items.length - 1;
+            for (let i = items.length - 1; i >= 1; i--) {
+              if (!BOOTS_SLUGS.has(items[i]) && !coreSet.has(items[i]) && !swappedIdx.has(i)) { idx = i; break; }
+            }
+            if (idx === -1) {
+              for (let i = items.length - 1; i >= 2; i--) {
+                if (!BOOTS_SLUGS.has(items[i]) && !swappedIdx.has(i)) { idx = i; break; }
+              }
+            }
+            if (idx === -1) return false;
           }
           const oldName = getItem(items[idx])?.name || items[idx], newName = getItem(newSlug)?.name || newSlug;
-          items[idx] = newSlug; swappedIdx.add(idx);
+          items[idx] = newSlug;
+          swappedIdx.add(idx);
+          if (!isBootSwap) nonBootSwaps++;
           swaps.push({ slot: idx, from: oldName, to: newName, reason });
           reasons.push({ text: `${oldName} → ${newName}: ${reason}`, safe: !!safeFlag });
           return true;
         };
 
+        // 1) Curated Flex Items first (highest fidelity to hero's official guide)
         for (const fx of (chosen.flexItems || [])) {
           const ns = fx.item, rs = fx.replace; if (!ns) continue;
           if (ns === 'wind-of-nature' && act.has('physBurst')) trySwap(rs, ns, 'Counter physical dive/burst (curated flex)');
-          else if (ns === 'rose-gold-meteor' && (act.has('magicBurst') || safeLane1v2)) trySwap(rs, ns, safeLane1v2 ? '1v2 lane anti-dive lifeline shield' : 'Counter magic/mixed burst (curated flex)', safeLane1v2);
+          else if (ns === 'rose-gold-meteor' && (act.has('magicBurst') || effSafe1v2)) trySwap(rs, ns, effSafe1v2 ? '1v2 lane anti-dive lifeline shield' : 'Counter magic/mixed burst (curated flex)', effSafe1v2);
           else if (ns === 'athenas-shield' && act.has('magicBurst')) trySwap(rs, ns, '25% magic damage cut vs Magic Burst (curated flex)');
           else if (ns === 'radiant-armor' && act.has('magicDps')) trySwap(rs, ns, 'Stacking Magic Defense vs Magic DPS (curated flex)');
-          else if (ns === 'malefic-roar' && act.has('tanks')) trySwap(rs, ns, 'Armor shredding vs Tank frontline (curated flex)');
+          else if ((ns === 'malefic-roar' || ns === 'malefic-gun') && act.has('tanks')) trySwap(rs, ns, 'Armor shredding vs Tank frontline (curated flex)');
+          else if (ns === 'divine-glaive' && act.has('tanks')) trySwap(rs, ns, 'Magic PEN vs Tank frontline (curated flex)');
           else if (LIFEBANE_SLUGS.has(ns) && act.has('antiHeal')) trySwap(rs, ns, 'Lifebane 40% heal/shield cut (curated flex)');
-          else if (ns === 'winter-crown' && act.has('physBurst') && act.has('magicBurst')) trySwap(rs, ns, '2s Frozen stasis vs mixed burst');
+          else if (ns === 'winter-crown' && (act.has('physBurst') || act.has('magicBurst'))) trySwap(rs, ns, '2s Frozen stasis vs heavy burst (curated flex)');
         }
+
+        // 2) WRF-Style Boots Decision (Keep Base Boots unless active threat / 1v2 Safe)
         const bIdx = items.findIndex(s => BOOTS_SLUGS.has(s));
         if (bIdx !== -1) {
           const curBootSlug = items[bIdx];
           const curBootName = getItem(curBootSlug)?.name || curBootSlug;
-          const needTough = (act.has('heavyCC') || act.has('suppress') || act.has('magicBurst') || safeLane1v2);
-          const needWarrior = (act.has('physBurst') || act.has('asBasic')) && !magic && !needTough;
+          const needTough = (act.has('heavyCC') || act.has('suppress') || act.has('magicBurst') || effSafe1v2);
+          const needWarrior = (act.has('physBurst') || act.has('asBasic')) && !isMagicCarry && !needTough;
           if (needTough && curBootSlug !== 'tough-boots') {
-            trySwap(curBootSlug, 'tough-boots', safeLane1v2 ? '1v2 Safe Lane CC & poke resistance' : '25% CC reduction & magic resist vs threat', safeLane1v2);
+            trySwap(curBootSlug, 'tough-boots', effSafe1v2 ? '1v2 Safe Lane CC & poke resistance' : '25% CC reduction & magic resist vs threat', effSafe1v2);
           } else if (needWarrior && curBootSlug !== 'warrior-boots') {
             trySwap(curBootSlug, 'warrior-boots', 'Armor boost vs physical threat');
           } else if (!needTough && !needWarrior) {
             reasons.push({ text: `🥾 Boots kept: ${curBootName} (base build fit)`, safe: true });
           }
         }
-        if (!items.some(s => LIFEBANE_SLUGS.has(s)) && act.has('antiHeal')) trySwap(null, tankSup ? 'dominance-ice' : (magic ? 'glowing-wand' : 'sea-halberd'), 'Lifebane 40% heal/shield cut');
-        if (isMM && !items.includes('wind-of-nature') && !items.includes('winter-crown') && act.has('physBurst')) trySwap(null, 'wind-of-nature', '2s Physical Immunity vs physical dive');
-        if (safeLane1v2 && isMM && !items.includes('rose-gold-meteor') && !items.includes('wind-of-nature')) trySwap(null, 'rose-gold-meteor', '1v2 Safe Lane emergency shield', true);
-        if (tankSup) {
-          if (act.has('magicBurst') && !items.includes('athenas-shield')) trySwap(null, 'athenas-shield', '25% magic damage cut vs Magic Burst');
-          else if (act.has('magicDps') && !items.includes('radiant-armor')) trySwap(null, 'radiant-armor', 'Stacking magic defense vs Magic DPS');
-          if (act.has('asBasic') && !items.includes('chastise-pauldron') && !items.includes('blade-armor')) trySwap(null, 'chastise-pauldron', 'Cuts attacker AS to 80% + low-HP heal');
+
+        // 3) Universal Anti-Heal (All 5 Lanes)
+        if (!items.some(s => LIFEBANE_SLUGS.has(s)) && act.has('antiHeal')) {
+          trySwap(null, isFrontline ? 'dominance-ice' : (isMagicCarry ? 'glowing-wand' : 'sea-halberd'), 'Lifebane 40% heal/shield cut');
         }
-        if (act.has('suppress')) reasons.push({ text: '⛔ Suppression Warning: Purify CANNOT cleanse Franco/Kaja/Barats ult — respect vision & hold Flicker/Winter Crown.', safe: true });
-        else if (lane !== 'Jungle' && act.has('heavyCC') && threat.heavyCC >= 2.5 && spell.slug !== 'purify' && !tankSup) {
-          spell = { slug: 'purify', name: 'Purify' }; reasons.push({ text: 'Battle Spell → Purify: Heavy hard-CC draft', safe: true });
-        } else if (safeLane1v2 && lane === 'Gold' && spell.slug === 'inspire' && act.has('heavyCC')) {
-          spell = { slug: 'flicker', name: 'Flicker' }; reasons.push({ text: 'Battle Spell → Flicker: safer 1v2 escape', safe: true });
+
+        // 4) Role & Lane-Specific Fallback Counter Items (Full 5-Lane Coverage)
+        if (isPhysMM) {
+          if (act.has('physBurst') && !items.includes('wind-of-nature') && !items.includes('winter-crown')) {
+            trySwap(null, 'wind-of-nature', '2s Physical Immunity vs physical dive');
+          }
+          if ((effSafe1v2 || act.has('magicBurst')) && !items.includes('rose-gold-meteor') && !items.includes('athenas-shield')) {
+            trySwap(null, 'rose-gold-meteor', effSafe1v2 ? '1v2 Safe Lane emergency shield' : 'Lifeline shield vs Magic Burst', effSafe1v2);
+          }
+          if (act.has('tanks') && !items.some(s => ARMOR_BUSTER_SLUGS.has(s)) && !items.includes('demon-hunter-sword')) {
+            trySwap(null, 'malefic-gun', 'Armor Buster % PEN + range vs Tank frontline');
+          }
+        } else if (isMagicCarry) {
+          if (act.has('tanks') && !items.includes('divine-glaive')) {
+            trySwap(null, 'divine-glaive', 'High % Magic PEN vs Tank frontline');
+          }
+          if ((act.has('physBurst') || (act.has('magicBurst') && threat.magicBurst >= 2)) && !items.includes('winter-crown')) {
+            trySwap(null, 'winter-crown', '2s Frozen immunity vs dive/burst');
+          }
+        } else if (isFighter) {
+          if (act.has('tanks') && !items.some(s => ARMOR_BUSTER_SLUGS.has(s)) && !items.includes('demon-hunter-sword')) {
+            trySwap(null, 'malefic-roar', 'Armor Buster % PEN vs Tank frontline');
+          }
+          if (act.has('magicBurst') && !items.includes('athenas-shield') && !items.includes('radiant-armor') && !items.includes('rose-gold-meteor')) {
+            trySwap(null, 'athenas-shield', '25% magic damage cut vs Magic Burst');
+          } else if (act.has('magicDps') && !items.includes('radiant-armor') && !items.includes('athenas-shield')) {
+            trySwap(null, 'radiant-armor', 'Stacking Magic Defense vs Magic DPS');
+          }
+          if (act.has('physBurst') && !items.includes('antique-cuirass') && !items.includes('queens-wings') && !items.includes('wind-of-nature')) {
+            trySwap(null, 'antique-cuirass', 'Reduces enemy Physical Attack vs physical dive');
+          }
+        } else if (isAssassin) {
+          if (act.has('tanks') && !items.some(s => ARMOR_BUSTER_SLUGS.has(s))) {
+            trySwap(null, 'malefic-roar', 'Armor Buster % PEN vs Tank frontline');
+          }
+          if (act.has('magicBurst') && !items.includes('rose-gold-meteor') && !items.includes('athenas-shield') && !items.includes('winter-crown')) {
+            trySwap(null, 'rose-gold-meteor', 'Lifeline shield vs Magic Burst');
+          }
+        } else if (isFrontline) {
+          if (act.has('magicBurst') && !items.includes('athenas-shield')) {
+            trySwap(null, 'athenas-shield', '25% magic damage cut vs Magic Burst');
+          } else if (act.has('magicDps') && !items.includes('radiant-armor')) {
+            trySwap(null, 'radiant-armor', 'Stacking Magic Defense vs Magic DPS');
+          }
+          if (act.has('asBasic') && !items.includes('chastise-pauldron') && !items.includes('blade-armor')) {
+            trySwap(null, 'chastise-pauldron', 'Cuts attacker AS to 80% + low-HP heal');
+          }
+          if (act.has('physBurst') && !items.includes('antique-cuirass')) {
+            trySwap(null, 'antique-cuirass', 'Reduces enemy skill physical burst');
+          }
+        }
+
+        // 5) Smart Battle Spell Guard (Lane-Aware!)
+        if (act.has('suppress')) {
+          reasons.push({ text: '⛔ Suppression Warning: Purify CANNOT cleanse Franco/Kaja/Barats ult — respect vision & hold Flicker/Winter Crown.', safe: true });
+        } else if (act.has('heavyCC') && threat.heavyCC >= 2.5 && spell.slug !== 'purify') {
+          const canAutoPurify = (effLane === 'Gold' || effLane === 'Mid')
+            ? !isFrontline
+            : (effLane === 'EXP' && !isFrontline && !['vengeance','petrify','arrival','revitalize'].includes(spell.slug) && ((hero.stats?.durability || 50) < 60));
+          if (canAutoPurify) {
+            spell = { slug: 'purify', name: 'Purify' };
+            reasons.push({ text: 'Battle Spell → Purify: Heavy hard-CC draft', safe: true });
+          }
+        } else if (effSafe1v2 && effLane === 'Gold' && spell.slug === 'inspire' && act.has('heavyCC')) {
+          spell = { slug: 'flicker', name: 'Flicker' };
+          reasons.push({ text: 'Battle Spell → Flicker: safer 1v2 escape', safe: true });
         }
       }
 
+      // 6) Lane Spell & Blessing Enforcement (including Dire Hit for Assassin Roam!)
       if (!isCustomSelected) {
-        if (lane === 'Jungle') {
+        if (effLane === 'Jungle') {
           spell = { slug: 'retribution', name: 'Retribution' };
-          if (!blessing || !JUNGLE_BLESSINGS.some(b => b.slug === blessing.slug)) blessing = isTankSup(hero) ? JUNGLE_BLESSINGS[2] : (isMagicHero(hero) ? JUNGLE_BLESSINGS[1] : JUNGLE_BLESSINGS[0]);
-        } else if (lane === 'Roam') {
-          if (!blessing || !ROAM_BLESSINGS.some(b => b.slug === blessing.slug)) blessing = (HEAL_SHIELD_HEROES.has(hero.slug) && (hero.role || []).includes('Support')) ? ROAM_BLESSINGS[2] : ROAM_BLESSINGS[0];
+          if (!blessing || !JUNGLE_BLESSINGS.some(b => b.slug === blessing.slug)) {
+            blessing = isFrontline ? JUNGLE_BLESSINGS[2] : (isMagicCarry ? JUNGLE_BLESSINGS[1] : JUNGLE_BLESSINGS[0]);
+          }
+        } else if (effLane === 'Roam') {
+          if (!blessing || !ROAM_BLESSINGS.some(b => b.slug === blessing.slug)) {
+            blessing = (HEAL_SHIELD_HEROES.has(hero.slug) && roles.includes('Support'))
+              ? ROAM_BLESSINGS[2]
+              : (isAssassinRoam ? ROAM_BLESSINGS[3] : ROAM_BLESSINGS[0]);
+          }
+          if (spell.slug === 'retribution') spell = { slug: 'flicker', name: 'Flicker' };
         } else {
           blessing = null;
           if (spell.slug === 'retribution') spell = { slug: 'flicker', name: 'Flicker' };
         }
       }
 
-      items = enforceMlbbRules(items, coreSet, reasons);
+      // 7) Manual 1-Tap Flex Swap (applied BEFORE final rule enforcement so passive conflicts are replaced cleanly!)
       const allFlexItems = (chosen.flexItems || []).filter(fx => fx.item).slice(0, 4);
       const spSwap = state.draft.activeSpareSwap;
       let appliedSpareSlug = null;
       if (spSwap && spSwap.heroSlug === heroSlug && spSwap.item && !items.includes(spSwap.item)) {
-        let repIdx = spSwap.replace ? items.indexOf(spSwap.replace) : -1;
+        let repIdx = -1;
+        if (LIFEBANE_SLUGS.has(spSwap.item)) repIdx = items.findIndex(s => LIFEBANE_SLUGS.has(s));
+        else if (ARMOR_BUSTER_SLUGS.has(spSwap.item)) repIdx = items.findIndex(s => ARMOR_BUSTER_SLUGS.has(s));
+        else if (BOOTS_SLUGS.has(spSwap.item)) repIdx = items.findIndex(s => BOOTS_SLUGS.has(s));
+        if (repIdx === -1 && spSwap.replace) repIdx = items.indexOf(spSwap.replace);
         if (repIdx === -1) repIdx = items.length - 1;
         const oldNm = getItem(items[repIdx])?.name || items[repIdx];
         const newNm = getItem(spSwap.item)?.name || spSwap.item;
@@ -1377,24 +1480,34 @@
         swaps.push({ slot: repIdx, from: oldNm, to: newNm, reason: spSwap.trigger || 'Manual Flex Swap' });
         reasons.unshift({ text: `🔄 Manual Flex Swap: ${oldNm} → ${newNm}`, safe: true });
       }
+
+      // 8) Final MLBB Unique Passive Guard + Guaranteed 6 Unique Slots
+      const lockedForRules = new Set(coreSet);
+      if (appliedSpareSlug) lockedForRules.add(appliedSpareSlug);
+      items = enforceMlbbRules(items, lockedForRules, reasons);
+      for (const fl of fillerPool) {
+        if (items.length >= 6) break;
+        if (!items.includes(fl)) items.push(fl);
+      }
+
       const totalCost = items.reduce((sum, s) => sum + (getItem(s)?.cost || 0), 0);
       const spareItems = allFlexItems.filter(fx => !items.includes(fx.item) || fx.item === appliedSpareSlug).slice(0, 3);
       const liveMatchups = [];
       (enemies || []).forEach((es, slotIdx) => {
         if (!es) return;
         const eh = getHero(es); if (!eh) return;
-        const isMirror = LANES[slotIdx] === lane;
+        const isMirror = LANES[slotIdx] === effLane;
         const wH = (hero.counterData?.countersThisHero || []).find(x => x.heroSlug === es);
         const sH = (hero.counterData?.thisHeroCounters || []).find(x => x.heroSlug === es);
         const tW = (hero.counters?.weakAgainst || []).find(x => x.heroSlug === es);
         const tS = (hero.counters?.strongAgainst || []).find(x => x.heroSlug === es);
-        if (wH || tW) liveMatchups.push({ enemy: eh, enemyLane: LANES[slotIdx], isMirror, kind: 'weak', adv: wH?.advantagePp || 2.0, dur: wH?.winRateByDuration || null, tip: wH?.tip || tW?.tip || `Play cautiously vs ${eh.name}.` });
-        else if (sH || tS) liveMatchups.push({ enemy: eh, enemyLane: LANES[slotIdx], isMirror, kind: 'strong', adv: sH?.advantagePp || 2.0, dur: sH?.winRateByDuration || null, tip: sH?.tip || tS?.tip || `Favorable trades vs ${eh.name}.` });
+        if (wH || tW) liveMatchups.push({ enemy: eh, enemyLane: LANES[slotIdx], isMirror, kind: 'weak', adv: Number(wH?.advantagePp || 2.0), dur: wH?.winRateByDuration || null, tip: wH?.tip || tW?.tip || `Play cautiously vs ${eh.name}.` });
+        else if (sH || tS) liveMatchups.push({ enemy: eh, enemyLane: LANES[slotIdx], isMirror, kind: 'strong', adv: Number(sH?.advantagePp || 2.0), dur: sH?.winRateByDuration || null, tip: sH?.tip || tS?.tip || `Favorable trades vs ${eh.name}.` });
       });
       liveMatchups.sort((a, b) => (b.isMirror ? 1 : 0) - (a.isMirror ? 1 : 0));
 
       return {
-        hero, lane: lane || getHeroLanes(hero)[0],
+        hero, lane: effLane,
         pathId: chosen.id, pathName: chosen.name, notes: chosen.notes || '',
         availablePaths: curated, customSlots,
         items, coreSet, swappedIdx, swaps, spareItems, appliedSpareSlug, totalCost,
@@ -2181,56 +2294,76 @@
     }
 
     // ==================== DRAG & DROP REORDER ====================
+    let _suppressDragClickUntil = 0;
     function wireEnemyDragDrop(selector, dataAttr, onSwapped) {
       const cards = document.querySelectorAll(selector);
-      let dragIdx = null, ghost = null, pressTimer = null, dragging = false;
+      let dragIdx = null, ghost = null, pressTimer = null, dragging = false, startX = 0, startY = 0;
       function cleanup() {
-        clearTimeout(pressTimer);
+        clearTimeout(pressTimer); pressTimer = null;
+        window.removeEventListener('pointermove', onWinMove);
+        window.removeEventListener('pointerup', onWinUp);
+        window.removeEventListener('pointercancel', cleanup);
         if (ghost) { ghost.remove(); ghost = null; }
         document.querySelectorAll('.enemy-slot-dragging-src,.enemy-slot-drop-hover').forEach(el => el.classList.remove('enemy-slot-dragging-src','enemy-slot-drop-hover'));
         dragIdx = null; dragging = false;
+      }
+      function onWinMove(ev) {
+        if (!dragging) {
+          if (pressTimer && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 10) {
+            cleanup();
+          }
+          return;
+        }
+        if (!ghost) return;
+        ev.preventDefault();
+        ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+        document.querySelectorAll('.enemy-slot-drop-hover').forEach(x => x.classList.remove('enemy-slot-drop-hover'));
+        const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(selector);
+        if (hit && parseInt(hit.dataset[dataAttr], 10) !== dragIdx) hit.classList.add('enemy-slot-drop-hover');
+      }
+      function onWinUp(ev) {
+        const wasDragging = dragging;
+        const srcIdx = dragIdx;
+        if (wasDragging) {
+          _suppressDragClickUntil = Date.now() + 320;
+          const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(selector);
+          if (hit) {
+            const targetIdx = parseInt(hit.dataset[dataAttr], 10);
+            if (!isNaN(targetIdx) && targetIdx !== srcIdx) {
+              const tmp = state.draft.enemies[srcIdx];
+              state.draft.enemies[srcIdx] = state.draft.enemies[targetIdx];
+              state.draft.enemies[targetIdx] = tmp;
+              saveDraftStorage(); haptic('light');
+            }
+          }
+        }
+        cleanup();
+        if (wasDragging && onSwapped) onSwapped();
       }
       cards.forEach(card => {
         const idx = parseInt(card.dataset[dataAttr], 10);
         if (isNaN(idx) || !state.draft.enemies[idx]) return;
         card.addEventListener('pointerdown', ev => {
-          if (ev.target.closest('button[data-action="clear-draft-slot"],button[data-action="toggle-enemy-fed"]')) return;
+          if (ev.button && ev.button !== 0) return;
+          if (ev.target.closest('button[data-action="clear-draft-slot"],button[data-action="toggle-enemy-fed"],button[data-action="picker-clear-enemy-slot"]')) return;
+          cleanup();
+          startX = ev.clientX; startY = ev.clientY;
+          window.addEventListener('pointermove', onWinMove, { passive: false });
+          window.addEventListener('pointerup', onWinUp);
+          window.addEventListener('pointercancel', cleanup);
           pressTimer = setTimeout(() => {
+            pressTimer = null;
             dragging = true; dragIdx = idx; haptic('medium');
             card.classList.add('enemy-slot-dragging-src');
             const eh = getHero(state.draft.enemies[idx]);
+            if (!eh) { cleanup(); return; }
             ghost = document.createElement('div');
             ghost.id = 'enemy-drag-ghost';
             ghost.innerHTML = `${imgTag(heroIcon(eh), heroFb(eh), 'w-11 h-11 rounded-xl object-cover', eh.name)}<span class="text-[9px] font-black text-hexGold truncate w-full text-center">${esc(eh.name)}</span>`;
-            ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+            ghost.style.left = startX + 'px'; ghost.style.top = startY + 'px';
             document.body.appendChild(ghost);
           }, 260);
         });
-        card.addEventListener('pointermove', ev => {
-          if (!dragging || !ghost) return;
-          ev.preventDefault();
-          ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
-          document.querySelectorAll('.enemy-slot-drop-hover').forEach(x => x.classList.remove('enemy-slot-drop-hover'));
-          const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(selector);
-          if (hit && parseInt(hit.dataset[dataAttr], 10) !== dragIdx) hit.classList.add('enemy-slot-drop-hover');
-        });
-        card.addEventListener('pointerup', ev => {
-          clearTimeout(pressTimer);
-          if (!dragging) return;
-          const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(selector);
-          if (hit) {
-            const targetIdx = parseInt(hit.dataset[dataAttr], 10);
-            if (!isNaN(targetIdx) && targetIdx !== dragIdx) {
-              const tmp = state.draft.enemies[dragIdx];
-              state.draft.enemies[dragIdx] = state.draft.enemies[targetIdx];
-              state.draft.enemies[targetIdx] = tmp;
-              saveDraftStorage(); haptic('light');
-            }
-          }
-          cleanup();
-          if (onSwapped) onSwapped();
-        });
-        card.addEventListener('pointercancel', cleanup);
       });
     }
 
@@ -2452,10 +2585,14 @@
       animateModalOpen($('picker-modal'));
       haptic('light');
     }
-    function closePicker(cb) {
+    function closePicker(cb, picked = false) {
+      const wasBaseOverlay = (state.picker.mode === 'base' && IS_OVERLAY);
       state.pickerSwapMode = false; state.pickerSwapSourceIdx = null;
       animateModalClose($('picker-modal'), cb);
       try { if (HAS_BRIDGE && window.AndroidBridge.hideKeyboard) window.AndroidBridge.hideKeyboard(); } catch (_) {}
+      if (!picked && wasBaseOverlay && HAS_BRIDGE && window.AndroidBridge.returnToOverlayBar) {
+        try { window.AndroidBridge.returnToOverlayBar(); } catch (_) {}
+      }
     }
     function nextEmptyEnemySlot(curIdx) {
       for (let step = 1; step <= 5; step++) {
@@ -2524,7 +2661,7 @@
               </div>`;
           }
           return `
-            <button type="button" data-action="picker-select-slot" data-slot="e${idx}" data-chain-idx="${idx}" title="Pick Enemy ${esc(ln)}" class="shrink-0 h-[40px] px-2 rounded-xl border ${chipCls} flex items-center gap-1.5 transition">
+            <button type="button" data-action="picker-select-slot" data-slot="e${idx}" data-chain-idx="${idx}" title="Pick Enemy ${esc(ln)}" class="picker-chain-drag shrink-0 h-[40px] px-2 rounded-xl border ${chipCls} flex items-center gap-1.5 transition">
               ${renderLaneGraphic(ln, 'w-4 h-4')}
               <div class="text-left min-w-0">
                 <div class="text-[8.5px] font-black uppercase ${act ? 'text-hexGold' : (isMirror ? 'text-hexCyan' : 'text-slate-400')}">${LANE_SHORT[idx]}</div>
@@ -2633,10 +2770,19 @@
       $('editor-tabs').innerHTML = [['items','🗡️ 6 Items'],['emblem','🛡️ Emblem & Talents'],['spell','⚡ Spell & Blessing']].map(([id, lbl]) => `<button type="button" data-action="editor-switch-tab" data-etab="${id}" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-black transition ${ed.tab === id ? 'bg-hexCyan/20 border-hexCyan text-hexCyan' : 'bg-obsidian border-slate-800 text-slate-400'}">${lbl}</button>`).join('');
       if (ed.tab === 'items') {
         const cats = ['All','Attack','Magic','Defense','Movement'];
-        const items = state.db.items.filter(it => it.tier >= 3 && (ed.cat === 'All' || (it.categories || []).includes(ed.cat)) && (!ed.q || it.name.toLowerCase().includes(ed.q))).sort((a, b) => b.cost - a.cost);
+        const renderEditorItemsGrid = () => {
+          const grid = $('editor-items-grid');
+          if (!grid) return;
+          const items = state.db.items
+            .filter(it => it.tier >= 3 && (ed.cat === 'All' || (it.categories || []).includes(ed.cat)) && (!ed.q || it.name.toLowerCase().includes(ed.q) || (it.searchText || '').toLowerCase().includes(ed.q)))
+            .sort((a, b) => b.cost - a.cost);
+          grid.innerHTML = items.map(it => `<button type="button" data-action="editor-pick-item" data-slug="${it.slug}" class="rounded-xl bg-obsidian/90 border border-slate-800 hover:border-hexGold p-2 flex items-center gap-2 text-left">${imgTag(itemIcon(it.slug), itemFb(it.slug), 'w-9 h-9 rounded-full object-cover shrink-0', it.name)}<div class="min-w-0"><div class="text-[11px] font-black truncate">${esc(it.name)}</div><div class="text-[9.5px] text-hexGold">${it.cost}g</div></div></button>`).join('') || `<div class="col-span-full text-center py-6 text-[11px] text-slate-400">No items match "${esc(ed.q)}"</div>`;
+        };
         $('editor-body').innerHTML = `<div class="grid grid-cols-6 gap-1.5">${ed.items.map((slug, idx) => { const it = getItem(slug); return `<button type="button" data-action="editor-select-slot" data-idx="${idx}" class="rounded-xl bg-obsidian border ${ed.activeSlot === idx ? 'active-gold-pulse' : 'border-slate-700'} p-1.5 flex flex-col items-center gap-1">${imgTag(itemIcon(slug), itemFb(slug), 'w-10 h-10 rounded-full object-cover', it ? it.name : slug)}<span class="text-[9px] font-bold truncate w-full text-center">${esc(it ? it.name : slug)}</span></button>`; }).join('')}</div><div class="flex items-center justify-between gap-2 text-[10px]"><span class="font-bold text-slate-400">Slot #${ed.activeSlot+1} Buy Order:</span><div class="flex items-center gap-1"><button type="button" data-action="editor-move-item" data-dir="-1" class="px-2.5 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-hexGold text-champagne font-black">◀ Move Left</button><button type="button" data-action="editor-move-item" data-dir="1" class="px-2.5 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-hexGold text-champagne font-black">Move Right ▶</button></div></div>
-          <input id="editor-search" type="text" value="${esc(ed.q)}" placeholder="Pick replacement item for Slot #${ed.activeSlot+1}..." class="w-full px-3 py-1.5 rounded-xl bg-obsidian border border-slate-700 text-xs text-champagne" /><div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${cats.map(c => `<button type="button" data-action="editor-set-cat" data-cat="${c}" class="px-2.5 py-1 rounded-lg border text-[10px] font-black ${ed.cat === c ? 'bg-hexGold/20 border-hexGold text-hexGold' : 'bg-obsidian border-slate-800 text-slate-400'}">${c}</button>`).join('')}</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-60 overflow-y-auto">${items.map(it => `<button type="button" data-action="editor-pick-item" data-slug="${it.slug}" class="rounded-xl bg-obsidian/90 border border-slate-800 hover:border-hexGold p-2 flex items-center gap-2 text-left">${imgTag(itemIcon(it.slug), itemFb(it.slug), 'w-9 h-9 rounded-full object-cover shrink-0', it.name)}<div class="min-w-0"><div class="text-[11px] font-black truncate">${esc(it.name)}</div><div class="text-[9.5px] text-hexGold">${it.cost}g</div></div></button>`).join('')}</div>`;
-        const inp = $('editor-search'); if (inp) inp.oninput = ev => { state.editor.q = ev.target.value.trim().toLowerCase(); renderEditorModal(); };
+          <input id="editor-search" type="text" value="${esc(ed.q)}" placeholder="Pick replacement item for Slot #${ed.activeSlot+1}..." class="w-full px-3 py-1.5 rounded-xl bg-obsidian border border-slate-700 text-xs text-champagne" /><div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${cats.map(c => `<button type="button" data-action="editor-set-cat" data-cat="${c}" class="px-2.5 py-1 rounded-lg border text-[10px] font-black ${ed.cat === c ? 'bg-hexGold/20 border-hexGold text-hexGold' : 'bg-obsidian border-slate-800 text-slate-400'}">${c}</button>`).join('')}</div><div id="editor-items-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-60 overflow-y-auto"></div>`;
+        renderEditorItemsGrid();
+        const inp = $('editor-search');
+        if (inp) inp.oninput = ev => { state.editor.q = ev.target.value.trim().toLowerCase(); renderEditorItemsGrid(); };
       } else if (ed.tab === 'emblem') {
         const curT = ed.emblem.talents || []; while (curT.length < 3) curT.push({ slug:'', name:'Empty', bucket: curT.length === 2 ? 'core' : 'standard' }); ed.emblem.talents = curT;
         $('editor-body').innerHTML = `<div class="space-y-1.5"><div class="text-[10px] font-black uppercase text-hexGold">Main Emblem Set</div><div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">${(state.db.emblems || []).map(em => `<button type="button" data-action="editor-pick-emblem" data-slug="${em.slug}" data-name="${esc(em.name)}" class="rounded-xl bg-obsidian border ${ed.emblem.slug === em.slug ? 'active-gold-pulse' : 'border-slate-800'} p-2 flex items-center gap-2 text-left">${imgTag(emblemIcon(em.slug), emblemFb(em.slug), 'w-7 h-7 rounded-lg shrink-0', em.name)}<span class="text-[10.5px] font-black truncate">${esc(em.name.replace(' Emblem',''))}</span></button>`).join('')}</div></div><div class="space-y-1.5"><div class="text-[10px] font-black uppercase text-hexCyan">3 Talent Slots</div><div class="grid grid-cols-3 gap-1.5">${curT.map((t, ti) => `<button type="button" data-action="editor-select-talent-slot" data-idx="${ti}" class="rounded-xl bg-obsidian border ${ed.activeTalentIdx === ti ? 'active-gold-pulse' : 'border-slate-700'} p-2 flex items-center gap-1.5">${t.slug ? imgTag(talentIcon(t.slug), talentFb(t.slug), 'w-7 h-7 rounded-lg shrink-0', t.name) : ''}<div class="min-w-0 text-left"><div class="text-[8.5px] text-slate-400 font-black uppercase">${ti === 2 ? 'Core' : 'Tier ' + (ti+1)}</div><div class="text-[10px] font-black truncate">${esc(t.name)}</div></div></button>`).join('')}</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-52 overflow-y-auto pt-1">${(state.db.talents || []).map(t => `<button type="button" data-action="editor-pick-talent" data-slug="${t.slug}" data-name="${esc(t.name)}" data-bucket="${esc(t.bucket || 'standard')}" class="rounded-xl bg-obsidian/90 border border-slate-800 hover:border-hexGold p-1.5 flex items-center gap-2 text-left">${imgTag(talentIcon(t.slug), talentFb(t.slug), 'w-7 h-7 rounded-lg shrink-0', t.name)}<span class="text-[10.5px] font-bold truncate">${esc(t.name)}</span></button>`).join('')}</div></div>`;
@@ -2676,7 +2822,7 @@
       const m = (state.db && state.db.meta) || {};
       const fullCnt = state.db ? state.db.heroes.filter(h => h.builds && h.builds.length > 0).length : 0;
       const laneSvgCnt = state.db?.laneSvgs ? Object.keys(state.db.laneSvgs).length : 0;
-      $('sync-status-box').innerHTML = `<div class="flex items-center justify-between"><span class="font-black text-champagne">MLBBHub v3.3.5 ULTIMATE</span><span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-black text-[10px]">Patch ${esc(m.patch || state.db?.patch || '2.2.38')}</span></div><div class="text-slate-400">Heroes: <strong class="text-champagne">${state.db?.heroCount || 0}</strong> (Full 8-Tab: ${fullCnt}) • Items: <strong class="text-champagne">${state.db?.itemCount || 0}</strong>${laneSvgCnt ? ` • ${laneSvgCnt} Official Lane SVGs` : ' • 192px HD Lane Emblems'}</div><div class="text-slate-500 text-[10px]">Last Synced: ${esc(m.syncedAt || state.db?.syncedAt || '-')}</div>`;
+      $('sync-status-box').innerHTML = `<div class="flex items-center justify-between"><span class="font-black text-champagne">MLBBHub v3.3.8 ULTIMATE</span><span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-black text-[10px]">Patch ${esc(m.patch || state.db?.patch || '2.2.38')}</span></div><div class="text-slate-400">Heroes: <strong class="text-champagne">${state.db?.heroCount || 0}</strong> (Full 8-Tab: ${fullCnt}) • Items: <strong class="text-champagne">${state.db?.itemCount || 0}</strong>${laneSvgCnt ? ` • ${laneSvgCnt} Official Lane SVGs` : ' • 192px HD Lane Emblems'}</div><div class="text-slate-500 text-[10px]">Last Synced: ${esc(m.syncedAt || state.db?.syncedAt || '-')}</div>`;
       $('ota-url-input').value = state.prefs.otaUrl || DEFAULT_OTA_URL;
       $('hud-opacity-slider').value = state.prefs.opacity || 92;
       $('hud-opacity-val').textContent = (state.prefs.opacity || 92) + '%';
@@ -2852,6 +2998,7 @@
 
     // ==================== GLOBAL EVENT DELEGATION ====================
     document.addEventListener('click', ev => {
+      if (Date.now() < _suppressDragClickUntil) { ev.preventDefault(); ev.stopPropagation(); return; }
       const el = ev.target.closest('[data-action]');
       if (!el) return;
       const act = el.dataset.action;
@@ -2881,7 +3028,7 @@
       if (act === 'toggle-guide-compare') { haptic('light'); state.guide.showCompare = !state.guide.showCompare; renderHeroGuide(); return; }
       if (act === 'preview-skin') { openSkinPreview(parseInt(el.dataset.idx, 10)); return; }
 
-      if (act === 'quick-draft-hero') { ev.stopPropagation(); const h = getHero(el.dataset.slug); if (!h) return; state.draft.you = h.slug; state.draft.lane = getHeroLanes(h)[0] || state.draft.lane; state.draft.selectedBuildId = 'auto'; recordChampPick(h.slug); saveDraftStorage(); closeHeroGuide(); switchTab('draft'); runAnalysis({ scroll: true }); haptic('medium'); return; }
+      if (act === 'quick-draft-hero') { ev.stopPropagation(); const h = getHero(el.dataset.slug); if (!h) return; const nxtLane = getHeroLanes(h)[0] || state.draft.lane; state.draft.you = h.slug; state.draft.lane = nxtLane; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.excludedCounters = []; if (nxtLane !== 'Gold') state.draft.safeLane1v2 = false; if (nxtLane !== 'Gold' && nxtLane !== 'Roam') { state.draft.ally = null; state.draft.allySpell = ''; } else if (state.draft.ally === h.slug) { state.draft.ally = null; state.draft.allySpell = ''; } recordChampPick(h.slug); saveDraftStorage(); closeHeroGuide(); switchTab('draft'); runAnalysis({ scroll: true }); haptic('medium'); return; }
       if (act === 'pin-guide-base-hud') { ev.stopPropagation(); const h = getHero(el.dataset.slug); if (!h) return; const an = computeCounterBuild(h.slug, getHeroLanes(h)[0], [], {}, false, 'auto', []); if (HAS_BRIDGE) window.AndroidBridge.pinToOverlay(buildHudPayload(an, true)); else showToast(`Pinned ${h.name} to Floating HUD`); haptic('heavy'); return; }
 
       // Draft Setup & Enemy Actions
@@ -2892,6 +3039,8 @@
         if (prevLane !== state.draft.lane) {
           state.draft.selectedBuildId = 'auto';
           state.draft.excludedCounters = [];
+          state.draft.activeSpareSwap = null;
+          if (state.draft.lane !== 'Gold') state.draft.safeLane1v2 = false;
           if (state.draft.lane !== 'Gold' && state.draft.lane !== 'Roam') { state.draft.ally = null; state.draft.allySpell = ''; }
           else if ((prevLane === 'Gold' && state.draft.lane === 'Roam') || (prevLane === 'Roam' && state.draft.lane === 'Gold')) { state.draft.ally = null; state.draft.allySpell = ''; }
         }
@@ -2905,7 +3054,7 @@
       if (act === 'toggle-draft-compare') { state.draft.compareOpen = !state.draft.compareOpen; if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); return; }
       if (act === 'toggle-manual-threat') { haptic('light'); const k = el.dataset.tkey, i = state.draft.manualThreats.indexOf(k); if (i >= 0) state.draft.manualThreats.splice(i,1); else state.draft.manualThreats.push(k); saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
       if (act === 'set-build-path') { haptic('light'); state.draft.selectedBuildId = el.dataset.path; state.draft.activeSpareSwap = null; saveDraftStorage(); refreshAnalysisIfOpen(); return; }
-      if (act === 'pick-counter-rec') { haptic('medium'); state.draft.you = el.dataset.slug; state.draft.selectedBuildId = 'auto'; recordChampPick(el.dataset.slug); saveDraftStorage(); runAnalysis({ scroll: false }); return; }
+      if (act === 'pick-counter-rec') { haptic('medium'); state.draft.you = el.dataset.slug; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; if (state.draft.ally === el.dataset.slug) { state.draft.ally = null; state.draft.allySpell = ''; } recordChampPick(el.dataset.slug); saveDraftStorage(); runAnalysis({ scroll: false }); return; }
       if (act === 'pick-ally-rec') { haptic('light'); state.draft.ally = el.dataset.slug; state.draft.allySpell = ''; saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
       if (act === 'set-ally-spell') { haptic('light'); state.draft.allySpell = state.draft.allySpell === el.dataset.name ? '' : el.dataset.name; saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
       if (act === 'run-analysis') { haptic('heavy'); runAnalysis({ scroll: true }); return; }
@@ -3085,19 +3234,22 @@
       if (act === 'picker-set-lane') { haptic('light'); state.picker.lane = el.dataset.lane; renderPickerModal(); return; }
       if (act === 'picker-choose-hero') {
         const slug = el.dataset.slug; haptic('medium');
-        if (state.picker.mode === 'base') { const h = getHero(slug); const an = computeCounterBuild(slug, getHeroLanes(h)[0], [], {}, false, 'auto', []); closePicker(); if (HAS_BRIDGE && window.AndroidBridge.pinToOverlay) window.AndroidBridge.pinToOverlay(buildHudPayload(an, true)); return; }
+        if (state.picker.mode === 'base') { const h = getHero(slug); const an = computeCounterBuild(slug, getHeroLanes(h)[0], [], {}, false, 'auto', []); closePicker(null, true); if (HAS_BRIDGE && window.AndroidBridge.pinToOverlay) window.AndroidBridge.pinToOverlay(buildHudPayload(an, true)); return; }
         if (state.picker.mode === 'sim') { const t = state.picker.simTarget; state.sim[t.side + t.kind][t.idx] = slug; closePicker(); renderDraftSimTab(); return; }
         const sid = state.picker.slot;
         if (sid === 'you') {
-          state.draft.you = slug; state.draft.selectedBuildId = 'auto'; recordChampPick(slug);
+          state.draft.you = slug; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null;
+          if (state.draft.ally === slug) { state.draft.ally = null; state.draft.allySpell = ''; }
+          recordChampPick(slug);
           saveDraftStorage();
-          closePicker(() => { renderDraftTab(); refreshAnalysisIfOpen(); });
+          closePicker(() => { renderDraftTab(); refreshAnalysisIfOpen(); }, true);
           return;
         }
         if (sid === 'ally') {
           state.draft.ally = slug; state.draft.allySpell = '';
+          if (state.draft.you === slug) { state.draft.you = null; state.draft.activeSpareSwap = null; }
           saveDraftStorage();
-          closePicker(() => { renderDraftTab(); refreshAnalysisIfOpen(); });
+          closePicker(() => { renderDraftTab(); refreshAnalysisIfOpen(); }, true);
           return;
         }
         if (sid.startsWith('e')) {
@@ -3227,7 +3379,7 @@
         haptic('medium');
         const sp = document.createElement('div');
         sp.id = 'app-splash';
-        sp.innerHTML = `<div class="relative w-48 h-48 flex items-center justify-center"><div class="splash-shockwave"></div><div class="splash-shockwave splash-shockwave-gold"></div><svg class="absolute inset-0 w-full h-full splash-ring-outer" viewBox="0 0 180 180" fill="none"><circle cx="90" cy="90" r="82" stroke="rgba(232,184,75,0.36)" stroke-width="1.2" stroke-dasharray="10 8"/><circle cx="90" cy="8" r="3" fill="#E8B84B"/><circle cx="90" cy="172" r="3" fill="#0AC8B9"/></svg><svg class="absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] splash-ring-inner" viewBox="0 0 156 156" fill="none"><circle cx="78" cy="78" r="68" stroke="rgba(10,200,185,0.44)" stroke-width="1.3" stroke-dasharray="22 12 4 12"/></svg><div class="splash-crest-pop w-24 h-24 rounded-3xl bg-gradient-to-br from-hexFire via-amber-500 to-hexGold flex items-center justify-center shadow-fireGlow border-2 border-amber-200/60"><span class="text-obsidian font-black text-5xl leading-none">M</span></div></div><div class="mt-5 text-center space-y-1.5"><div class="splash-title-in text-2xl font-black tracking-[0.22em] bg-gradient-to-r from-[#FCE8B2] via-hexGold to-hexCyan bg-clip-text text-transparent">MLBBHUB</div><div class="splash-sub-in text-[11px] font-extrabold uppercase tracking-[0.26em] text-hexCyan/90">ULTIMATE COMPANION v3.3.5</div></div>`;
+        sp.innerHTML = `<div class="relative w-48 h-48 flex items-center justify-center"><div class="splash-shockwave"></div><div class="splash-shockwave splash-shockwave-gold"></div><svg class="absolute inset-0 w-full h-full splash-ring-outer" viewBox="0 0 180 180" fill="none"><circle cx="90" cy="90" r="82" stroke="rgba(232,184,75,0.36)" stroke-width="1.2" stroke-dasharray="10 8"/><circle cx="90" cy="8" r="3" fill="#E8B84B"/><circle cx="90" cy="172" r="3" fill="#0AC8B9"/></svg><svg class="absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] splash-ring-inner" viewBox="0 0 156 156" fill="none"><circle cx="78" cy="78" r="68" stroke="rgba(10,200,185,0.44)" stroke-width="1.3" stroke-dasharray="22 12 4 12"/></svg><div class="splash-crest-pop w-24 h-24 rounded-3xl bg-gradient-to-br from-hexFire via-amber-500 to-hexGold flex items-center justify-center shadow-fireGlow border-2 border-amber-200/60"><span class="text-obsidian font-black text-5xl leading-none">M</span></div></div><div class="mt-5 text-center space-y-1.5"><div class="splash-title-in text-2xl font-black tracking-[0.22em] bg-gradient-to-r from-[#FCE8B2] via-hexGold to-hexCyan bg-clip-text text-transparent">MLBBHUB</div><div class="splash-sub-in text-[11px] font-extrabold uppercase tracking-[0.26em] text-hexCyan/90">ULTIMATE COMPANION v3.3.8</div></div>`;
         document.body.appendChild(sp);
         const kill = () => { sp.classList.add('splash-exit'); setTimeout(() => sp.remove(), 420); };
         sp.addEventListener('click', kill);
@@ -3336,14 +3488,23 @@
       if (HAS_BRIDGE && window.AndroidBridge.setOverlayOpacity) window.AndroidBridge.setOverlayOpacity(v);
     });
     ['guide-modal','picker-modal','editor-modal','item-modal','sync-modal'].forEach(id => {
-      $(id).addEventListener('click', ev => { if (ev.target.id === id) animateModalClose($(id)); });
+      $(id).addEventListener('click', ev => { if (ev.target.id === id) { if (id === 'picker-modal') closePicker(); else animateModalClose($(id)); } });
     });
 
     // ==================== ANDROID & OVERLAY HOOKS ====================
     window.onAndroidOverlayStatus = msg => showToast(msg);
     window.onOtaSyncComplete = (ok, msg) => { if ($('ota-result-msg')) $('ota-result-msg').textContent = (ok ? '✅ ' : '⚠️ ') + msg; showToast(msg); if (ok) loadDatabase(); };
-    window.syncUserPrefsFromStorage = reload => { loadStorage(); if (reload) loadDatabase(); else renderDraftTab(); };
-    window.onAppResumeInstantSync = () => { loadStorage(); renderDraftTab(); };
+    function syncActiveViewsFromStorage() {
+      loadStorage();
+      if (!state.db) return;
+      renderDraftTab();
+      refreshAnalysisIfOpen();
+      if (state.tab === 'builds') renderBuildsTab();
+      else if (state.tab === 'hero-tiers') renderHeroTiersTab();
+      else if (state.tab === 'stats') renderStatsTab();
+    }
+    window.syncUserPrefsFromStorage = reload => { if (reload) { loadStorage(); loadDatabase(); } else syncActiveViewsFromStorage(); };
+    window.onAppResumeInstantSync = () => { syncActiveViewsFromStorage(); };
     window.openBaseBuildPickerFromOverlay = () => { switchTab('draft'); openPicker({ mode:'base', slot:'base', lane:'All' }); };
     window.pinBaseBuildForLaneFromOverlay = (champName, targetLane) => {
       if (!state.db) return;
@@ -3354,7 +3515,7 @@
     window.enterInGameFocusFromOverlay = () => { state.inGameFocus = true; document.body.classList.add('ingame-focus'); state.draft.setupCollapsed = true; renderDraftTab(); if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(true); } catch (_) {} };
     window.toggleInGameFocusFromOverlay = () => { state.inGameFocus = !state.inGameFocus; document.body.classList.toggle('ingame-focus', state.inGameFocus); state.draft.setupCollapsed = state.inGameFocus; renderDraftTab(); if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(state.inGameFocus); } catch (_) {} };
     window.pinFromOverlayHeader = () => { if (!state.lastAnalysis && (state.draft.you || state.draft.enemies.some(Boolean))) runAnalysis({ scroll:false, quiet:true }); if (state.lastAnalysis && HAS_BRIDGE && window.AndroidBridge.pinToOverlay) window.AndroidBridge.pinToOverlay(buildHudPayload(state.lastAnalysis, false)); else if (HAS_BRIDGE && window.AndroidBridge.returnToOverlayBar) window.AndroidBridge.returnToOverlayBar(); };
-    window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.lastAnalysis = null; saveDraftStorage(); renderDraftTab(); };
+    window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.safeLane1v2 = false; state.lastAnalysis = null; saveDraftStorage(); renderDraftTab(); };
     window.handleAndroidBack = () => {
       for (const id of ['item-modal','editor-modal','picker-modal','guide-modal','sync-modal']) {
         if (!$(id).classList.contains('hidden')) { animateModalClose($(id)); return 'handled'; }
@@ -3373,10 +3534,15 @@
         (data.items || []).forEach(it => state.itemMap.set(it.slug, it));
         const pushUse = (map, key, slug) => { if (!key) return; if (!map.has(key)) map.set(key, []); const a = map.get(key); if (!a.includes(slug)) a.push(slug); };
         (data.heroes || []).forEach(h => {
-          if (h && h.slug === 'aulus') {
-            h.lane = (h.lane || []).filter(l => l !== 'Gold');
-            h.flexLanes = (h.flexLanes || []).filter(l => l !== 'Gold');
-            if (!h.lane.length) h.lane = ['Jungle', 'EXP'];
+          if (h) {
+            if (h.slug === 'aulus') {
+              h.lane = (h.lane || []).filter(l => l !== 'Gold');
+              h.flexLanes = (h.flexLanes || []).filter(l => l !== 'Gold');
+              if (!h.lane.length) h.lane = ['Jungle', 'EXP'];
+            }
+            if (!(h.role || []).includes('Marksman') && !GOLD_NON_MM_ALLOW.has(h.slug)) {
+              h.flexLanes = (h.flexLanes || []).filter(l => l !== 'Gold');
+            }
           }
           state.heroMap.set(h.slug, h);
           (h.builds || []).forEach(b => {
