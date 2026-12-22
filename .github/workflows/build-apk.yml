@@ -1,1 +1,100 @@
+name: Build MLBBHub APK & Daily Sync
 
+on:
+  workflow_dispatch:
+    inputs:
+      skip_sync:
+        description: 'Skip live MLBBHub sync (use existing data/mlbb_bundle.json)'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '0 4 * * *'
+  push:
+    branches: [ main, master ]
+    paths-ignore:
+      - 'data/mlbb_bundle.json'
+      - 'README.md'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Auto-Unpack MLBBHub ZIP (if uploaded from mobile)
+        run: |
+          ZIP_FILE=$(ls MLBBHubCompanion*.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Found $ZIP_FILE — unpacking project files..."
+            unzip -o "$ZIP_FILE" -x ".github/*"
+            rm -f "$ZIP_FILE"
+            printf "app/src/main/assets/web/icons/\n*.apk\n.gradle/\nbuild/\napp/build/\n" > .gitignore
+            git config user.name "MLBBHub Bot"
+            git config user.email "bot@mlbbhub-companion.local"
+            git add -A
+            git diff --cached --quiet || (git commit -m "feat: unpack MLBBHub v1.0.0 project [skip ci]" && git push)
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Sync all 134 Heroes (8 Tabs) + 104 Items + Compact Icons
+        if: ${{ !inputs.skip_sync }}
+        run: |
+          pip install --quiet requests Pillow
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python3 scripts/sync_mlbbhub.py --out data/mlbb_bundle.json --no-icons --workers 10
+          else
+            python3 scripts/sync_mlbbhub.py \
+              --out data/mlbb_bundle.json app/src/main/assets/web/data/mlbb_bundle.json \
+              --icons app/src/main/assets/web/icons \
+              --workers 10
+          fi
+
+      - name: Commit updated OTA bundle (if changed)
+        if: ${{ !inputs.skip_sync }}
+        continue-on-error: true
+        run: |
+          git config user.name "MLBBHub Bot"
+          git config user.email "bot@mlbbhub-companion.local"
+          git add data/mlbb_bundle.json
+          git diff --cached --quiet || (git commit -m "chore(ota): sync latest MLBBHub data [skip ci]" && git push)
+
+      - name: Set up JDK 17
+        if: ${{ github.event_name != 'schedule' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.10.2
+        if: ${{ github.event_name != 'schedule' }}
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build Release APK
+        if: ${{ github.event_name != 'schedule' }}
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK
+        if: ${{ github.event_name != 'schedule' }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk MLBBHub-v1.0.0.apk
+          ls -lh MLBBHub-v1.0.0.apk
+
+      - name: Upload MLBBHub APK Artifact
+        if: ${{ github.event_name != 'schedule' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: MLBBHub-v1.0.0-APK
+          path: MLBBHub-v1.0.0.apk
+          retention-days: 30
