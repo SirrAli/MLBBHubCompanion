@@ -1,0 +1,108 @@
+name: Build MLBBHub v3.1.0 ULTIMATE APK & Daily Sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      skip_sync:
+        description: 'Skip live MLBBHub sync (use existing master_mlbb.json)'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '0 4 * * *'
+  push:
+    branches: [ main, master ]
+    paths-ignore:
+      - 'app/src/main/assets/master_mlbb.json'
+      - 'README.md'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Auto-Unpack Latest MLBBHub ZIP (clean upgrade)
+        run: |
+          ZIP_FILE=$(ls -1v MLBBHub-Android-*.zip 2>/dev/null | tail -n 1 || true)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Found latest $ZIP_FILE — cleaning old files & unpacking..."
+            rm -rf app/src/main/assets/web \
+                   app/src/main/java/com/mlbbhub/companion/AppStore.kt \
+                   app/src/main/java/com/mlbbhub/companion/OverlayService.kt \
+                   app/src/main/res/drawable/ic_launcher_bg.xml \
+                   app/src/main/res/drawable/ic_launcher_fg.xml \
+                   app/src/main/res/values/colors.xml \
+                   app/src/main/res/values/strings.xml \
+                   data/mlbb_bundle.json \
+                   .github/workflows/daily-sync.yml \
+                   .github/workflows/probe-mlbbhub.yml
+            unzip -o "$ZIP_FILE" -x ".github/*"
+            rm -f MLBBHub-Android-*.zip MLBBHubCompanion*.zip
+            printf "app/src/main/assets/icons/heroes/\napp/src/main/assets/icons/items/\napp/src/main/assets/icons/emblems/\napp/src/main/assets/icons/talents/\napp/src/main/assets/icons/spells/\napp/src/main/assets/icons/skills/\n*.apk\n.gradle/\nbuild/\napp/build/\n" > .gitignore
+            git config user.name "MLBBHub Bot"
+            git config user.email "bot@mlbbhub-companion.local"
+            git add -A
+            git diff --cached --quiet || (git commit -m "feat: upgrade to MLBBHub v3.1.0 ULTIMATE [skip ci]" && git push)
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Sync 134 Heroes (8 Tabs) + 104 Items + Official Lane SVGs + ~750 HD PNG Icons
+        if: ${{ !inputs.skip_sync }}
+        run: |
+          pip install --quiet requests Pillow
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python3 scripts/sync_mlbbhub.py --out app/src/main/assets/master_mlbb.json --no-icons --workers 12
+          else
+            python3 scripts/sync_mlbbhub.py \
+              --out app/src/main/assets/master_mlbb.json \
+              --icons app/src/main/assets/icons \
+              --workers 12
+          fi
+
+      - name: Commit updated OTA master_mlbb.json (if changed)
+        if: ${{ !inputs.skip_sync }}
+        continue-on-error: true
+        run: |
+          git config user.name "MLBBHub Bot"
+          git config user.email "bot@mlbbhub-companion.local"
+          git add app/src/main/assets/master_mlbb.json
+          git diff --cached --quiet || (git commit -m "chore(ota): sync latest MLBBHub master_mlbb.json [skip ci]" && git push)
+
+      - name: Set up JDK 17
+        if: ${{ github.event_name != 'schedule' }}
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        if: ${{ github.event_name != 'schedule' }}
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Signed Release ULTIMATE APK
+        if: ${{ github.event_name != 'schedule' }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Rename Signed ULTIMATE APK
+        if: ${{ github.event_name != 'schedule' }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk MLBBHub-v3.1.0-ULTIMATE.apk
+          ls -lh MLBBHub-v3.1.0-ULTIMATE.apk
+
+      - name: Upload MLBBHub v3.1.0 ULTIMATE APK Artifact
+        if: ${{ github.event_name != 'schedule' }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: MLBBHub-v3.1.0-ULTIMATE-APK
+          path: MLBBHub-v3.1.0-ULTIMATE.apk
+          retention-days: 30
