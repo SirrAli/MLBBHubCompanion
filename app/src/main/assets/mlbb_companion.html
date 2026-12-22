@@ -1117,7 +1117,27 @@
       const late = gp.strongestPhase === 'late' ? `${h.name} peaks in Late Game — protect your positioning around Lord dances, hold defensive actives (${analysis.items.includes('wind-of-nature') ? 'Wind of Nature' : analysis.items.includes('winter-crown') ? 'Winter Crown' : 'Immortality/Flicker'}), and melt whoever steps up.`
         : gp.strongestPhase === 'early' ? `${h.name} spikes Early/Mid — force Enhanced Lord before 16 minutes to close before enemy hyper-carries outscale.`
         : `Control Lord bushes first, bait key enemy ultimates${act.has('suppress') ? ' (especially Suppression!)' : ''}, and end cleanly off a pick.`;
-      return { early, mid, late };
+      let duoTip = '';
+      if ((lane === 'Gold' || lane === 'Roam') && state.draft.ally) {
+        const allyH = getHero(state.draft.ally);
+        const asp = state.draft.allySpell || '';
+        if (allyH) {
+          if (lane === 'Gold') {
+            if (asp === 'Conceal') duoTip = ` Sync with ${allyH.name}'s Conceal engage for surprise backline picks.`;
+            else if (asp === 'Favor') duoTip = ` Take extended trades around ${allyH.name}'s Favor heal procs.`;
+            else if (asp === 'Encourage') duoTip = ` Stay inside ${allyH.name}'s Encourage aura during skirmishes for bonus defense.`;
+            else if (asp === 'Dire Hit') duoTip = ` Follow up immediately on ${allyH.name}'s CC to proc Dire Hit burst.`;
+            else duoTip = ` Play around ${allyH.name}'s engage/peel timings in lane and Turtle fights.`;
+          } else {
+            if (asp === 'Inspire') duoTip = ` Peel & lock targets during ${allyH.name}'s Inspire 8-hit burst window.`;
+            else if (asp === 'Purify') duoTip = ` ${allyH.name} brings Purify — you can engage aggressively without babysitting every CC.`;
+            else if (asp === 'Flicker') duoTip = ` Track ${allyH.name}'s Flicker cooldown before forcing deep tower dives.`;
+            else if (asp === 'Aegis') duoTip = ` Bait enemy dive onto ${allyH.name}'s Aegis shield then counter-engage.`;
+            else duoTip = ` Anchor bush vision for ${allyH.name} and peel dive threats off Gold Lane.`;
+          }
+        }
+      }
+      return { early: early + duoTip, mid, late };
     }
 
     function aggregateBuildStats(itemSlugs) {
@@ -2574,7 +2594,7 @@
       if (act === 'set-build-path') { haptic('light'); state.draft.selectedBuildId = el.dataset.path; saveDraftStorage(); refreshAnalysisIfOpen(); return; }
       if (act === 'pick-counter-rec') { haptic('medium'); state.draft.you = el.dataset.slug; state.draft.selectedBuildId = 'auto'; recordChampPick(el.dataset.slug); saveDraftStorage(); runAnalysis({ scroll: false }); return; }
       if (act === 'pick-ally-rec') { haptic('light'); state.draft.ally = el.dataset.slug; state.draft.allySpell = ''; saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
-      if (act === 'set-ally-spell') { haptic('light'); state.draft.allySpell = state.draft.allySpell === el.dataset.name ? '' : el.dataset.name; saveDraftStorage(); renderDraftTab(); return; }
+      if (act === 'set-ally-spell') { haptic('light'); state.draft.allySpell = state.draft.allySpell === el.dataset.name ? '' : el.dataset.name; saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
       if (act === 'run-analysis') { haptic('heavy'); runAnalysis({ scroll: true }); return; }
 
       if (act === 'toggle-ingame-focus') {

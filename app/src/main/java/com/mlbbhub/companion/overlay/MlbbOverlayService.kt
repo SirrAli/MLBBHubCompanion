@@ -805,7 +805,7 @@ class MlbbOverlayService : Service() {
                 .uppercase()
                 .split(">")
                 .map { it.trim() }
-                .filter { it == "S1" || it == "S2" || it == "S3" || it == "U" || it == "1" || it == "2" || it == "3" }
+                .filter { it == "S1" || it == "S2" || it == "S3" || it == "ULT" || it == "U" || it == "1" || it == "2" || it == "3" }
                 .take(3)
                 .map { k ->
                     HudSlot(
@@ -1085,7 +1085,7 @@ class MlbbOverlayService : Service() {
                 }
                 runesRow.addView(skSep)
                 resolvedSkillSlots.forEachIndexed { idx, sk ->
-                    val skKey = sk.initials.take(2).uppercase()
+                    val skKey = sk.initials.take(3).uppercase()
                     runesRow.addView(
                         buildCircularSkillColumn(
                             rank = idx + 1,
@@ -1166,7 +1166,7 @@ class MlbbOverlayService : Service() {
                 )
             }
             val maxStr = payload.skillOrder.ifBlank {
-                resolvedSkillSlots.joinToString(" > ") { it.initials.take(2).uppercase() }
+                resolvedSkillSlots.joinToString(" > ") { it.initials.take(3).uppercase() }
             }
             skHeaderRow.addView(
                 TextView(this).apply {
@@ -1194,7 +1194,7 @@ class MlbbOverlayService : Service() {
             val skCircleDp = if (isWideScreen) 36 else 28
             val skArrowDp = if (isWideScreen) 16 else 13
             resolvedSkillSlots.forEachIndexed { idx, sk ->
-                val skKey = sk.initials.take(2).uppercase()
+                val skKey = sk.initials.take(3).uppercase()
                 skIconsRow.addView(
                     buildCircularSkillColumn(
                         rank = idx + 1,

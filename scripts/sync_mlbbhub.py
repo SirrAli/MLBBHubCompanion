@@ -472,8 +472,8 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
         "lore": lore,
     }
 
-def download_hd_png(session, url: str, dest: str, max_px: int = 192):
-    if os.path.exists(dest) and os.path.getsize(dest) > 200:
+def download_hd_png(session, url: str, dest: str, max_px: int = 192, overwrite: bool = False):
+    if not overwrite and os.path.exists(dest) and os.path.getsize(dest) > 200:
         return True
     if not url:
         return False
@@ -534,11 +534,10 @@ def scrape_official_lane_svgs(session, sample_html: str, icons_dir: str = None) 
                 if r2.status_code == 200 and "<svg" in r2.text.lower():
                     svg_text = r2.text
                 elif r2.status_code == 200 and icons_dir:
-                    download_hd_png(session, full_u, os.path.join(icons_dir, "lanes", f"lane_{lk}.png"), max_px=192)
+                    download_hd_png(session, full_u, os.path.join(icons_dir, "lanes", f"lane_{lk}.png"), max_px=192, overwrite=True)
             if svg_text and "<svg" in svg_text.lower():
                 svg_clean = re.sub(r'\s(?:width|height)=["\'][^"\']*["\']', '', svg_text)
-                svg_clean = svg_clean.replace('fill="#000"', f'fill="{col}"').replace("fill='#000'", f"fill='{col}'")
-                svg_clean = svg_clean.replace('fill="black"', f'fill="{col}"').replace('fill="currentColor"', f'fill="{col}"')
+                svg_clean = re.sub(r'fill=(["\'])(?:#000(?:000)?|#fff(?:fff)?|black|white|currentColor)\1', f'fill="{col}"', svg_clean, flags=re.I)
                 if 'fill=' not in svg_clean.split('>')[0]:
                     svg_clean = svg_clean.replace("<svg", f'<svg fill="{col}"', 1)
                 lane_svgs[lk] = svg_clean.strip()
