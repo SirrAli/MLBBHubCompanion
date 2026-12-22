@@ -1,4 +1,9 @@
-app/src/main/assets/web/icons/
+app/src/main/assets/icons/heroes/
+app/src/main/assets/icons/items/
+app/src/main/assets/icons/emblems/
+app/src/main/assets/icons/talents/
+app/src/main/assets/icons/spells/
+app/src/main/assets/icons/skills/
 *.apk
 .gradle/
 build/

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="bg_dark">#0B0D12</color>
-    <color name="surface_dark">#141821</color>
-    <color name="gold_accent">#E6B84C</color>
-    <color name="gold_bright">#F6D375</color>
-    <color name="text_primary">#F3F5F9</color>
-</resources>

@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """
-MLBBHub Companion Data & Asset Sync Script
-Scrapes all 134+ heroes (all 8 tabs: Overview, Builds+Flex, Matchups+Synergies,
+MLBBHub Companion v2.1.0-HD Data & High-Res Offline Asset Sync Script
+Scrapes all 134+ MLBB heroes (all 8 tabs: Overview, Builds+Notes+Flex, Matchups+Synergies,
 Skills+Combos, Stats by Rank+History, Patches, Skins, Lore), all 104 items,
-live Tier List, and downloads compact local WebP icons for offline app & overlay use.
+live Tier List, and downloads HD crisp PNG icons (Heroes 220px, Items 160px,
+Emblems/Talents/Spells 128px, and ALL ~500+ Hero Skill icons 128px) for 100% sharp
+offline rendering on 144Hz displays & Native Floating HUD.
 """
 
 import concurrent.futures
 import datetime
+import io
 import json
 import os
 import re
-import sys
 import time
-import urllib.parse
 import requests
 
 BASE_URL = "https://mlbbhub.com"
+SCHEMA_VERSION = "3.0.0"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -26,7 +28,7 @@ HEADERS = {
 def make_session():
     s = requests.Session()
     s.headers.update(HEADERS)
-    adapter = requests.adapters.HTTPAdapter(pool_connections=16, pool_maxsize=16, max_retries=3)
+    adapter = requests.adapters.HTTPAdapter(pool_connections=20, pool_maxsize=20, max_retries=3)
     s.mount("https://", adapter)
     s.mount("http://", adapter)
     return s
@@ -203,6 +205,7 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
     h = fp.get("hero") or {}
     if not h and fallback_meta:
         h = dict(fallback_meta)
+    hero_slug = h.get("slug") or (fallback_meta.get("slug") if fallback_meta else "")
 
     curated = fp.get("curatedBuilds") or {}
     raw_builds = curated.get("builds") or []
@@ -252,8 +255,8 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
             "id": b.get("id", f"build-{len(builds)+1}"),
             "name": b.get("name", "Default Build"),
             "roleContext": b.get("roleContext", ""),
-            "summary": b.get("summary") or b.get("description") or "",
-            "cost": total_cost,
+            "notes": b.get("notes") or b.get("summary") or b.get("description") or "",
+            "cost": b.get("totalCost") or total_cost,
             "items": items_clean,
             "coreItems": [ci.get("slug", "") for ci in (b.get("coreItems") or []) if isinstance(ci, dict)],
             "emblem": {
@@ -268,34 +271,45 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
 
     tab = fp.get("tabData") or {}
 
-    # Skills & Combos
     skills_block = tab.get("skills") or {}
     skills_list = []
-    for sk in (skills_block.get("skills") or []):
+    icon_to_local = {}
+    for sk_idx, sk in enumerate(skills_block.get("skills") or []):
         if isinstance(sk, dict):
+            remote_ico = sk.get("icon", "")
+            local_ico = f"icons/skills/{hero_slug}_{sk_idx}.png" if (hero_slug and remote_ico) else ""
+            if remote_ico and local_ico:
+                icon_to_local[remote_ico] = local_ico
             skills_list.append({
                 "name": sk.get("name", ""),
                 "type": sk.get("type", ""),
                 "description": sk.get("description", ""),
                 "cooldown": sk.get("cooldown"),
                 "manaCost": sk.get("manaCost"),
-                "icon": sk.get("icon", ""),
+                "icon": remote_ico,
+                "localIcon": local_ico,
                 "tags": sk.get("tags") or [],
             })
+
     combos_list = []
     for cb in (tab.get("combos") or []):
         if isinstance(cb, dict):
+            seq = []
+            for s in (cb.get("skillSequence") or []):
+                if isinstance(s, dict):
+                    ri = s.get("skillIcon", "")
+                    seq.append({
+                        "skillId": s.get("skillId"),
+                        "skillIcon": ri,
+                        "localIcon": icon_to_local.get(ri, ""),
+                    })
             combos_list.append({
                 "type": cb.get("type", ""),
                 "title": cb.get("title", ""),
                 "description": cb.get("description", ""),
-                "skillSequence": [
-                    {"skillId": s.get("skillId"), "skillIcon": s.get("skillIcon", "")}
-                    for s in (cb.get("skillSequence") or []) if isinstance(s, dict)
-                ],
+                "skillSequence": seq,
             })
 
-    # Matchups & Synergies
     cd = tab.get("counterData") or {}
     def clean_counter_list(arr):
         res = []
@@ -323,7 +337,6 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
                 "reason": syn.get("reason", ""),
             })
 
-    # Skins
     skins = []
     for sk in (tab.get("skins") or []):
         if isinstance(sk, dict):
@@ -336,7 +349,6 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
                 "hdUrl": sk.get("hdUrl", ""),
             })
 
-    # Lore
     lore_raw = tab.get("lore") or {}
     lore = {
         "backstory": lore_raw.get("backstory", ""),
@@ -344,10 +356,8 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
         "rivals": lore_raw.get("rivals") or [],
     }
 
-    # Stats History
     stats_history = tab.get("statsHistory") or []
 
-    # Rank Stats from statsSeoSlot
     rank_stats = {}
     if fp.get("statsSeoSlot"):
         try:
@@ -377,7 +387,6 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
         except Exception:
             pass
 
-    # Patch History from patchHistorySlot
     patches = []
     if fp.get("patchHistorySlot"):
         try:
@@ -411,7 +420,6 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
         except Exception:
             pass
 
-    # Compute WR / PR / BR delta from statsHistory if available
     wr_delta = 0.0
     pr_delta = 0.0
     if len(stats_history) >= 2:
@@ -422,7 +430,7 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
             pass
 
     return {
-        "slug": h.get("slug", ""),
+        "slug": hero_slug,
         "name": h.get("name", ""),
         "title": h.get("title", ""),
         "role": h.get("role") or [],
@@ -464,33 +472,34 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
         "lore": lore,
     }
 
-def download_icon(session, url: str, dest: str, max_px: int = 96):
-    if os.path.exists(dest) and os.path.getsize(dest) > 100:
+def download_hd_png(session, url: str, dest: str, max_px: int = 192):
+    if os.path.exists(dest) and os.path.getsize(dest) > 200:
         return True
     if not url:
         return False
     full_url = url if url.startswith("http") else (BASE_URL + url)
-    try:
-        r = session.get(full_url, timeout=20)
-        if r.status_code != 200 or len(r.content) < 50:
-            return False
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        # Try shrinking to compact WebP via Pillow if installed (keeps APK tiny!)
+    for attempt in range(2):
         try:
-            from PIL import Image
-            import io
-            img = Image.open(io.BytesIO(r.content)).convert("RGBA")
-            img.thumbnail((max_px, max_px), Image.Resampling.LANCZOS)
-            img.save(dest, format="WEBP", quality=82, method=4)
-            return True
+            r = session.get(full_url, timeout=20)
+            if r.status_code != 200 or len(r.content) < 60:
+                continue
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            try:
+                from PIL import Image
+                img = Image.open(io.BytesIO(r.content)).convert("RGBA")
+                if max(img.size) > max_px:
+                    img.thumbnail((max_px, max_px), Image.Resampling.LANCZOS)
+                img.save(dest, format="PNG", optimize=True)
+                return True
+            except Exception:
+                with open(dest, "wb") as f:
+                    f.write(r.content)
+                return True
         except Exception:
-            with open(dest, "wb") as f:
-                f.write(r.content)
-            return True
-    except Exception:
-        return False
+            time.sleep(0.3 * (attempt + 1))
+    return False
 
-def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 10):
+def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
     t0 = time.time()
     session = make_session()
 
@@ -503,7 +512,6 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 10):
     items_list = parse_items_list_html(items_html)
     tier_list = parse_tier_list_html(tier_html)
 
-    # Also harvest portraits from tier_list in case any hero page misses one
     tl_portraits = {}
     for t_arr in tier_list.values():
         if isinstance(t_arr, list):
@@ -511,11 +519,11 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 10):
                 if isinstance(entry, dict) and entry.get("heroSlug") and entry.get("portrait"):
                     tl_portraits[entry["heroSlug"]] = entry["portrait"]
 
-    print(f"      Found {len(heroes_meta)} heroes, {len(items_list)} items, tier groups={list(tier_list.keys())}")
+    print(f"      Found {len(heroes_meta)} heroes, {len(items_list)} items")
     if len(heroes_meta) < 50:
-        raise RuntimeError(f"Too few heroes scraped ({len(heroes_meta)}) — aborting to protect bundle.")
+        raise RuntimeError(f"Too few heroes scraped ({len(heroes_meta)}) — aborting.")
 
-    print(f"[2/5] Fetching all {len(heroes_meta)} hero pages (8 tabs each) with {workers} workers ...")
+    print(f"[2/5] Fetching all {len(heroes_meta)} hero pages (8 tabs + notes + skills) with {workers} workers ...")
     detailed_heroes = []
     failed = []
 
@@ -548,7 +556,6 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 10):
                 detailed_heroes.append(res)
             else:
                 failed.append(meta["slug"])
-                # Fallback to minimal entry so roster never drops a hero
                 detailed_heroes.append({
                     "slug": meta["slug"],
                     "name": meta.get("name", meta["slug"]),
@@ -586,7 +593,6 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 10):
 
     detailed_heroes.sort(key=lambda x: x["name"].lower())
 
-    # Collect unique emblems, talents, spells discovered across builds
     emblems_map, talents_map, spells_map = {}, {}, {}
     patch_ver = ""
     for h in detailed_heroes:
@@ -603,45 +609,60 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 10):
             if sp.get("slug"):
                 spells_map[sp["slug"]] = {"slug": sp["slug"], "name": sp.get("name", sp["slug"]), "icon": f"/images/spells/{sp['slug']}.webp"}
 
-    # Ensure core Battle Spells always present
-    core_spells = [
+    # Ensure all 7 standard Emblems + 12 Battle Spells always present for Custom Build Editor
+    for slug, name in [
+        ("marksman", "Marksman Emblem"), ("assassin", "Assassin Emblem"), ("mage", "Mage Emblem"),
+        ("fighter", "Fighter Emblem"), ("tank", "Tank Emblem"), ("support", "Support Emblem"),
+        ("common", "Basic Common Emblem"),
+    ]:
+        emblems_map.setdefault(slug, {"slug": slug, "name": name, "icon": f"/images/emblems/{slug}.webp"})
+
+    for slug, name in [
         ("execute", "Execute"), ("retribution", "Retribution"), ("inspire", "Inspire"),
         ("sprint", "Sprint"), ("revitalize", "Revitalize"), ("aegis", "Aegis"),
         ("petrify", "Petrify"), ("purify", "Purify"), ("flameshot", "Flameshot"),
         ("flicker", "Flicker"), ("arrival", "Arrival"), ("vengeance", "Vengeance"),
-    ]
-    for slug, name in core_spells:
+    ]:
         spells_map.setdefault(slug, {"slug": slug, "name": name, "icon": f"/images/spells/{slug}.webp"})
 
-    # [3/5] Download compact local WebP icons if icons_dir provided
     if icons_dir:
-        print(f"[3/5] Downloading compact local icons into {icons_dir} ...")
+        print(f"[3/5] Downloading HD offline PNG pack (Heroes 220px, Items 160px, Emblems/Talents/Spells/Skills 128px) ...")
         jobs = []
         for h in detailed_heroes:
             p_url = h.get("portrait") or h.get("splashArt")
             if p_url:
-                jobs.append((p_url, os.path.join(icons_dir, "heroes", f"{h['slug']}.webp"), 96))
+                jobs.append((p_url, os.path.join(icons_dir, "heroes", f"{h['slug']}.png"), 220))
+            for sk_idx, sk in enumerate(h.get("skills", {}).get("list", [])):
+                if sk.get("icon"):
+                    jobs.append((sk["icon"], os.path.join(icons_dir, "skills", f"{h['slug']}_{sk_idx}.png"), 128))
         for it in items_list:
-            jobs.append((it["icon"], os.path.join(icons_dir, "items", f"{it['slug']}.webp"), 80))
+            jobs.append((it["icon"], os.path.join(icons_dir, "items", f"{it['slug']}.png"), 160))
         for em in emblems_map.values():
-            jobs.append((em["icon"], os.path.join(icons_dir, "emblems", f"{em['slug']}.webp"), 64))
+            jobs.append((em["icon"], os.path.join(icons_dir, "emblems", f"{em['slug']}.png"), 128))
         for tl in talents_map.values():
-            jobs.append((tl["icon"], os.path.join(icons_dir, "talents", f"{tl['slug']}.webp"), 64))
+            jobs.append((tl["icon"], os.path.join(icons_dir, "talents", f"{tl['slug']}.png"), 128))
         for sp in spells_map.values():
-            jobs.append((sp["icon"], os.path.join(icons_dir, "spells", f"{sp['slug']}.webp"), 64))
+            jobs.append((sp["icon"], os.path.join(icons_dir, "spells", f"{sp['slug']}.png"), 128))
 
         ok_icons = 0
-        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
-            for ok in ex.map(lambda args: download_icon(session, *args), jobs):
+        with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
+            for ok in ex.map(lambda args: download_hd_png(session, *args), jobs):
                 if ok:
                     ok_icons += 1
-        print(f"      Downloaded/cached {ok_icons}/{len(jobs)} compact WebP icons")
+        print(f"      Downloaded/cached {ok_icons}/{len(jobs)} HD PNG icons (including all Hero Skills!)")
 
     bundle = {
-        "schemaVersion": 1,
+        "meta": {
+            "schemaVersion": SCHEMA_VERSION,
+            "patch": patch_ver or "2.2.38",
+            "syncedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "source": "mlbbhub.com",
+            "heroCount": len(detailed_heroes),
+            "itemCount": len(items_list),
+            "hdIcons": True,
+        },
         "patch": patch_ver or "2.2.38",
         "syncedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "source": "mlbbhub.com",
         "heroCount": len(detailed_heroes),
         "itemCount": len(items_list),
         "heroes": detailed_heroes,
@@ -651,7 +672,7 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 10):
         "spells": sorted(spells_map.values(), key=lambda x: x["name"]),
     }
 
-    print("[4/5] Writing bundle JSON ...")
+    print("[4/5] Writing master_mlbb.json ...")
     raw_json = json.dumps(bundle, ensure_ascii=False, separators=(",", ":"))
     for p in out_json_paths:
         os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True)
@@ -659,14 +680,14 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 10):
             f.write(raw_json)
         print(f"      Wrote {p} ({len(raw_json)/1024:.1f} KB)")
 
-    print(f"[5/5] Sync complete in {time.time()-t0:.1f}s! Patch={bundle['patch']} Heroes={len(detailed_heroes)} Items={len(items_list)} Failed={failed}")
+    print(f"[5/5] HD Sync complete in {time.time()-t0:.1f}s! Patch={bundle['patch']} Heroes={len(detailed_heroes)} Items={len(items_list)} Failed={failed}")
 
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", nargs="+", default=["data/mlbb_bundle.json", "app/src/main/assets/web/data/mlbb_bundle.json"])
-    ap.add_argument("--icons", default="app/src/main/assets/web/icons")
+    ap.add_argument("--out", nargs="+", default=["app/src/main/assets/master_mlbb.json"])
+    ap.add_argument("--icons", default="app/src/main/assets/icons")
     ap.add_argument("--no-icons", action="store_true")
-    ap.add_argument("--workers", type=int, default=10)
+    ap.add_argument("--workers", type=int, default=12)
     args = ap.parse_args()
     sync_all(args.out, icons_dir=None if args.no_icons else args.icons, workers=args.workers)
