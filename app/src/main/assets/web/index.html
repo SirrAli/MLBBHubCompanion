@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MLBBHub Companion</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="main-body">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-shield">M</div>
+      <div>MLBB<span>Hub</span></div>
+      <span id="patchBadge" class="patch-pill">Patch ...</span>
+    </div>
+    <div class="top-actions">
+      <button id="btnTopOverlay" class="btn btn-gold btn-sm">⚡ Overlay</button>
+    </div>
+  </header>
+
+  <!-- PAGE 1: DRAFT & COUNTER ENGINE -->
+  <section id="page-draft" class="page active">
+    <div class="card card-gold">
+      <div class="card-title">
+        <span>⚔️ Draft Chain Picker</span>
+        <div style="display:flex;gap:6px;">
+          <button id="btnSafe1v2" class="btn btn-xs">🛡️ 1v2 Safe</button>
+          <button id="btnGloryMeta" class="btn btn-xs">🏆 Glory+</button>
+          <button id="btnResetDraft" class="btn btn-xs btn-danger">↺ Reset</button>
+        </div>
+      </div>
+
+      <div id="draftLaneChips" class="chip-row" style="margin-bottom:10px;"></div>
+      <div id="draftSlots" class="draft-slots"></div>
+      <div id="draftSlotHint" class="small muted" style="text-align:center;">Tap any slot to pick a hero • Tap 🔥 on enemies if Fed</div>
+    </div>
+
+    <!-- Dynamic Smart Build Output -->
+    <div id="smartBuildCard" class="card" style="display:none;"></div>
+
+    <!-- Auto-Counter Recommendations -->
+    <div id="counterRecsCard" class="card">
+      <div class="card-title">
+        <span>🎯 Smart Counter-Picks</span>
+        <span id="counterMetaLabel" class="small muted"></span>
+      </div>
+      <div id="counterRecsList"></div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: HEROES (134) -->
+  <section id="page-heroes" class="page">
+    <div class="card">
+      <input id="heroSearch" class="search-input" type="search" placeholder="Search 134 MLBB heroes (e.g. Miya, Hirara, Brody)..." />
+      <div id="heroLaneFilter" class="chip-row" style="margin-top:8px;"></div>
+      <div id="heroSortFilter" class="chip-row" style="margin-top:6px;"></div>
+    </div>
+    <div id="heroesGrid" class="hero-grid"></div>
+  </section>
+
+  <!-- PAGE 3: TIER LIST -->
+  <section id="page-tier" class="page">
+    <div class="card">
+      <div class="card-title">
+        <span>🏆 Live MLBB Tier List</span>
+        <button id="btnTierRankToggle" class="btn btn-xs btn-gold">All Ranks</button>
+      </div>
+      <div id="tierLaneFilter" class="chip-row"></div>
+    </div>
+    <div id="tierListContainer"></div>
+  </section>
+
+  <!-- PAGE 4: ITEMS (104) -->
+  <section id="page-items" class="page">
+    <div class="card">
+      <input id="itemSearch" class="search-input" type="search" placeholder="Search 104 MLBB items, passives (Lifebane, Armor Buster)..." />
+      <div id="itemCatFilter" class="chip-row" style="margin-top:8px;"></div>
+    </div>
+    <div id="itemsList"></div>
+  </section>
+
+  <!-- PAGE 5: SETTINGS & OTA SYNC -->
+  <section id="page-settings" class="page">
+    <div class="card card-gold">
+      <div class="card-title"><span>⚡ Floating Overlay Controls</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <button id="btnStartOv" class="btn btn-gold">Start Overlay</button>
+        <button id="btnStopOv" class="btn btn-danger">Stop Overlay</button>
+        <button id="btnTogglePin" class="btn">📌 Pin Pill: OFF</button>
+        <button id="btnResetPill" class="btn">Reset Position</button>
+      </div>
+      <div class="small muted">Pin locks the floating pill's X/Y position so you never accidentally drag it mid-teamfight.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🔄 Daily OTA Data Sync</span></div>
+      <div id="syncDiagnostics" class="small muted" style="margin-bottom:8px;">Loading diagnostics...</div>
+      <label class="small muted" style="display:block;margin-bottom:4px;">GitHub Raw Bundle URL (`data/mlbb_bundle.json`):</label>
+      <input id="otaUrlInput" class="search-input" type="url" placeholder="https://raw.githubusercontent.com/<user>/<repo>/main/data/mlbb_bundle.json" />
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button id="btnSaveOta" class="btn">Save URL</button>
+        <button id="btnSyncOta" class="btn btn-gold">Sync Latest Data</button>
+      </div>
+      <div id="otaStatusMsg" class="small gold" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🛠️ Custom Builds Backup</span></div>
+      <div id="customBuildsCount" class="small muted" style="margin-bottom:8px;"></div>
+      <button id="btnClearCustom" class="btn btn-danger btn-sm">Clear All Custom Builds</button>
+    </div>
+  </section>
+
+  <!-- FULL 8-TAB HERO DETAIL SHEET -->
+  <div id="heroDetailSheet" class="detail-overlay"></div>
+
+  <!-- GENERIC MODAL (Hero Picker / Item Swapper / Skin Preview) -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <strong id="modalTitle">Select</strong>
+        <button id="modalCloseBtn" class="btn btn-xs">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="draft"><span class="ico">⚔️</span><span>Draft</span></button>
+    <button class="nav-btn" data-page="heroes"><span class="ico">🛡️</span><span>Heroes</span></button>
+    <button class="nav-btn" data-page="tier"><span class="ico">🏆</span><span>Tier List</span></button>
+    <button class="nav-btn" data-page="items"><span class="ico">🗡️</span><span>Items</span></button>
+    <button class="nav-btn" data-page="settings"><span class="ico">⚙️</span><span>Settings</span></button>
+  </nav>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
