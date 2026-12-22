@@ -18,7 +18,7 @@ import time
 import requests
 
 BASE_URL = "https://mlbbhub.com"
-SCHEMA_VERSION = "3.0.0"
+SCHEMA_VERSION = "3.1.0"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -499,6 +499,55 @@ def download_hd_png(session, url: str, dest: str, max_px: int = 192):
             time.sleep(0.3 * (attempt + 1))
     return False
 
+
+def scrape_official_lane_svgs(session, sample_html: str, icons_dir: str = None) -> dict:
+    lane_colors = {"exp": "#FFAF4D", "jungle": "#2ECC71", "mid": "#A78BFA", "gold": "#F5C542", "roam": "#38BDF8"}
+    lane_svgs = {}
+    try:
+        css_hrefs = re.findall(r'href=["\']([^"\']+/_next/static/[^"\']+\.css[^"\']*)["\']', sample_html)
+        css_blob = ""
+        for href in css_hrefs[:6]:
+            u = href if href.startswith("http") else (BASE_URL + href)
+            try:
+                r = session.get(u, timeout=15)
+                if r.status_code == 200:
+                    css_blob += "\n" + r.text
+            except Exception:
+                pass
+        if not css_blob:
+            return lane_svgs
+        for lk, col in lane_colors.items():
+            m = re.search(rf'\.lane-icon-{lk}\b[^}}]*url\((["\']?)([^)"\']+)\1\)', css_blob, re.S)
+            if not m:
+                continue
+            raw_url = m.group(2).strip()
+            svg_text = ""
+            if raw_url.startswith("data:image/svg+xml"):
+                import urllib.parse, base64
+                if ";base64," in raw_url:
+                    svg_text = base64.b64decode(raw_url.split(";base64,", 1)[1]).decode("utf-8", errors="ignore")
+                elif "," in raw_url:
+                    svg_text = urllib.parse.unquote(raw_url.split(",", 1)[1])
+            else:
+                full_u = raw_url if raw_url.startswith("http") else (BASE_URL + raw_url)
+                r2 = session.get(full_u, timeout=15)
+                if r2.status_code == 200 and "<svg" in r2.text.lower():
+                    svg_text = r2.text
+                elif r2.status_code == 200 and icons_dir:
+                    download_hd_png(session, full_u, os.path.join(icons_dir, "lanes", f"lane_{lk}.png"), max_px=192)
+            if svg_text and "<svg" in svg_text.lower():
+                svg_clean = re.sub(r'\s(?:width|height)=["\'][^"\']*["\']', '', svg_text)
+                svg_clean = svg_clean.replace('fill="#000"', f'fill="{col}"').replace("fill='#000'", f"fill='{col}'")
+                svg_clean = svg_clean.replace('fill="black"', f'fill="{col}"').replace('fill="currentColor"', f'fill="{col}"')
+                if 'fill=' not in svg_clean.split('>')[0]:
+                    svg_clean = svg_clean.replace("<svg", f'<svg fill="{col}"', 1)
+                lane_svgs[lk] = svg_clean.strip()
+        if lane_svgs:
+            print(f"      Extracted {len(lane_svgs)} official MLBB lane SVGs from mlbbhub.com CSS: {sorted(lane_svgs.keys())}")
+    except Exception as e:
+        print(f"      Note: official lane SVG extraction skipped ({e}); using 192px HD PNG lane emblems.")
+    return lane_svgs
+
 def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
     t0 = time.time()
     session = make_session()
@@ -511,6 +560,7 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
     heroes_meta = parse_heroes_list_html(heroes_html)
     items_list = parse_items_list_html(items_html)
     tier_list = parse_tier_list_html(tier_html)
+    official_lane_svgs = scrape_official_lane_svgs(session, tier_html, icons_dir=icons_dir)
 
     tl_portraits = {}
     for t_arr in tier_list.values():
@@ -670,6 +720,7 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
         "emblems": sorted(emblems_map.values(), key=lambda x: x["name"]),
         "talents": sorted(talents_map.values(), key=lambda x: x["name"]),
         "spells": sorted(spells_map.values(), key=lambda x: x["name"]),
+        "laneSvgs": official_lane_svgs,
     }
 
     print("[4/5] Writing master_mlbb.json ...")
