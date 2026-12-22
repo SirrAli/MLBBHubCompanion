@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- OTA_ENGINE_VER: 3.1.0 -->
+<!-- OTA_ENGINE_VER: 3.3.1 -->
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MLBBHub Companion v3.1.0 ULTIMATE — Mobile Legends Builds, 8-Tab Guides, Draft Coach & Overlay</title>
+  <title>MLBBHub Companion v3.3.1 ULTIMATE — Mobile Legends Builds, 8-Tab Guides, Draft Coach & Overlay</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     if (window.tailwind) {
@@ -395,13 +395,13 @@
     <div class="max-w-7xl mx-auto px-2.5 sm:px-4 pt-2 pb-1.5 space-y-1.5">
       <div class="flex items-center justify-between gap-2 min-w-0">
         <div class="flex items-center gap-2 min-w-0">
-          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-hexFire via-amber-500 to-hexGold flex items-center justify-center shadow-fireGlow shrink-0 border border-amber-200/40">
+          <button type="button" data-action="replay-splash" title="Replay Splash Intro" class="brand-logo-btn w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-hexFire via-amber-500 to-hexGold flex items-center justify-center shadow-fireGlow shrink-0 border border-amber-200/40 cursor-pointer">
             <span class="text-obsidian font-black text-base leading-none">M</span>
-          </div>
+          </button>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <h1 class="text-xs sm:text-sm md:text-base font-black tracking-tight text-champagne leading-tight truncate">MLBB<span class="text-hexGold">HUB</span></h1>
-              <span class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[9px] font-black tracking-wide shrink-0">v3.1.0</span>
+              <span class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[9px] font-black tracking-wide shrink-0">v3.3.1</span>
               <span id="live-sync-dot" title="Database status" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
             </div>
             <p id="header-meta-sub" class="text-[10px] text-slate-400 font-semibold truncate">134 Heroes • 104 Items • Ultimate HD Pack</p>
@@ -700,8 +700,8 @@
         </div>
       </div>
 
-      <!-- Radiant Pulsing 5-Lane Enemy Chain Bar + ✓ Done X/5 Auto-Compute Button -->
-      <div id="picker-enemy-chain" class="hidden shrink-0 px-2 sm:px-3 py-2 border-b border-slate-800 bg-obsidian/75 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+      <!-- Radiant Pulsing 5-Lane Enemy Chain Bar + Inline ✕ + Clear ✕ + ⇄ Swap + Pinned ✓ Done X/5 -->
+      <div id="picker-enemy-chain" class="hidden shrink-0 px-2 sm:px-3 py-1.5 border-b border-slate-800 bg-obsidian/75 flex items-center gap-1.5"></div>
 
       <div class="shrink-0 px-2.5 py-2 border-b border-slate-800/80 space-y-1.5 bg-card">
         <div id="picker-search-wrap" class="flex items-center gap-1.5">
@@ -721,6 +721,7 @@
       <div class="shrink-0 px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2 bg-obsidian/90">
         <span id="editor-title" class="text-xs sm:text-sm font-black text-hexGold truncate">✏️ Custom Loadout Editor</span>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-action="editor-copy-base" title="Copy curated default items, emblem, talents & spell into this slot" class="px-2 py-1 rounded-lg bg-hexCyan/15 border border-hexCyan/50 text-hexCyan text-[10px] font-black hover:bg-hexCyan hover:text-obsidian transition">📋 Copy Base</button>
           <button type="button" data-action="editor-reset-slot" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-black">🗑 Clear Slot</button>
           <button type="button" data-action="editor-save" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-hexFire to-hexGold text-obsidian text-[11px] font-black">💾 Save</button>
           <button type="button" data-action="close-editor" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-black">✕</button>
@@ -741,7 +742,7 @@
   <div id="sync-modal" class="fixed inset-0 z-50 hidden bg-obsidian/90 backdrop-blur-sm flex items-center justify-center p-2.5">
     <div class="bg-card border border-hexGold/50 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="shrink-0 px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-obsidian/90">
-        <span class="text-sm font-black text-hexGold">⚙️ MLBBHub v3.1.0 Sync, OTA &amp; HUD</span>
+        <span class="text-sm font-black text-hexGold">⚙️ MLBBHub v3.3.1 Sync, OTA &amp; HUD</span>
         <button type="button" data-action="close-sync-modal" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-black">✕</button>
       </div>
       <div class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
@@ -771,12 +772,10 @@
     </div>
   </div>
 
-  <!-- FLOATING DRAFT QUICK-NAV STEPPER -->
-  <div id="draft-quick-nav" class="fixed bottom-4 right-3 sm:bottom-5 sm:right-4 hidden z-30 flex flex-col items-center gap-1.5">
-    <button type="button" data-action="step-draft" data-dir="-1" title="Previous Section" class="w-9 h-9 rounded-full bg-card/95 border border-slate-600 text-slate-200 text-xs font-black shadow">▲</button>
-    <button type="button" data-action="scroll-section" data-target="draft-enemy-slots" title="Enemies" class="w-9 h-9 rounded-full bg-card/95 border border-rose-500/60 text-rose-300 text-xs font-black shadow">🔥</button>
-    <button type="button" data-action="scroll-section" data-target="draft-output" title="Counter Build" class="w-9 h-9 rounded-full bg-card/95 border border-hexGold/70 text-hexGold text-xs font-black shadow-goldGlow">🛡</button>
-    <button type="button" data-action="step-draft" data-dir="1" title="Next Section" class="w-9 h-9 rounded-full bg-card/95 border border-slate-600 text-slate-200 text-xs font-black shadow">▼</button>
+  <!-- FLOATING DRAFT QUICK-NAV STEPPER (EXACT WRF v4.7.0: Tap = Prev/Next Section • Hold = Top/Bottom) -->
+  <div id="draft-quick-nav" style="z-index: 940;" class="fixed bottom-4 right-3 sm:bottom-5 sm:right-4 hidden flex flex-col items-center p-1 gap-1 rounded-full bg-obsidian/90 backdrop-blur-md border border-hexCyan/50 shadow-2xl select-none">
+    <button type="button" id="btn-draft-nav-up" data-action="step-draft" data-dir="-1" title="Tap: Previous Section • Hold: Jump to Top" aria-label="Previous Section (Hold for Top)" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-cardLight/90 border border-hexCyan/60 text-hexCyan hover:bg-hexCyan hover:text-obsidian font-black text-xs sm:text-sm flex items-center justify-center transition select-none">▲</button>
+    <button type="button" id="btn-draft-nav-down" data-action="step-draft" data-dir="1" title="Tap: Next Section • Hold: Jump to Bottom" aria-label="Next Section (Hold for Bottom)" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-cardLight/90 border border-hexGold/60 text-hexGold hover:bg-hexGold hover:text-obsidian font-black text-xs sm:text-sm flex items-center justify-center transition select-none">▼</button>
   </div>
 
   <div id="app-toast" class="px-4 py-2 rounded-2xl bg-card border border-hexGold/70 text-xs font-extrabold text-champagne shadow-goldGlow max-w-[90vw] text-center"></div>
@@ -877,13 +876,16 @@
       draft: {
         lane: 'Gold', you: null, ally: null, allySpell: '',
         enemies: [null, null, null, null, null], // [EXP, Jungle, Mid, Gold, Roam]
-        fed: {}, manualThreats: [],
+        fed: {}, manualThreats: [], excludedCounters: [],
         poolOnly: false, safeLane1v2: false, useGloryMeta: true,
         selectedBuildId: 'auto',
         setupCollapsed: false, threatsOpen: false, compareOpen: false,
+        emblemCollapsed: false, countersCollapsed: false, skillsCollapsed: false, activeSpareSwap: null,
       },
       swapEnemyMode: false,
       swapEnemySourceIdx: null,
+      pickerSwapMode: false,
+      pickerSwapSourceIdx: null,
       customBuilds: {},
       favorites: [],
       recentPicks: [],
@@ -970,13 +972,8 @@
       return `<img src="${esc(primary)}" class="${cls || ''}" alt="${esc(alt || '')}" loading="lazy" onerror="window._imgFallback(this,'${safeFb}')" />`;
     }
 
-    // Official MLBB Lane Icon Renderer: uses official SVG extracted from mlbbhub.com CSS if present, else 192px HD PNG!
+    // Official MLBB Lane Icon Renderer: uses exact official MLBB in-game 192px HD PNG emblems!
     function renderLaneGraphic(lane, szCls) {
-      const lk = String(lane || 'all').toLowerCase();
-      const officialSvg = state.db?.laneSvgs?.[lk];
-      if (officialSvg) {
-        return `<span class="lane-svg-wrap ${szCls || 'w-4 h-4'} shrink-0">${officialSvg}</span>`;
-      }
       return `<img src="${LANE_IMG[lane] || LANE_IMG.All}" class="${szCls || 'w-4 h-4'} object-contain shrink-0" alt="${esc(lane)}" />`;
     }
 
@@ -1063,6 +1060,7 @@
           Object.assign(state.draft, d);
           if (!Array.isArray(state.draft.enemies) || state.draft.enemies.length !== 5) state.draft.enemies = [null,null,null,null,null];
           if (!Array.isArray(state.draft.manualThreats)) state.draft.manualThreats = [];
+          if (!Array.isArray(state.draft.excludedCounters)) state.draft.excludedCounters = [];
           state.draft.fed = state.draft.fed || {};
         }
       } catch (_) {}
@@ -1355,8 +1353,22 @@
       }
 
       items = enforceMlbbRules(items, coreSet, reasons);
+      const allFlexItems = (chosen.flexItems || []).filter(fx => fx.item).slice(0, 4);
+      const spSwap = state.draft.activeSpareSwap;
+      let appliedSpareSlug = null;
+      if (spSwap && spSwap.heroSlug === heroSlug && spSwap.item && !items.includes(spSwap.item)) {
+        let repIdx = spSwap.replace ? items.indexOf(spSwap.replace) : -1;
+        if (repIdx === -1) repIdx = items.length - 1;
+        const oldNm = getItem(items[repIdx])?.name || items[repIdx];
+        const newNm = getItem(spSwap.item)?.name || spSwap.item;
+        items[repIdx] = spSwap.item;
+        swappedIdx.add(repIdx);
+        appliedSpareSlug = spSwap.item;
+        swaps.push({ slot: repIdx, from: oldNm, to: newNm, reason: spSwap.trigger || 'Manual Flex Swap' });
+        reasons.unshift({ text: `🔄 Manual Flex Swap: ${oldNm} → ${newNm}`, safe: true });
+      }
       const totalCost = items.reduce((sum, s) => sum + (getItem(s)?.cost || 0), 0);
-      const spareItems = (chosen.flexItems || []).filter(fx => fx.item && !items.includes(fx.item)).slice(0, 3);
+      const spareItems = allFlexItems.filter(fx => !items.includes(fx.item) || fx.item === appliedSpareSlug).slice(0, 3);
       const liveMatchups = [];
       (enemies || []).forEach((es, slotIdx) => {
         if (!es) return;
@@ -1375,7 +1387,7 @@
         hero, lane: lane || getHeroLanes(hero)[0],
         pathId: chosen.id, pathName: chosen.name, notes: chosen.notes || '',
         availablePaths: curated, customSlots,
-        items, coreSet, swappedIdx, swaps, spareItems, totalCost,
+        items, coreSet, swappedIdx, swaps, spareItems, appliedSpareSlug, totalCost,
         emblem, spell, blessing, threat, reasons, liveMatchups
       };
     }
@@ -1412,11 +1424,12 @@
       return { hero: h, wr, score: Math.round(score * 10) / 10, netAdv: Math.round(netAdv * 10) / 10, why: why.slice(0, 2).join(' • ') || `${useGloryMeta ? 'Glory+' : 'All'} ${wr.toFixed(1)}% WR • Tier ${h.tier}` };
     }
 
-    function recommendCounters(lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta, poolOnly) {
+    function recommendCounters(lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta, poolOnly, excludedArr) {
       if (!state.db) return [];
       const enemySet = new Set((enemies || []).filter(Boolean));
+      const exclSet = new Set(excludedArr || []);
       const allyExcl = (lane === 'Gold' || lane === 'Roam') ? allySlug : null;
-      let pool = state.db.heroes.filter(h => !enemySet.has(h.slug) && h.slug !== allyExcl && (lane === 'All' || getHeroLanes(h).includes(lane)));
+      let pool = state.db.heroes.filter(h => !enemySet.has(h.slug) && !exclSet.has(h.slug) && h.slug !== allyExcl && (lane === 'All' || getHeroLanes(h).includes(lane)));
       if (poolOnly) {
         const favPool = pool.filter(h => isFav(h.slug));
         if (favPool.length) pool = favPool;
@@ -1424,7 +1437,7 @@
       return pool
         .map(h => getPickerSmartScore(h, lane, enemies, fedMap, allyExcl, safeLane1v2, useGloryMeta))
         .sort((a, b) => b.score - a.score)
-        .slice(0, 4);
+        .slice(0, 8);
     }
 
     function computeBestDuoPartners(myLane, refHero) {
@@ -1494,28 +1507,32 @@
     function runAnalysis(opts) {
       if (!state.db) return null;
       const d = state.draft;
-      const top4 = recommendCounters(d.lane, d.enemies, d.fed, d.ally, d.safeLane1v2, d.useGloryMeta, d.poolOnly);
-      const targetSlug = d.you || (top4[0] ? top4[0].hero.slug : null);
+      const ranked = recommendCounters(d.lane, d.enemies, d.fed, d.ally, d.safeLane1v2, d.useGloryMeta, d.poolOnly, d.excludedCounters);
+      const targetSlug = d.you || (ranked[0] ? ranked[0].hero.slug : null);
       if (!targetSlug) {
-        showToast('No hero available for this lane.');
+        showToast('No hero available for this lane (check excluded counters).');
         return null;
       }
       const res = computeCounterBuild(targetSlug, d.lane, d.enemies, d.fed, d.safeLane1v2, d.selectedBuildId, d.manualThreats);
       if (!res) return null;
-      res.top4 = top4;
+      const activeIdx = ranked.findIndex(x => x.hero.slug === res.hero.slug);
+      res.activeRank = activeIdx >= 0 ? (activeIdx + 1) : null;
+      res.activeCounterMeta = activeIdx >= 0 ? ranked[activeIdx] : null;
+      // Top 4 alternative counter picks STRICTLY excluding the currently displayed #1 / active hero!
+      res.altCounters = ranked
+        .map((item, idx) => Object.assign({ rank: idx + 1 }, item))
+        .filter(item => item.hero.slug !== res.hero.slug)
+        .slice(0, 4);
       res.isAutoPicked = !d.you;
       state.lastAnalysis = res;
       renderDraftTab();
       renderDraftOutput(res);
       pushLiveOverlayUpdate();
+      updateDraftQuickNavVisibility();
       if (!opts || opts.scroll !== false) {
         setTimeout(() => {
-          const out = $('draft-output');
-          if (out && !out.classList.contains('hidden')) {
-            out.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            out.classList.add('section-focus-flash');
-            setTimeout(() => out.classList.remove('section-focus-flash'), 450);
-          }
+          const targetEl = $('draft-hero-banner') || $('draft-output');
+          if (targetEl && !targetEl.classList.contains('hidden')) scrollToDraftElement(targetEl);
         }, 60);
       }
       if (!opts || !opts.quiet) {
@@ -1537,7 +1554,7 @@
         if (sec) sec.classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('#main-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      $('draft-quick-nav')?.classList.toggle('hidden', tab !== 'draft' || !state.lastAnalysis);
+      updateDraftQuickNavVisibility();
       if (tab === 'builds') renderBuildsTab();
       if (tab === 'draft') renderDraftTab();
       if (tab === 'hero-tiers') renderHeroTiersTab();
@@ -1627,6 +1644,7 @@
                 <span class="text-[10px] text-slate-400 font-semibold truncate">${esc(b0.name || 'Curated')}</span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="pin-guide-base-hud" data-slug="${h.slug}" title="1-Tap Pin Base Build to Floating HUD" class="px-1.5 py-1 rounded-lg bg-obsidian border border-hexCyan/50 text-hexCyan text-[10px] font-black hover:bg-hexCyan hover:text-obsidian transition">📌</button>
                 <button type="button" data-action="quick-draft-hero" data-slug="${h.slug}" class="px-2 py-1 rounded-lg bg-hexFire/20 border border-hexFire/50 text-hexFire text-[10px] font-black hover:bg-hexFire hover:text-obsidian transition">⚔️ Draft</button>
                 <button type="button" data-action="open-guide" data-slug="${h.slug}" class="px-2 py-1 rounded-lg bg-obsidian border border-hexGold/45 text-hexGold text-[10px] font-black hover:bg-hexGold hover:text-obsidian transition">8 Tabs</button>
               </div>
@@ -1912,17 +1930,16 @@
       // Hide draft-output if not yet computed!
       if (!state.lastAnalysis) {
         $('draft-output').classList.add('hidden');
-        $('draft-quick-nav')?.classList.add('hidden');
       }
+      updateDraftQuickNavVisibility();
     }
 
     // ==================== RENDER COMPUTED OUTPUT (TOP 4 COUNTER-PICKS + SMART BUILD + GAMEPLAN) ====================
     function renderDraftOutput(res) {
       const out = $('draft-output');
       const d = state.draft;
-      if (!res) { out.classList.add('hidden'); $('draft-quick-nav')?.classList.add('hidden'); return; }
+      if (!res) { out.classList.add('hidden'); updateDraftQuickNavVisibility(); return; }
       out.classList.remove('hidden');
-      if (state.tab === 'draft') $('draft-quick-nav')?.classList.remove('hidden');
 
       const pathChips = [
         `<button type="button" data-action="set-build-path" data-path="auto" class="px-2.5 py-1 rounded-xl border text-[10.5px] font-black transition whitespace-nowrap ${d.selectedBuildId === 'auto' ? 'bg-hexFire/25 border-hexFire text-champagne' : 'bg-obsidian border-slate-800 text-slate-400'}">⚡ Auto Smart</button>`,
@@ -1932,55 +1949,33 @@
 
       const comparePaths = [...res.availablePaths, ...res.customSlots.filter(Boolean).map((cs, i) => ({ name: cs.label || `Custom #${i+1}`, items: cs.items }))];
       const gameplan = buildOfflineGameplan(res);
-      const top4 = res.top4 || [];
+      const altPicks = res.altCounters || [];
+      const exclCnt = (d.excludedCounters || []).length;
+      const altHeading = res.activeRank === 1
+        ? `Next ${altPicks.length} ${d.lane} Counter Picks (#2–#${altPicks.length + 1} • Tap to Lock • ✕ Taken/Banned)`
+        : `Top ${altPicks.length} Other ${d.lane} Counter Picks (Tap to Lock • ✕ Taken/Banned)`;
 
-      out.innerHTML = `
-        <!-- TOP 4 COMPUTED COUNTER-PICKS (ONLY SHOWN AFTER COMPUTE / DONE!) -->
-        ${top4.length ? `
-          <div id="draft-counters-section" class="hex-card-cyan rounded-2xl p-3 space-y-2 ${state.inGameFocus ? 'hidden' : ''}">
-            <div class="flex items-center justify-between flex-wrap gap-2">
-              <span class="text-xs font-black uppercase tracking-wide text-emerald-400">🎯 Top 4 ${esc(d.lane)} Counter-Picks ${d.poolOnly ? '(★ My Pool)' : ''}</span>
-              <span class="text-[10px] text-slate-400 font-semibold">Tap any hero to lock &amp; inspect build</span>
-            </div>
-            <div id="draft-counters-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-              ${top4.map((r, rIdx) => {
-                const isActive = res.hero.slug === r.hero.slug;
-                return `
-                  <div data-action="pick-counter-rec" data-slug="${r.hero.slug}" class="cursor-pointer rounded-xl p-2 flex items-center gap-2 border transition ${isActive ? 'bg-hexGold/15 border-hexGold shadow-goldGlow' : 'bg-obsidian/90 border-slate-800 hover:border-hexCyan'}">
-                    <div class="relative shrink-0">
-                      ${imgTag(heroIcon(r.hero), heroFb(r.hero), 'w-11 h-11 rounded-xl object-cover border border-slate-700', r.hero.name)}
-                      <span class="absolute -top-1.5 -left-1.5 px-1 rounded bg-hexCyan text-obsidian text-[8.5px] font-black">#${rIdx + 1}</span>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-1">
-                        <span class="text-xs font-black text-champagne truncate">${esc(r.hero.name)}</span>
-                        ${isFav(r.hero.slug) ? '<span class="text-hexGold text-[10px]">★</span>' : ''}
-                        <span class="tier-${r.hero.tier || 'B'} px-1 rounded text-[8.5px] font-black">${r.hero.tier || 'B'}</span>
-                      </div>
-                      <div class="text-[9.5px] text-slate-300 truncate">${esc(r.why)}</div>
-                    </div>
-                    <div class="text-right shrink-0">
-                      <div class="text-xs font-black text-emerald-400">${r.wr.toFixed(1)}%</div>
-                      <div class="text-[8.5px] text-slate-500 font-bold">WR</div>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        ` : ''}
-
-        <!-- MAIN 6-ITEM DYNAMIC COUNTER-BUILD CARD -->
-        <div class="hex-card rounded-2xl p-3 space-y-3 border-hexGold/45">
+      // 1) #1 ACTIVE HERO BANNER (ALWAYS FIRST AT THE TOP!)
+      const heroBannerHtml = state.inGameFocus ? '' : `
+        <div id="draft-hero-banner" class="hex-card-cyan rounded-2xl p-3 space-y-2.5 border-hexCyan/50 shadow-cyanGlow">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              ${imgTag(heroIcon(res.hero), heroFb(res.hero), 'w-10 h-10 rounded-xl object-cover border border-hexGold/60', res.hero.name)}
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="relative shrink-0">
+                ${imgTag(heroIcon(res.hero), heroFb(res.hero), 'w-12 h-12 rounded-2xl object-cover border-2 border-hexGold shadow-goldGlow bg-obsidian', res.hero.name)}
+                ${res.activeRank ? `<span class="absolute -top-1.5 -left-1.5 px-1.5 py-0.5 rounded-md bg-hexCyan text-obsidian text-[9px] font-black shadow">#${res.activeRank}</span>` : ''}
+              </div>
               <div class="min-w-0">
-                <div class="text-xs sm:text-sm font-black text-champagne truncate">${res.isAutoPicked ? '<span class="text-hexCyan mr-1">AUTO #1</span>' : ''}${esc(res.hero.name)} • <span class="text-hexGold">${esc(res.pathName)}</span></div>
-                <div class="text-[10px] text-slate-400 font-semibold">${res.lane} • Total Cost: <span class="text-hexGold font-black">${res.totalCost.toLocaleString()}g</span></div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm sm:text-base font-black text-champagne truncate">${esc(res.hero.name)}</span>
+                  ${res.activeRank === 1 ? `<span class="px-2 py-0.5 rounded-full bg-hexCyan/20 border border-hexCyan/60 text-hexCyan text-[9.5px] font-black uppercase">#1 Best Counter</span>` : ''}
+                  <span class="tier-${res.hero.tier || 'B'} px-1.5 py-0.5 rounded text-[9.5px] font-black">Tier ${res.hero.tier || 'B'}</span>
+                </div>
+                <div class="text-[10.5px] text-slate-300 font-semibold truncate">${res.lane} • <span class="text-hexGold font-black">${esc(res.pathName)}</span> • <span class="text-amber-300 font-black">${res.totalCost.toLocaleString()}g</span></div>
+                ${res.activeCounterMeta?.why ? `<div class="text-[10px] text-emerald-300 font-bold truncate mt-0.5">⚡ ${esc(res.activeCounterMeta.why)}</div>` : ''}
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+              ${res.isAutoPicked ? `<button type="button" data-action="exclude-counter-pick" data-slug="${res.hero.slug}" title="Hero banned/taken? Swap to next counter" class="px-2 py-1.5 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-300 text-[10px] font-black hover:bg-rose-500 hover:text-white transition">✕ Taken/Banned</button>` : `<button type="button" data-action="unlock-my-champ" title="Unlock back to AUTO Best Counter" class="px-2 py-1.5 rounded-xl bg-obsidian border border-hexCyan/55 text-hexCyan text-[10px] font-black hover:bg-hexCyan hover:text-obsidian transition">🔓 Unlock</button>`}
               <button type="button" data-action="copy-current-build" class="px-2 py-1.5 rounded-xl bg-obsidian border border-slate-700 text-slate-300 hover:border-hexGold text-[10px] font-black">📋 Copy</button>
               ${comparePaths.length > 1 ? `<button type="button" data-action="toggle-draft-compare" class="px-2 py-1.5 rounded-xl bg-obsidian border border-slate-700 text-slate-300 hover:border-hexGold text-[10px] font-black">⚖️ Compare</button>` : ''}
               <button type="button" data-action="open-editor" data-slug="${res.hero.slug}" class="px-2.5 py-1.5 rounded-xl bg-cardLight border border-hexCyan/50 text-hexCyan text-[10.5px] font-black hover:bg-hexCyan hover:text-obsidian transition">✏️ Loadouts (3)</button>
@@ -1988,27 +1983,73 @@
               <button type="button" data-action="pin-current-hud" class="btn-fire-shimmer px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-hexFire to-hexGold text-obsidian text-[10.5px] font-black">📌 Pin HUD</button>
             </div>
           </div>
+        </div>
+      `;
 
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">${pathChips}</div>
-          ${res.notes ? `<div class="text-[11px] text-slate-300 bg-obsidian/70 border border-slate-800 rounded-xl px-3 py-2 leading-relaxed">${esc(res.notes)}</div>` : ''}
-          ${d.compareOpen && comparePaths.length > 1 ? renderBuildComparisonTable(comparePaths) : ''}
+      // 2) TOP 4 ALTERNATIVE COUNTER PICKS — COLLAPSIBLE + INDIVIDUAL RESTORE CHIPS!
+      const exclChipsHtml = exclCnt ? `
+        <div class="flex items-center gap-1.5 flex-wrap pt-1 border-t border-slate-800/80">
+          <span class="text-[9.5px] font-black uppercase text-rose-300">Excluded:</span>
+          ${(d.excludedCounters || []).map(sl => `<button type="button" data-action="restore-counter-pick" data-slug="${sl}" title="Tap to restore" class="px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-500/45 text-rose-200 hover:bg-rose-500/30 text-[9.5px] font-bold">${esc(getHero(sl)?.name || sl)} ↺</button>`).join('')}
+          <button type="button" data-action="reset-excluded-counters" class="ml-auto px-2 py-0.5 rounded-lg bg-obsidian border border-slate-700 text-slate-300 hover:text-white text-[9.5px] font-black">Restore All</button>
+        </div>` : '';
 
-          <div id="draft-build-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-            ${res.items.map((slug, idx) => {
-              const it = getItem(slug), isSw = res.swappedIdx.has(idx), isCore = res.coreSet.has(slug);
-              return `
-                <div data-action="inspect-item" data-slug="${slug}" style="--slot-i:${idx}" class="slot-pop-in cursor-pointer relative rounded-xl bg-obsidian/90 border ${isSw ? 'border-hexGold bg-hexGold/10 shadow-goldGlow' : isCore ? 'border-hexCyan/45' : 'border-slate-800'} p-2 flex flex-col items-center text-center gap-1 hover:border-hexFire transition">
-                  ${isSw ? `<span class="absolute top-1 right-1 px-1 rounded bg-hexGold text-obsidian text-[8px] font-black">SWAP</span>` : isCore ? `<span class="absolute top-1 right-1 px-1 rounded bg-hexCyan/25 text-hexCyan text-[8px] font-black">CORE</span>` : ''}
-                  <span class="absolute top-1 left-1.5 text-[8.5px] font-black text-slate-500">#${idx + 1}</span>
-                  ${imgTag(itemIcon(slug), itemFb(slug), 'w-11 h-11 rounded-full object-cover bg-cardLight mt-1', it ? it.name : slug)}
-                  <div class="text-[10px] font-extrabold text-champagne leading-tight line-clamp-2 min-h-[24px]">${esc(it ? it.name : slug)}</div>
-                  <div class="text-[9px] text-hexGold font-bold">${it ? it.cost + 'g' : ''}</div>
-                </div>
-              `;
-            }).join('')}
+      const countersHtml = (!state.inGameFocus && (altPicks.length || exclCnt)) ? (d.countersCollapsed ? `
+        <button type="button" id="draft-counters-section" data-action="toggle-draft-counters" class="w-full hex-card rounded-2xl px-3 py-2 border-emerald-500/35 hover:border-hexGold flex items-center justify-between gap-2 text-left transition">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[11px] font-black uppercase text-emerald-400 whitespace-nowrap">🎯 Next ${altPicks.length} Counters</span>
+            <div class="flex items-center gap-1 overflow-hidden">${altPicks.map(r => imgTag(heroIcon(r.hero), heroFb(r.hero), 'w-6 h-6 rounded-md object-cover border border-slate-700', r.hero.name)).join('')}</div>
           </div>
+          <span class="text-[10px] font-black text-hexCyan shrink-0">Show ▾</span>
+        </button>` : `
+        <div id="draft-counters-section" class="hex-card rounded-2xl p-3 space-y-2 border-emerald-500/35">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-[11px] font-black uppercase tracking-wide text-emerald-400">🎯 ${esc(altHeading)} ${d.poolOnly ? '• ★ My Pool' : ''}</span>
+            <button type="button" data-action="toggle-draft-counters" class="px-2 py-0.5 rounded-lg bg-obsidian border border-slate-700 text-slate-300 hover:text-hexGold text-[9.5px] font-black">Hide ▴</button>
+          </div>
+          <div id="draft-counters-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            ${altPicks.map(r => `
+              <div data-action="pick-counter-rec" data-slug="${r.hero.slug}" class="relative cursor-pointer rounded-xl p-2 pr-7 flex items-center gap-2 border bg-obsidian/90 border-slate-800 hover:border-hexGold transition">
+                <button type="button" data-action="exclude-counter-pick" data-slug="${r.hero.slug}" title="Mark Taken / Banned" class="absolute top-1.5 right-1.5 w-5 h-5 rounded-md bg-card border border-slate-700 hover:border-rose-400 text-[9.5px] text-slate-400 hover:text-rose-300 font-black grid place-items-center z-10">✕</button>
+                <div class="relative shrink-0">
+                  ${imgTag(heroIcon(r.hero), heroFb(r.hero), 'w-10 h-10 rounded-xl object-cover border border-slate-700', r.hero.name)}
+                  <span class="absolute -top-1.5 -left-1.5 px-1 rounded bg-hexGold text-obsidian text-[8.5px] font-black">#${r.rank}</span>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1">
+                    <span class="text-xs font-black text-champagne truncate">${esc(r.hero.name)}</span>
+                    ${isFav(r.hero.slug) ? '<span class="text-hexGold text-[10px]">★</span>' : ''}
+                    <span class="tier-${r.hero.tier || 'B'} px-1 rounded text-[8px] font-black">${r.hero.tier || 'B'}</span>
+                  </div>
+                  <div class="text-[9.5px] text-slate-300 truncate">${esc(r.why)}</div>
+                  <div class="text-[9px] font-black text-emerald-400">${r.wr.toFixed(1)}% WR</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          ${exclChipsHtml}
+        </div>
+      `) : '';
 
-          <div id="draft-emblem-grid" class="grid grid-cols-1 sm:grid-cols-12 gap-2 ${state.inGameFocus ? 'hidden' : ''}">
+      // 3) EMBLEM + TALENTS + SPELL SECTION (1-TAP COLLAPSIBLE!)
+      const emblemHtml = state.inGameFocus ? '' : (d.emblemCollapsed ? `
+        <button type="button" id="draft-emblem-section" data-action="toggle-draft-emblem" class="w-full hex-card rounded-2xl px-3 py-2 border-hexGold/35 hover:border-hexCyan flex items-center justify-between gap-2 text-left transition">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[11px] font-black uppercase text-hexGold whitespace-nowrap">💎 Emblem &amp; Spell</span>
+            <div class="flex items-center gap-1">
+              ${res.emblem ? imgTag(emblemIcon(res.emblem.slug), emblemFb(res.emblem.slug), 'w-6 h-6 rounded-md bg-obsidian', res.emblem.name) : ''}
+              ${(res.emblem?.talents || []).map(t => imgTag(talentIcon(t.slug), talentFb(t.slug), 'w-5 h-5 rounded bg-obsidian', t.name)).join('')}
+              ${res.spell ? imgTag(spellIcon(res.spell.slug), spellFb(res.spell.slug), 'w-6 h-6 rounded-md bg-obsidian ml-1 border border-hexGold/50', res.spell.name) : ''}
+            </div>
+          </div>
+          <span class="text-[10px] font-black text-hexCyan shrink-0">Show ▾</span>
+        </button>` : `
+        <div id="draft-emblem-section" class="hex-card rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] font-black uppercase tracking-wider text-hexGold">💎 Emblem, 3 Talents &amp; Battle Spell</span>
+            <button type="button" data-action="toggle-draft-emblem" class="px-2 py-0.5 rounded-lg bg-obsidian border border-slate-700 text-slate-300 hover:text-hexGold text-[9.5px] font-black">Hide ▴</button>
+          </div>
+          <div id="draft-emblem-grid" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
             <div class="sm:col-span-5 rounded-xl bg-obsidian/85 border border-slate-800 p-2.5 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 ${res.emblem ? imgTag(emblemIcon(res.emblem.slug), emblemFb(res.emblem.slug), 'w-9 h-9 rounded-lg bg-cardLight shrink-0', res.emblem.name) : ''}
@@ -2023,46 +2064,110 @@
               ${(res.emblem?.talents || []).map((t, ti) => `<div class="rounded-xl bg-obsidian/85 border border-slate-800 p-2 flex items-center gap-1.5">${imgTag(talentIcon(t.slug), talentFb(t.slug), 'w-7 h-7 rounded-lg bg-cardLight shrink-0', t.name)}<div class="min-w-0"><div class="text-[8.5px] font-black uppercase ${t.bucket === 'core' ? 'text-hexGold' : 'text-slate-500'}">${t.bucket === 'core' ? 'Core' : 'Tier ' + (ti+1)}</div><div class="text-[10px] font-extrabold text-champagne truncate">${esc(t.name)}</div></div></div>`).join('')}
             </div>
           </div>
+        </div>
+      `);
 
-          ${res.reasons.length ? `<div class="space-y-1">${res.reasons.map(r => `<div class="text-[11px] font-semibold px-2.5 py-1.5 rounded-r-xl border-l-[3px] ${r.safe ? 'border-hexCyan bg-hexCyan/10 text-sky-100' : 'border-hexGold bg-hexGold/10 text-amber-50'}">${esc(r.text)}</div>`).join('')}</div>` : ''}
-
-          <div id="draft-gameplan-section" class="rounded-xl bg-obsidian/80 border border-hexCyan/30 p-2.5 space-y-1.5">
-            <div class="text-[10px] font-black uppercase tracking-wider text-hexCyan">🧭 Tactical Match Gameplan (Early / Mid / Late)</div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10.5px]">
-              <div class="rounded-lg bg-card/80 border border-slate-800 p-2"><div class="font-black text-emerald-400 text-[9.5px] uppercase mb-0.5">01 Early &amp; First Turtle</div><div class="text-slate-300 leading-snug">${esc(gameplan.early)}</div></div>
-              <div class="rounded-lg bg-card/80 border border-slate-800 p-2"><div class="font-black text-hexGold text-[9.5px] uppercase mb-0.5">02 Mid Rotations</div><div class="text-slate-300 leading-snug">${esc(gameplan.mid)}</div></div>
-              <div class="rounded-lg bg-card/80 border border-slate-800 p-2"><div class="font-black text-hexFire text-[9.5px] uppercase mb-0.5">03 Late &amp; Lord Fight</div><div class="text-slate-300 leading-snug">${esc(gameplan.late)}</div></div>
-            </div>
+      // 4) 6-ITEM DYNAMIC COUNTER-BUILD SECTION
+      const buildHtml = `
+        <div id="draft-build-section" class="hex-card rounded-2xl p-3 space-y-2.5 border-hexGold/45">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-[11px] font-black uppercase tracking-wider text-hexGold">🛡️ 6-Item Counter Build • ${esc(res.hero.name)} (${res.totalCost.toLocaleString()}g)</span>
+            ${state.inGameFocus ? `<button type="button" data-action="pin-current-hud" class="btn-fire-shimmer px-2.5 py-1 rounded-lg bg-gradient-to-r from-hexFire to-hexGold text-obsidian text-[10px] font-black">📌 Pin HUD</button>` : ''}
           </div>
-
-          ${res.liveMatchups.length ? `
-            <div class="space-y-1.5">
-              <div class="text-[10px] font-black uppercase tracking-wider text-hexGold">🧠 Live Matchup Coaching</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                ${res.liveMatchups.map(m => `
-                  <div class="rounded-xl bg-obsidian/85 border ${m.kind === 'weak' ? 'border-rose-500/45' : 'border-emerald-500/45'} p-2.5 space-y-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2">${imgTag(heroIcon(m.enemy), heroFb(m.enemy), 'w-7 h-7 rounded-lg object-cover', m.enemy.name)}<span class="text-xs font-black text-champagne">vs ${esc(m.enemy.name)} <span class="text-[9.5px] text-slate-400">(${m.enemyLane})</span></span>${m.isMirror ? '<span class="px-1 rounded bg-hexCyan/20 text-hexCyan text-[8px] font-black">MIRROR</span>' : ''}</div>
-                      <span class="px-1.5 py-0.5 rounded text-[9.5px] font-black ${m.kind === 'weak' ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${m.kind === 'weak' ? '⚠️ THREAT' : '⚔️ FAVORED'} +${m.adv.toFixed(1)}%</span>
-                    </div>
-                    <div class="text-[10.5px] text-slate-300 leading-snug">${esc(m.tip)}</div>
-                    ${m.dur?.early ? `<div class="text-[9.5px] font-bold text-slate-400">Early ${Math.round(m.dur.early*100)}% • Mid ${Math.round(m.dur.mid*100)}% • Late ${Math.round(m.dur.late*100)}%</div>` : ''}
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
-
-          ${res.spareItems.length ? `
-            <div class="space-y-1.5">
-              <div class="text-[10px] font-black uppercase tracking-wider text-hexCyan">🔄 Situational / Flex Swaps</div>
-              <div id="draft-spare-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                ${res.spareItems.map(fx => `<div data-action="inspect-item" data-slug="${fx.item}" class="cursor-pointer rounded-xl bg-obsidian/85 border border-slate-800 hover:border-hexCyan p-2 flex items-start gap-2 transition">${imgTag(itemIcon(fx.item), itemFb(fx.item), 'w-9 h-9 rounded-full object-cover shrink-0 bg-cardLight', fx.itemName || fx.item)}<div class="min-w-0"><div class="text-[11px] font-black text-champagne truncate">${esc(fx.itemName || fx.item)} <span class="text-[9.5px] text-slate-400">⇄ ${esc(fx.replaceName || fx.replace)}</span></div><div class="text-[10px] text-slate-400 leading-snug line-clamp-2">${esc(fx.trigger)}</div></div></div>`).join('')}
-              </div>
-            </div>
-          ` : ''}
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">${pathChips}</div>
+          ${res.notes ? `<div class="text-[11px] text-slate-300 bg-obsidian/70 border border-slate-800 rounded-xl px-3 py-2 leading-relaxed">${esc(res.notes)}</div>` : ''}
+          ${d.compareOpen && comparePaths.length > 1 ? renderBuildComparisonTable(comparePaths) : ''}
+          <div id="draft-build-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            ${res.items.map((slug, idx) => {
+              const it = getItem(slug), isSw = res.swappedIdx.has(idx), isCore = res.coreSet.has(slug);
+              return `
+                <div data-action="inspect-item" data-slug="${slug}" style="--slot-i:${idx}" class="slot-pop-in cursor-pointer relative rounded-xl bg-obsidian/90 border ${isSw ? 'border-hexGold bg-hexGold/10 shadow-goldGlow' : isCore ? 'border-hexCyan/45' : 'border-slate-800'} p-2 flex flex-col items-center text-center gap-1 hover:border-hexFire transition">
+                  ${isSw ? `<span class="absolute top-1 right-1 px-1 rounded bg-hexGold text-obsidian text-[8px] font-black">SWAP</span>` : isCore ? `<span class="absolute top-1 right-1 px-1 rounded bg-hexCyan/25 text-hexCyan text-[8px] font-black">CORE</span>` : ''}
+                  <span class="absolute top-1 left-1.5 text-[8.5px] font-black text-slate-500">#${idx + 1}</span>
+                  ${imgTag(itemIcon(slug), itemFb(slug), 'w-11 h-11 rounded-full object-cover bg-cardLight mt-1', it ? it.name : slug)}
+                  <div class="text-[10px] font-extrabold text-champagne leading-tight line-clamp-2 min-h-[24px]">${esc(it ? it.name : slug)}</div>
+                  <div class="text-[9px] text-hexGold font-bold">${it ? it.cost + 'g' : ''}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
         </div>
       `;
+
+      // 4B) COLLAPSIBLE SKILL ORDER CARD IN DRAFT (WRF v4.7.0 PARITY!)
+      const rawSkOrderHtml = renderSkillOrderCard(res.hero);
+      let draftSkillsHtml = '';
+      if (rawSkOrderHtml) {
+        if (d.skillsCollapsed) {
+          const skList = (res.hero.skills?.list || []).filter(s => s.type !== 'Passive').slice(0, 3);
+          draftSkillsHtml = `
+            <button type="button" id="draft-skills-section" data-action="toggle-draft-skills" class="w-full hex-card rounded-2xl px-3 py-2 border-hexCyan/35 hover:border-hexGold flex items-center justify-between gap-2 text-left transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[11px] font-black uppercase text-hexGold whitespace-nowrap">⚡ Skill Order</span>
+                <div class="flex items-center gap-1">${skList.map(s => imgTag(skillIcon(s), skillFb(s), 'w-6 h-6 rounded-md border border-slate-700 object-cover', s.name)).join('')}</div>
+              </div>
+              <span class="text-[10px] font-black text-hexCyan shrink-0">Show ▾</span>
+            </button>`;
+        } else {
+          draftSkillsHtml = `<div id="draft-skills-section" class="space-y-1"><div class="flex justify-end"><button type="button" data-action="toggle-draft-skills" class="px-2 py-0.5 rounded-lg bg-obsidian border border-slate-700 text-slate-300 hover:text-hexGold text-[9.5px] font-black">Hide ▴</button></div>${rawSkOrderHtml}</div>`;
+        }
+      }
+
+      // 5) SITUATIONAL / FLEX SWAPS SECTION (1-TAP APPLY / UNDO INTO 6-ITEM BUILD!)
+      const spareHtml = res.spareItems.length ? `
+        <div id="draft-spare-section" class="hex-card rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10.5px] font-black uppercase tracking-wider text-hexCyan">🔄 Situational / Flex Swaps (1-Tap Apply)</span>
+            ${res.appliedSpareSlug ? `<button type="button" data-action="clear-spare-swap" class="px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-500/45 text-rose-300 text-[9.5px] font-black">↺ Undo Swap</button>` : ''}
+          </div>
+          <div id="draft-spare-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            ${res.spareItems.map(fx => {
+              const isApplied = res.appliedSpareSlug === fx.item;
+              return `
+                <div class="rounded-xl bg-obsidian/85 border ${isApplied ? 'border-hexGold bg-hexGold/10 shadow-goldGlow' : 'border-slate-800 hover:border-hexCyan'} p-2 flex items-start gap-2 transition">
+                  <button type="button" data-action="inspect-item" data-slug="${fx.item}" class="shrink-0">${imgTag(itemIcon(fx.item), itemFb(fx.item), 'w-9 h-9 rounded-full object-cover bg-cardLight', fx.itemName || fx.item)}</button>
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="text-[11px] font-black text-champagne truncate">${esc(fx.itemName || fx.item)} <span class="text-[9.5px] text-slate-400">⇄ ${esc(fx.replaceName || fx.replace)}</span></div>
+                    <div class="text-[10px] text-slate-400 leading-snug line-clamp-2">${esc(fx.trigger)}</div>
+                    <button type="button" data-action="${isApplied ? 'clear-spare-swap' : 'apply-spare-swap'}" data-slug="${fx.item}" data-replace="${esc(fx.replace || '')}" data-trigger="${esc(fx.trigger || '')}" class="px-2 py-0.5 rounded-lg text-[9.5px] font-black transition ${isApplied ? 'bg-hexGold text-obsidian' : 'bg-hexCyan/15 border border-hexCyan/50 text-hexCyan hover:bg-hexCyan hover:text-obsidian'}">${isApplied ? '✓ Applied (Undo)' : '⇄ Apply Swap'}</button>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      // 6) APPLIED COUNTER LOGIC & LIVE MATCHUP COACHING SECTION
+      const logicHtml = (res.reasons.length || res.liveMatchups.length) ? `
+        <div id="draft-logic-section" class="hex-card rounded-2xl p-3 space-y-2.5">
+          ${res.reasons.length ? `<div class="space-y-1"><div class="text-[10.5px] font-black uppercase tracking-wider text-hexGold">⚡ Applied Counter Logic</div>${res.reasons.map(r => `<div class="text-[11px] font-semibold px-2.5 py-1.5 rounded-r-xl border-l-[3px] ${r.safe ? 'border-hexCyan bg-hexCyan/10 text-sky-100' : 'border-hexGold bg-hexGold/10 text-amber-50'}">${esc(r.text)}</div>`).join('')}</div>` : ''}
+          ${res.liveMatchups.length ? `<div class="space-y-1.5"><div class="text-[10.5px] font-black uppercase tracking-wider text-hexCyan">🧠 Live Matchup Coaching</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${res.liveMatchups.map(m => `<div class="rounded-xl bg-obsidian/85 border ${m.kind === 'weak' ? 'border-rose-500/45' : 'border-emerald-500/45'} p-2.5 space-y-1"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2">${imgTag(heroIcon(m.enemy), heroFb(m.enemy), 'w-7 h-7 rounded-lg object-cover', m.enemy.name)}<span class="text-xs font-black text-champagne">vs ${esc(m.enemy.name)} <span class="text-[9.5px] text-slate-400">(${m.enemyLane})</span></span>${m.isMirror ? '<span class="px-1 rounded bg-hexCyan/20 text-hexCyan text-[8px] font-black">MIRROR</span>' : ''}</div><span class="px-1.5 py-0.5 rounded text-[9.5px] font-black ${m.kind === 'weak' ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${m.kind === 'weak' ? '⚠️ THREAT' : '⚔️ FAVORED'} +${m.adv.toFixed(1)}%</span></div><div class="text-[10.5px] text-slate-300 leading-snug">${esc(m.tip)}</div>${m.dur?.early ? `<div class="text-[9.5px] font-bold text-slate-400">Early ${Math.round(m.dur.early*100)}% • Mid ${Math.round(m.dur.mid*100)}% • Late ${Math.round(m.dur.late*100)}%</div>` : ''}</div>`).join('')}</div></div>` : ''}
+        </div>
+      ` : '';
+
+      // 7) TACTICAL MATCH GAMEPLAN SECTION
+      const gameplanHtml = `
+        <div id="draft-gameplan-section" class="hex-card rounded-2xl p-3 space-y-1.5 border-hexCyan/35">
+          <div class="text-[10.5px] font-black uppercase tracking-wider text-hexCyan">🧭 Tactical Match Gameplan (Early / Mid / Late)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10.5px]">
+            <div class="rounded-lg bg-obsidian/80 border border-slate-800 p-2"><div class="font-black text-emerald-400 text-[9.5px] uppercase mb-0.5">01 Early &amp; First Turtle</div><div class="text-slate-300 leading-snug">${esc(gameplan.early)}</div></div>
+            <div class="rounded-lg bg-obsidian/80 border border-slate-800 p-2"><div class="font-black text-hexGold text-[9.5px] uppercase mb-0.5">02 Mid Rotations</div><div class="text-slate-300 leading-snug">${esc(gameplan.mid)}</div></div>
+            <div class="rounded-lg bg-obsidian/80 border border-slate-800 p-2"><div class="font-black text-hexFire text-[9.5px] uppercase mb-0.5">03 Late &amp; Lord Fight</div><div class="text-slate-300 leading-snug">${esc(gameplan.late)}</div></div>
+          </div>
+        </div>
+      `;
+
+      // Exact WRF Section Ordering:
+      // - In-Game Focus: 6-Item Build + Logic + Spare + Gameplan at the top
+      // - Pre-Game Auto (#1 Counter): #1 Hero Banner -> Next 4 Counter Picks (#2-#5) -> Emblem/Spell -> 6-Item Build -> Spare -> Logic -> Gameplan
+      // - Pre-Game Locked Hero: Hero Banner -> Emblem/Spell -> 6-Item Build -> 4 Other Counter Picks -> Spare -> Logic -> Gameplan
+      out.innerHTML = state.inGameFocus
+        ? (buildHtml + draftSkillsHtml + logicHtml + spareHtml + gameplanHtml)
+        : (res.isAutoPicked
+            ? (heroBannerHtml + countersHtml + emblemHtml + buildHtml + draftSkillsHtml + spareHtml + logicHtml + gameplanHtml)
+            : (heroBannerHtml + emblemHtml + buildHtml + draftSkillsHtml + countersHtml + spareHtml + logicHtml + gameplanHtml));
+
+      updateDraftQuickNavVisibility();
     }
 
     // ==================== DRAG & DROP REORDER ====================
@@ -2338,6 +2443,7 @@
       haptic('light');
     }
     function closePicker(cb) {
+      state.pickerSwapMode = false; state.pickerSwapSourceIdx = null;
       animateModalClose($('picker-modal'), cb);
       try { if (HAS_BRIDGE && window.AndroidBridge.hideKeyboard) window.AndroidBridge.hideKeyboard(); } catch (_) {}
     }
@@ -2367,31 +2473,72 @@
       $('btn-picker-sort').textContent = ({ smart:'⇅ Smart', az:'⇅ A-Z', wr:'⇅ WR' })[pk.sort] || '⇅ Smart';
       $('picker-search-wrap').classList.toggle('hidden', !pk.searchOpen);
 
-      // 5 REAL MLBB LANE CHAIN BAR + ✓ DONE X/5 AUTO-COMPUTE BUTTON!
+      // 5 REAL MLBB LANE CHAIN BAR + INLINE ✕ CLEAR + CLEAR ALL + ⇄ SWAP + PINNED ✓ DONE X/5 (EXACT WRF STYLE!)
       const chainBar = $('picker-enemy-chain');
       if (isEnemyMode) {
         chainBar.classList.remove('hidden');
         const d = state.draft;
         const pickedCnt = d.enemies.filter(Boolean).length;
+        if (pickedCnt === 0 && state.pickerSwapMode) { state.pickerSwapMode = false; state.pickerSwapSourceIdx = null; }
         const curIdx = parseInt(pk.slot.slice(1), 10);
-        chainBar.innerHTML = LANES.map((ln, idx) => {
+        const swapOn = Boolean(state.pickerSwapMode);
+        const swapSrc = state.pickerSwapSourceIdx;
+
+        const chipsHtml = LANES.map((ln, idx) => {
           const slug = d.enemies[idx], h = slug ? getHero(slug) : null, act = curIdx === idx;
           const isMirror = ln === d.lane;
+          const isSwapSrc = swapOn && swapSrc === idx;
+          const isSwapDst = swapOn && swapSrc !== null && swapSrc !== idx;
+          const chipCls = isSwapSrc
+            ? 'bg-hexGold/25 border-hexGold text-hexGold shadow-goldGlow ring-1 ring-hexGold/70'
+            : (isSwapDst
+                ? 'bg-hexCyan/15 border-hexCyan border-dashed text-hexCyan'
+                : (act
+                    ? 'active-gold-pulse bg-card'
+                    : (h
+                        ? (isMirror ? 'bg-card border-hexCyan/80' : 'bg-card border-emerald-400/55 hover:border-hexGold')
+                        : (isMirror ? 'bg-obsidian border-hexCyan/60' : 'bg-obsidian border-slate-700/80 hover:border-hexGold'))));
+
+          if (h) {
+            return `
+              <div class="inline-flex items-center h-[40px] rounded-xl border transition shrink-0 overflow-hidden ${chipCls}">
+                <button type="button" data-action="picker-select-slot" data-slot="e${idx}" data-chain-idx="${idx}" title="${esc(ln)}: ${esc(h.name)} (Drag or ⇄ to swap)" class="picker-chain-drag inline-flex items-center gap-1.5 pl-2 pr-1.5 h-full">
+                  ${renderLaneGraphic(ln, 'w-4 h-4')}
+                  ${imgTag(heroIcon(h), heroFb(h), 'w-7 h-7 rounded-lg object-cover border ' + (act || isSwapSrc ? 'border-hexGold' : 'border-slate-600') + ' shrink-0 bg-obsidian', h.name)}
+                  <div class="text-left min-w-0 max-w-[54px] hidden sm:block">
+                    <div class="text-[8px] font-black uppercase ${act ? 'text-hexGold' : (isMirror ? 'text-hexCyan' : 'text-slate-400')}">${LANE_SHORT[idx]}</div>
+                    <div class="text-[9.5px] font-extrabold text-champagne truncate">${esc(h.name)}</div>
+                  </div>
+                </button>
+                ${swapOn ? '' : `<button type="button" data-action="picker-clear-enemy-slot" data-idx="${idx}" title="Remove ${esc(h.name)}" aria-label="Remove ${esc(h.name)}" class="px-2 h-full text-[11px] font-black text-rose-300 hover:text-white hover:bg-rose-500/45 border-l border-slate-700/75 transition flex items-center justify-center leading-none">✕</button>`}
+              </div>`;
+          }
           return `
-            <button type="button" data-action="picker-select-slot" data-slot="e${idx}" data-chain-idx="${idx}" class="picker-chain-drag shrink-0 px-2 py-1 rounded-xl bg-card border ${act ? 'active-gold-pulse' : (isMirror ? 'border-hexCyan/70' : 'border-slate-700')} flex items-center gap-1.5 transition">
-              ${h ? imgTag(heroIcon(h), heroFb(h), 'w-7 h-7 rounded-lg object-cover shrink-0', h.name) : renderLaneGraphic(ln, 'w-5 h-5')}
-              <div class="text-left min-w-0 max-w-[60px]">
+            <button type="button" data-action="picker-select-slot" data-slot="e${idx}" data-chain-idx="${idx}" title="Pick Enemy ${esc(ln)}" class="shrink-0 h-[40px] px-2 rounded-xl border ${chipCls} flex items-center gap-1.5 transition">
+              ${renderLaneGraphic(ln, 'w-4 h-4')}
+              <div class="text-left min-w-0">
                 <div class="text-[8.5px] font-black uppercase ${act ? 'text-hexGold' : (isMirror ? 'text-hexCyan' : 'text-slate-400')}">${LANE_SHORT[idx]}</div>
-                <div class="text-[9.5px] font-extrabold text-champagne truncate">${h ? esc(h.name) : 'Pick'}</div>
+                <div class="text-[9px] font-bold text-slate-400">Pick</div>
               </div>
-            </button>
-          `;
-        }).join('') + `
-          <button type="button" data-action="picker-done" title="Auto-Compute Counter Hero &amp; Build now!" class="ml-auto shrink-0 h-[38px] px-3 rounded-xl bg-gradient-to-r from-emerald-400 to-hexCyan text-obsidian font-black text-[11px] hover:brightness-110 transition shadow-cyanGlow whitespace-nowrap">
+            </button>`;
+        }).join('');
+
+        const clearAllBtn = pickedCnt > 0
+          ? `<button type="button" data-action="picker-clear-all-enemies" title="Clear all picked enemies" class="h-[40px] px-2 rounded-xl border border-rose-500/50 bg-rose-500/12 text-rose-300 hover:bg-rose-500/30 hover:text-white text-[10px] font-black transition shrink-0 whitespace-nowrap">Clear ✕</button>`
+          : '';
+        const swapBtn = pickedCnt > 0
+          ? `<button type="button" data-action="toggle-picker-swap" title="${swapOn ? 'Cancel lane swap' : 'Swap enemy lanes'}" class="h-[40px] px-2 rounded-xl border text-[11px] font-black transition shrink-0 whitespace-nowrap ${swapOn ? 'bg-hexGold text-obsidian border-hexGold shadow-goldGlow' : 'bg-obsidian border-hexGold/55 text-hexGold hover:bg-hexGold/15'}">${swapOn ? '⇄ ✕' : '⇄'}</button>`
+          : '';
+
+        chainBar.innerHTML = `
+          <div class="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto no-scrollbar py-0.5 px-0.5">${chipsHtml}</div>
+          ${clearAllBtn}
+          ${swapBtn}
+          <button type="button" data-action="picker-done" title="Auto-Compute Counter Hero &amp; Build now!" class="shrink-0 h-[40px] px-2.5 sm:px-3 rounded-xl bg-gradient-to-r from-emerald-400 to-hexCyan text-obsidian font-black text-[11px] hover:brightness-110 transition shadow-cyanGlow whitespace-nowrap">
             ✓ Done ${pickedCnt}/5
           </button>
         `;
-        wireEnemyDragDrop('#picker-enemy-chain .picker-chain-drag', 'chainIdx', () => { renderPickerModal(); renderDraftTab(); });
+        if (!swapOn) wireEnemyDragDrop('#picker-enemy-chain .picker-chain-drag', 'chainIdx', () => { renderPickerModal(); renderDraftTab(); });
         const actBtn = chainBar.querySelector('.active-gold-pulse');
         if (actBtn) actBtn.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
       } else {
@@ -2477,7 +2624,8 @@
       if (ed.tab === 'items') {
         const cats = ['All','Attack','Magic','Defense','Movement'];
         const items = state.db.items.filter(it => it.tier >= 3 && (ed.cat === 'All' || (it.categories || []).includes(ed.cat)) && (!ed.q || it.name.toLowerCase().includes(ed.q))).sort((a, b) => b.cost - a.cost);
-        $('editor-body').innerHTML = `<div class="grid grid-cols-6 gap-1.5">${ed.items.map((slug, idx) => { const it = getItem(slug); return `<button type="button" data-action="editor-select-slot" data-idx="${idx}" class="rounded-xl bg-obsidian border ${ed.activeSlot === idx ? 'active-gold-pulse' : 'border-slate-700'} p-1.5 flex flex-col items-center gap-1">${imgTag(itemIcon(slug), itemFb(slug), 'w-10 h-10 rounded-full object-cover', it ? it.name : slug)}<span class="text-[9px] font-bold truncate w-full text-center">${esc(it ? it.name : slug)}</span></button>`; }).join('')}</div><input id="editor-search" type="text" value="${esc(ed.q)}" placeholder="Pick replacement item for Slot #${ed.activeSlot+1}..." class="w-full px-3 py-1.5 rounded-xl bg-obsidian border border-slate-700 text-xs text-champagne" /><div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${cats.map(c => `<button type="button" data-action="editor-set-cat" data-cat="${c}" class="px-2.5 py-1 rounded-lg border text-[10px] font-black ${ed.cat === c ? 'bg-hexGold/20 border-hexGold text-hexGold' : 'bg-obsidian border-slate-800 text-slate-400'}">${c}</button>`).join('')}</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-60 overflow-y-auto">${items.map(it => `<button type="button" data-action="editor-pick-item" data-slug="${it.slug}" class="rounded-xl bg-obsidian/90 border border-slate-800 hover:border-hexGold p-2 flex items-center gap-2 text-left">${imgTag(itemIcon(it.slug), itemFb(it.slug), 'w-9 h-9 rounded-full object-cover shrink-0', it.name)}<div class="min-w-0"><div class="text-[11px] font-black truncate">${esc(it.name)}</div><div class="text-[9.5px] text-hexGold">${it.cost}g</div></div></button>`).join('')}</div>`;
+        $('editor-body').innerHTML = `<div class="grid grid-cols-6 gap-1.5">${ed.items.map((slug, idx) => { const it = getItem(slug); return `<button type="button" data-action="editor-select-slot" data-idx="${idx}" class="rounded-xl bg-obsidian border ${ed.activeSlot === idx ? 'active-gold-pulse' : 'border-slate-700'} p-1.5 flex flex-col items-center gap-1">${imgTag(itemIcon(slug), itemFb(slug), 'w-10 h-10 rounded-full object-cover', it ? it.name : slug)}<span class="text-[9px] font-bold truncate w-full text-center">${esc(it ? it.name : slug)}</span></button>`; }).join('')}</div><div class="flex items-center justify-between gap-2 text-[10px]"><span class="font-bold text-slate-400">Slot #${ed.activeSlot+1} Buy Order:</span><div class="flex items-center gap-1"><button type="button" data-action="editor-move-item" data-dir="-1" class="px-2.5 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-hexGold text-champagne font-black">◀ Move Left</button><button type="button" data-action="editor-move-item" data-dir="1" class="px-2.5 py-1 rounded-lg bg-obsidian border border-slate-700 hover:border-hexGold text-champagne font-black">Move Right ▶</button></div></div>
+          <input id="editor-search" type="text" value="${esc(ed.q)}" placeholder="Pick replacement item for Slot #${ed.activeSlot+1}..." class="w-full px-3 py-1.5 rounded-xl bg-obsidian border border-slate-700 text-xs text-champagne" /><div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${cats.map(c => `<button type="button" data-action="editor-set-cat" data-cat="${c}" class="px-2.5 py-1 rounded-lg border text-[10px] font-black ${ed.cat === c ? 'bg-hexGold/20 border-hexGold text-hexGold' : 'bg-obsidian border-slate-800 text-slate-400'}">${c}</button>`).join('')}</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-60 overflow-y-auto">${items.map(it => `<button type="button" data-action="editor-pick-item" data-slug="${it.slug}" class="rounded-xl bg-obsidian/90 border border-slate-800 hover:border-hexGold p-2 flex items-center gap-2 text-left">${imgTag(itemIcon(it.slug), itemFb(it.slug), 'w-9 h-9 rounded-full object-cover shrink-0', it.name)}<div class="min-w-0"><div class="text-[11px] font-black truncate">${esc(it.name)}</div><div class="text-[9.5px] text-hexGold">${it.cost}g</div></div></button>`).join('')}</div>`;
         const inp = $('editor-search'); if (inp) inp.oninput = ev => { state.editor.q = ev.target.value.trim().toLowerCase(); renderEditorModal(); };
       } else if (ed.tab === 'emblem') {
         const curT = ed.emblem.talents || []; while (curT.length < 3) curT.push({ slug:'', name:'Empty', bucket: curT.length === 2 ? 'core' : 'standard' }); ed.emblem.talents = curT;
@@ -2518,24 +2666,178 @@
       const m = (state.db && state.db.meta) || {};
       const fullCnt = state.db ? state.db.heroes.filter(h => h.builds && h.builds.length > 0).length : 0;
       const laneSvgCnt = state.db?.laneSvgs ? Object.keys(state.db.laneSvgs).length : 0;
-      $('sync-status-box').innerHTML = `<div class="flex items-center justify-between"><span class="font-black text-champagne">MLBBHub v3.1.0 ULTIMATE</span><span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-black text-[10px]">Patch ${esc(m.patch || state.db?.patch || '2.2.38')}</span></div><div class="text-slate-400">Heroes: <strong class="text-champagne">${state.db?.heroCount || 0}</strong> (Full 8-Tab: ${fullCnt}) • Items: <strong class="text-champagne">${state.db?.itemCount || 0}</strong>${laneSvgCnt ? ` • ${laneSvgCnt} Official Lane SVGs` : ' • 192px HD Lane Emblems'}</div><div class="text-slate-500 text-[10px]">Last Synced: ${esc(m.syncedAt || state.db?.syncedAt || '-')}</div>`;
+      $('sync-status-box').innerHTML = `<div class="flex items-center justify-between"><span class="font-black text-champagne">MLBBHub v3.3.1 ULTIMATE</span><span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-black text-[10px]">Patch ${esc(m.patch || state.db?.patch || '2.2.38')}</span></div><div class="text-slate-400">Heroes: <strong class="text-champagne">${state.db?.heroCount || 0}</strong> (Full 8-Tab: ${fullCnt}) • Items: <strong class="text-champagne">${state.db?.itemCount || 0}</strong>${laneSvgCnt ? ` • ${laneSvgCnt} Official Lane SVGs` : ' • 192px HD Lane Emblems'}</div><div class="text-slate-500 text-[10px]">Last Synced: ${esc(m.syncedAt || state.db?.syncedAt || '-')}</div>`;
       $('ota-url-input').value = state.prefs.otaUrl || DEFAULT_OTA_URL;
       $('hud-opacity-slider').value = state.prefs.opacity || 92;
       $('hud-opacity-val').textContent = (state.prefs.opacity || 92) + '%';
       $('custom-builds-summary').textContent = `${countAllCustomSlots()} custom slots • ${state.favorites.length} ★ favorites`;
     }
 
+    // ==================== EXACT WRF v4.7.0 QUICK-NAV STEPPER + HOLD TOP/BOTTOM ====================
+    function getDraftHeaderOffset() {
+      const hdr = $('app-header');
+      const hdrH = (hdr && !hdr.classList.contains('hidden') && hdr.offsetParent !== null) ? hdr.getBoundingClientRect().height : 0;
+      return hdrH > 0 ? (hdrH + 10) : 6;
+    }
+
+    function getDraftNavSections() {
+      const ids = [
+        'draft-left-col',
+        'draft-right-col',
+        'draft-hero-banner',
+        'draft-counters-section',
+        'draft-emblem-section',
+        'draft-build-section',
+        'draft-skills-section',
+        'draft-spare-section',
+        'draft-logic-section',
+        'draft-gameplan-section'
+      ];
+      const hdrOffset = getDraftHeaderOffset();
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const raw = [];
+      ids.forEach(id => {
+        const el = $(id);
+        if (!el || el.classList.contains('hidden') || el.offsetParent === null) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.height < 12) return;
+        const absTop = rect.top + window.scrollY;
+        const targetY = Math.min(maxScroll, Math.max(0, Math.round(absTop - hdrOffset)));
+        raw.push({ id, el, absTop, targetY });
+      });
+      raw.sort((a, b) => a.absTop - b.absTop);
+
+      // Deduplicate side-by-side rows (<28px) & clamped scroll stops (<20px)
+      const stops = [];
+      raw.forEach(s => {
+        if (!stops.length) { stops.push(s); return; }
+        const prev = stops[stops.length - 1];
+        if (Math.abs(s.absTop - prev.absTop) < 28) return;
+        if (Math.abs(s.targetY - prev.targetY) < 20) return;
+        stops.push(s);
+      });
+      if (stops.length && stops[0].targetY <= 55) stops[0].targetY = 0;
+      return stops;
+    }
+
+    function flashDraftSection(el) {
+      if (!el) return;
+      el.classList.remove('section-focus-flash');
+      void el.offsetWidth;
+      el.classList.add('section-focus-flash');
+    }
+
+    function scrollToDraftElement(targetEl) {
+      if (!targetEl) { window.scrollTo({ top: 0, behavior: 'auto' }); return; }
+      const hdrOffset = getDraftHeaderOffset();
+      const destY = Math.max(0, Math.round(targetEl.getBoundingClientRect().top + window.scrollY - hdrOffset));
+      window.scrollTo({ top: destY, behavior: 'auto' });
+      flashDraftSection(targetEl);
+      syncDraftQuickNavState();
+    }
+
+    function syncDraftQuickNavState() {
+      const nav = $('draft-quick-nav');
+      if (!nav || nav.classList.contains('hidden')) return;
+      const upBtn = $('btn-draft-nav-up');
+      const dnBtn = $('btn-draft-nav-down');
+      const sections = getDraftNavSections();
+      const curY = window.scrollY;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const firstY = sections.length ? sections[0].targetY : 0;
+      const lastY = sections.length ? Math.min(maxScroll, sections[sections.length - 1].targetY) : maxScroll;
+      const atTop = curY <= firstY + 14;
+      const atBottom = curY >= lastY - 14 || maxScroll <= 18;
+      if (upBtn) { upBtn.classList.toggle('opacity-35', atTop); upBtn.setAttribute('aria-disabled', atTop ? 'true' : 'false'); }
+      if (dnBtn) { dnBtn.classList.toggle('opacity-35', atBottom); dnBtn.setAttribute('aria-disabled', atBottom ? 'true' : 'false'); }
+    }
+
+    function updateDraftQuickNavVisibility() {
+      const nav = $('draft-quick-nav');
+      if (!nav) return;
+      const onDraft = state.tab === 'draft';
+      const show = onDraft && (Boolean(state.lastAnalysis) || getDraftNavSections().length >= 2);
+      nav.classList.toggle('hidden', !show);
+      if (show) requestAnimationFrame(syncDraftQuickNavState);
+    }
+
     function stepDraftSection(dir) {
-      const ids = ['draft-top-grid', 'draft-enemy-slots', 'draft-output', 'draft-counters-section', 'draft-gameplan-section'];
-      const els = ids.map(id => $(id)).filter(el => el && !el.classList.contains('hidden') && el.offsetParent !== null);
-      if (!els.length) return;
-      const curY = window.scrollY + 120;
-      let idx = els.findIndex(el => el.getBoundingClientRect().top + window.scrollY >= curY - 20);
-      if (idx === -1) idx = els.length - 1;
-      const next = Math.max(0, Math.min(els.length - 1, idx + dir));
-      els[next].scrollIntoView({ behavior:'smooth', block:'start' });
-      els[next].classList.add('section-focus-flash');
-      setTimeout(() => els[next].classList.remove('section-focus-flash'), 450);
+      if (state.tab !== 'draft') switchTab('draft');
+      const sections = getDraftNavSections();
+      if (!sections.length) {
+        window.scrollTo({ top: dir < 0 ? 0 : document.documentElement.scrollHeight, behavior: 'auto' });
+        return;
+      }
+      const curY = Math.round(window.scrollY);
+      const tol = 14;
+      let chosen = null;
+      if (dir > 0) {
+        chosen = sections.find(s => s.targetY > curY + tol) || null;
+      } else {
+        for (let i = sections.length - 1; i >= 0; i--) {
+          if (sections[i].targetY < curY - tol) { chosen = sections[i]; break; }
+        }
+      }
+      if (chosen) {
+        window.scrollTo({ top: chosen.targetY, behavior: 'auto' });
+        flashDraftSection(chosen.el);
+      } else if (dir < 0 && curY > 4) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else if (dir > 0) {
+        const maxS = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        if (curY < maxS - 4) window.scrollTo({ top: maxS, behavior: 'auto' });
+      }
+      syncDraftQuickNavState();
+    }
+
+    function jumpDraftBoundary(toBottom) {
+      if (state.tab !== 'draft') switchTab('draft');
+      haptic('medium');
+      const sections = getDraftNavSections();
+      if (!toBottom) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        if (sections[0]) flashDraftSection(sections[0].el);
+        showToast('▲ Top');
+      } else {
+        const destY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        window.scrollTo({ top: destY, behavior: 'auto' });
+        if (sections.length) flashDraftSection(sections[sections.length - 1].el);
+        showToast('▼ Bottom');
+      }
+      syncDraftQuickNavState();
+    }
+
+    function bindDraftQuickNavStepper() {
+      const bindHold = (btnId, toBottom) => {
+        const btn = $(btnId);
+        if (!btn || btn._stepperBound) return;
+        btn._stepperBound = true;
+        let holdTimer = null;
+        const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+        btn.addEventListener('pointerdown', ev => {
+          if (ev.button && ev.button !== 0) return;
+          btn._longPressFired = false;
+          cancelHold();
+          holdTimer = setTimeout(() => {
+            holdTimer = null;
+            btn._longPressFired = true;
+            jumpDraftBoundary(toBottom);
+          }, 420);
+        });
+        btn.addEventListener('pointerup', cancelHold);
+        btn.addEventListener('pointercancel', cancelHold);
+        btn.addEventListener('pointerleave', cancelHold);
+        btn.addEventListener('contextmenu', ev => ev.preventDefault());
+      };
+      bindHold('btn-draft-nav-up', false);
+      bindHold('btn-draft-nav-down', true);
+
+      let scrollRaf = null;
+      window.addEventListener('scroll', () => {
+        if (scrollRaf) return;
+        scrollRaf = requestAnimationFrame(() => { scrollRaf = null; syncDraftQuickNavState(); });
+      }, { passive: true });
+      window.addEventListener('resize', () => { updateDraftQuickNavVisibility(); }, { passive: true });
     }
 
     // ==================== GLOBAL EVENT DELEGATION ====================
@@ -2579,6 +2881,7 @@
         state.draft.lane = el.dataset.lane;
         if (prevLane !== state.draft.lane) {
           state.draft.selectedBuildId = 'auto';
+          state.draft.excludedCounters = [];
           if (state.draft.lane !== 'Gold' && state.draft.lane !== 'Roam') { state.draft.ally = null; state.draft.allySpell = ''; }
           else if ((prevLane === 'Gold' && state.draft.lane === 'Roam') || (prevLane === 'Roam' && state.draft.lane === 'Gold')) { state.draft.ally = null; state.draft.allySpell = ''; }
         }
@@ -2591,7 +2894,7 @@
       if (act === 'toggle-threats') { state.draft.threatsOpen = !state.draft.threatsOpen; renderDraftTab(); return; }
       if (act === 'toggle-draft-compare') { state.draft.compareOpen = !state.draft.compareOpen; if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); return; }
       if (act === 'toggle-manual-threat') { haptic('light'); const k = el.dataset.tkey, i = state.draft.manualThreats.indexOf(k); if (i >= 0) state.draft.manualThreats.splice(i,1); else state.draft.manualThreats.push(k); saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
-      if (act === 'set-build-path') { haptic('light'); state.draft.selectedBuildId = el.dataset.path; saveDraftStorage(); refreshAnalysisIfOpen(); return; }
+      if (act === 'set-build-path') { haptic('light'); state.draft.selectedBuildId = el.dataset.path; state.draft.activeSpareSwap = null; saveDraftStorage(); refreshAnalysisIfOpen(); return; }
       if (act === 'pick-counter-rec') { haptic('medium'); state.draft.you = el.dataset.slug; state.draft.selectedBuildId = 'auto'; recordChampPick(el.dataset.slug); saveDraftStorage(); runAnalysis({ scroll: false }); return; }
       if (act === 'pick-ally-rec') { haptic('light'); state.draft.ally = el.dataset.slug; state.draft.allySpell = ''; saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
       if (act === 'set-ally-spell') { haptic('light'); state.draft.allySpell = state.draft.allySpell === el.dataset.name ? '' : el.dataset.name; saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
@@ -2633,7 +2936,7 @@
       }
       if (act === 'clear-enemies') {
         haptic('medium');
-        state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = [];
+        state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = [];
         state.swapEnemyMode = false; state.swapEnemySourceIdx = null;
         saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen();
         return;
@@ -2651,8 +2954,8 @@
       if (act === 'reset-draft') {
         haptic('medium');
         state.draft.you = null; state.draft.ally = null; state.draft.allySpell = '';
-        state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = [];
-        state.draft.selectedBuildId = 'auto'; state.lastAnalysis = null;
+        state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = [];
+        state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.lastAnalysis = null;
         state.swapEnemyMode = false; state.swapEnemySourceIdx = null;
         saveDraftStorage(); renderDraftTab();
         if (HAS_BRIDGE && window.AndroidBridge.clearOverlayHud) window.AndroidBridge.clearOverlayHud();
@@ -2688,10 +2991,85 @@
       if (act === 'cycle-picker-sort') { haptic('light'); const seq = ['smart','az','wr']; state.picker.sort = seq[(seq.indexOf(state.picker.sort)+1)%seq.length]; renderPickerModal(); return; }
       if (act === 'toggle-picker-search') { state.picker.searchOpen = !state.picker.searchOpen; renderPickerModal(); return; }
       if (act === 'clear-picker-search') { $('picker-search').value = ''; state.picker.q = ''; renderPickerModal(); return; }
+      if (act === 'picker-clear-enemy-slot') {
+        ev.stopPropagation();
+        haptic('medium');
+        const idx = parseInt(el.dataset.idx, 10);
+        if (!isNaN(idx) && idx >= 0 && idx < 5) {
+          const prev = state.draft.enemies[idx];
+          if (prev) delete state.draft.fed[prev];
+          state.draft.enemies[idx] = null;
+          state.pickerSwapMode = false;
+          state.pickerSwapSourceIdx = null;
+          state.picker.slot = 'e' + idx;
+          state.picker.lane = LANES[idx] || 'All';
+          state.picker.q = '';
+          $('picker-search').value = '';
+          saveDraftStorage();
+          renderPickerModal();
+          renderDraftTab();
+          refreshAnalysisIfOpen();
+        }
+        return;
+      }
+      if (act === 'picker-clear-all-enemies') {
+        ev.stopPropagation();
+        haptic('medium');
+        state.draft.enemies = [null, null, null, null, null];
+        state.draft.fed = {};
+        state.draft.manualThreats = [];
+        state.draft.excludedCounters = [];
+        state.pickerSwapMode = false;
+        state.pickerSwapSourceIdx = null;
+        state.picker.slot = 'e0';
+        state.picker.lane = LANES[0];
+        state.picker.q = '';
+        $('picker-search').value = '';
+        saveDraftStorage();
+        renderPickerModal();
+        renderDraftTab();
+        refreshAnalysisIfOpen();
+        showToast('Cleared all enemy slots');
+        return;
+      }
+      if (act === 'toggle-picker-swap') {
+        ev.stopPropagation();
+        haptic('light');
+        state.pickerSwapMode = !state.pickerSwapMode;
+        state.pickerSwapSourceIdx = null;
+        renderPickerModal();
+        return;
+      }
       if (act === 'picker-select-slot') {
         haptic('light');
-        state.picker.slot = el.dataset.slot;
-        if (el.dataset.slot.startsWith('e')) state.picker.lane = LANES[parseInt(el.dataset.slot.slice(1), 10)] || 'All';
+        const targetSlot = el.dataset.slot;
+        if (state.pickerSwapMode && targetSlot.startsWith('e')) {
+          const idx = parseInt(targetSlot.slice(1), 10);
+          if (state.pickerSwapSourceIdx === null) {
+            if (!state.draft.enemies[idx]) return;
+            state.pickerSwapSourceIdx = idx;
+            renderPickerModal();
+            return;
+          }
+          if (state.pickerSwapSourceIdx === idx) {
+            state.pickerSwapSourceIdx = null;
+            renderPickerModal();
+            return;
+          }
+          const tmp = state.draft.enemies[state.pickerSwapSourceIdx];
+          state.draft.enemies[state.pickerSwapSourceIdx] = state.draft.enemies[idx];
+          state.draft.enemies[idx] = tmp;
+          state.pickerSwapMode = false;
+          state.pickerSwapSourceIdx = null;
+          saveDraftStorage();
+          haptic('medium');
+          renderPickerModal();
+          renderDraftTab();
+          refreshAnalysisIfOpen();
+          return;
+        }
+        state.picker.slot = targetSlot;
+        if (targetSlot.startsWith('e')) state.picker.lane = LANES[parseInt(targetSlot.slice(1), 10)] || 'All';
         renderPickerModal(); return;
       }
       if (act === 'picker-set-lane') { haptic('light'); state.picker.lane = el.dataset.lane; renderPickerModal(); return; }
@@ -2747,6 +3125,26 @@
       if (act === 'editor-pick-talent') { haptic('light'); state.editor.emblem.talents[state.editor.activeTalentIdx] = { slug:el.dataset.slug, name:el.dataset.name, bucket:el.dataset.bucket }; state.editor.activeTalentIdx = (state.editor.activeTalentIdx + 1) % 3; renderEditorModal(); return; }
       if (act === 'editor-pick-spell') { haptic('light'); state.editor.spell = { slug:el.dataset.slug, name:el.dataset.name }; renderEditorModal(); return; }
       if (act === 'editor-pick-blessing') { haptic('light'); state.editor.blessing = el.dataset.slug ? { slug:el.dataset.slug, name:el.dataset.name } : null; renderEditorModal(); return; }
+      if (act === 'toggle-draft-skills') {
+        haptic('light');
+        state.draft.skillsCollapsed = !state.draft.skillsCollapsed;
+        saveDraftStorage();
+        if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis);
+        return;
+      }
+      if (act === 'editor-copy-base') {
+        haptic('medium');
+        const h = getHero(state.editor.heroSlug); if (!h) return;
+        const base = computeCounterBuild(h.slug, state.draft.lane, [], {}, false, 'auto', []);
+        if (!base) return;
+        state.editor.items = base.items.slice();
+        state.editor.emblem = base.emblem ? JSON.parse(JSON.stringify(base.emblem)) : state.editor.emblem;
+        state.editor.spell = base.spell ? Object.assign({}, base.spell) : state.editor.spell;
+        state.editor.blessing = base.blessing ? Object.assign({}, base.blessing) : null;
+        renderEditorModal();
+        showToast(`📋 Copied ${h.name} base loadout`);
+        return;
+      }
       if (act === 'editor-reset-slot') {
         haptic('medium');
         const arr = getCustomSlots(state.editor.heroSlug); arr[state.editor.slotNum] = null; state.customBuilds[state.editor.heroSlug] = arr;
@@ -2804,8 +3202,106 @@
       }
       if (act === 'reset-ota') { if (HAS_BRIDGE && window.AndroidBridge.resetOtaDatabase) window.AndroidBridge.resetOtaDatabase(); return; }
       if (act === 'clear-custom-builds') { state.customBuilds = {}; saveCustomStorage(); renderSyncModal(); refreshAnalysisIfOpen(); showToast('Cleared custom loadout slots.'); return; }
-      if (act === 'step-draft') { haptic('light'); stepDraftSection(parseInt(el.dataset.dir, 10)); return; }
-      if (act === 'scroll-section') { const t = $(el.dataset.target); if (t) { t.scrollIntoView({ behavior:'smooth', block:'start' }); t.classList.add('section-focus-flash'); setTimeout(() => t.classList.remove('section-focus-flash'), 450); } return; }
+      if (act === 'exclude-counter-pick') {
+        ev.stopPropagation();
+        haptic('medium');
+        const slug = el.dataset.slug;
+        if (!state.draft.excludedCounters.includes(slug)) state.draft.excludedCounters.push(slug);
+        if (state.draft.you === slug) state.draft.you = null;
+        saveDraftStorage();
+        showToast(`Excluded ${getHero(slug)?.name || slug} (Taken/Banned)`);
+        runAnalysis({ scroll: false, quiet: true });
+        return;
+      }
+      if (act === 'replay-splash') {
+        haptic('medium');
+        const sp = document.createElement('div');
+        sp.id = 'app-splash';
+        sp.innerHTML = `<div class="relative w-48 h-48 flex items-center justify-center"><div class="splash-shockwave"></div><div class="splash-shockwave splash-shockwave-gold"></div><svg class="absolute inset-0 w-full h-full splash-ring-outer" viewBox="0 0 180 180" fill="none"><circle cx="90" cy="90" r="82" stroke="rgba(232,184,75,0.36)" stroke-width="1.2" stroke-dasharray="10 8"/><circle cx="90" cy="8" r="3" fill="#E8B84B"/><circle cx="90" cy="172" r="3" fill="#0AC8B9"/></svg><svg class="absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] splash-ring-inner" viewBox="0 0 156 156" fill="none"><circle cx="78" cy="78" r="68" stroke="rgba(10,200,185,0.44)" stroke-width="1.3" stroke-dasharray="22 12 4 12"/></svg><div class="splash-crest-pop w-24 h-24 rounded-3xl bg-gradient-to-br from-hexFire via-amber-500 to-hexGold flex items-center justify-center shadow-fireGlow border-2 border-amber-200/60"><span class="text-obsidian font-black text-5xl leading-none">M</span></div></div><div class="mt-5 text-center space-y-1.5"><div class="splash-title-in text-2xl font-black tracking-[0.22em] bg-gradient-to-r from-[#FCE8B2] via-hexGold to-hexCyan bg-clip-text text-transparent">MLBBHUB</div><div class="splash-sub-in text-[11px] font-extrabold uppercase tracking-[0.26em] text-hexCyan/90">ULTIMATE COMPANION v3.3.1</div></div>`;
+        document.body.appendChild(sp);
+        const kill = () => { sp.classList.add('splash-exit'); setTimeout(() => sp.remove(), 420); };
+        sp.addEventListener('click', kill);
+        setTimeout(kill, 1300);
+        return;
+      }
+      if (act === 'unlock-my-champ') {
+        haptic('medium');
+        state.draft.you = null; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null;
+        saveDraftStorage();
+        runAnalysis({ scroll: false, quiet: true });
+        showToast('🔓 Unlocked — Auto-Picking Best Counter');
+        return;
+      }
+      if (act === 'toggle-draft-counters') {
+        haptic('light');
+        state.draft.countersCollapsed = !state.draft.countersCollapsed;
+        saveDraftStorage();
+        if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis);
+        return;
+      }
+      if (act === 'toggle-draft-emblem') {
+        haptic('light');
+        state.draft.emblemCollapsed = !state.draft.emblemCollapsed;
+        saveDraftStorage();
+        if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis);
+        return;
+      }
+      if (act === 'apply-spare-swap') {
+        haptic('medium');
+        if (!state.lastAnalysis) return;
+        state.draft.activeSpareSwap = {
+          heroSlug: state.lastAnalysis.hero.slug,
+          item: el.dataset.slug,
+          replace: el.dataset.replace || '',
+          trigger: el.dataset.trigger || ''
+        };
+        saveDraftStorage();
+        runAnalysis({ scroll: false, quiet: true });
+        showToast(`⇄ Swapped in ${getItem(el.dataset.slug)?.name || el.dataset.slug}!`);
+        return;
+      }
+      if (act === 'clear-spare-swap') {
+        haptic('light');
+        state.draft.activeSpareSwap = null;
+        saveDraftStorage();
+        runAnalysis({ scroll: false, quiet: true });
+        showToast('↺ Reverted flex swap');
+        return;
+      }
+      if (act === 'restore-counter-pick') {
+        haptic('light');
+        state.draft.excludedCounters = (state.draft.excludedCounters || []).filter(s => s !== el.dataset.slug);
+        saveDraftStorage();
+        runAnalysis({ scroll: false, quiet: true });
+        showToast(`Restored ${getHero(el.dataset.slug)?.name || el.dataset.slug}`);
+        return;
+      }
+      if (act === 'editor-move-item') {
+        haptic('light');
+        const dir = parseInt(el.dataset.dir, 10), i = state.editor.activeSlot, j = i + dir;
+        if (j >= 0 && j < 6) {
+          const tmp = state.editor.items[i];
+          state.editor.items[i] = state.editor.items[j];
+          state.editor.items[j] = tmp;
+          state.editor.activeSlot = j;
+          renderEditorModal();
+        }
+        return;
+      }
+      if (act === 'reset-excluded-counters') {
+        haptic('light');
+        state.draft.excludedCounters = [];
+        saveDraftStorage();
+        showToast('Restored all excluded counters');
+        runAnalysis({ scroll: false, quiet: true });
+        return;
+      }
+      if (act === 'step-draft') {
+        if (el._longPressFired) { el._longPressFired = false; return; }
+        haptic('light');
+        stepDraftSection(parseInt(el.dataset.dir, 10));
+        return;
+      }
     });
 
     $('builds-search').addEventListener('input', ev => { state.buildsFilter.q = ev.target.value.trim().toLowerCase(); renderBuildsTab(); });
@@ -2835,7 +3331,7 @@
     window.enterInGameFocusFromOverlay = () => { state.inGameFocus = true; document.body.classList.add('ingame-focus'); state.draft.setupCollapsed = true; renderDraftTab(); if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(true); } catch (_) {} };
     window.toggleInGameFocusFromOverlay = () => { state.inGameFocus = !state.inGameFocus; document.body.classList.toggle('ingame-focus', state.inGameFocus); state.draft.setupCollapsed = state.inGameFocus; renderDraftTab(); if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(state.inGameFocus); } catch (_) {} };
     window.pinFromOverlayHeader = () => { if (!state.lastAnalysis && (state.draft.you || state.draft.enemies.some(Boolean))) runAnalysis({ scroll:false, quiet:true }); if (state.lastAnalysis && HAS_BRIDGE && window.AndroidBridge.pinToOverlay) window.AndroidBridge.pinToOverlay(buildHudPayload(state.lastAnalysis, false)); else if (HAS_BRIDGE && window.AndroidBridge.returnToOverlayBar) window.AndroidBridge.returnToOverlayBar(); };
-    window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.selectedBuildId = 'auto'; state.lastAnalysis = null; saveDraftStorage(); renderDraftTab(); };
+    window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.lastAnalysis = null; saveDraftStorage(); renderDraftTab(); };
     window.handleAndroidBack = () => {
       for (const id of ['item-modal','editor-modal','picker-modal','guide-modal','sync-modal']) {
         if (!$(id).classList.contains('hidden')) { animateModalClose($(id)); return 'handled'; }
@@ -2881,6 +3377,7 @@
     }
 
     loadStorage();
+    bindDraftQuickNavStepper();
     loadDatabase();
   })();
   </script>

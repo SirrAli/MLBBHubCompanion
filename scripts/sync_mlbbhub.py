@@ -18,7 +18,7 @@ import time
 import requests
 
 BASE_URL = "https://mlbbhub.com"
-SCHEMA_VERSION = "3.1.0"
+SCHEMA_VERSION = "3.3.1"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -559,7 +559,7 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
     heroes_meta = parse_heroes_list_html(heroes_html)
     items_list = parse_items_list_html(items_html)
     tier_list = parse_tier_list_html(tier_html)
-    official_lane_svgs = scrape_official_lane_svgs(session, tier_html, icons_dir=icons_dir)
+    official_lane_svgs = {}  # Using exact official in-game MLBB 192px HD lane PNGs bundled in assets/icons/lanes/
 
     tl_portraits = {}
     for t_arr in tier_list.values():
