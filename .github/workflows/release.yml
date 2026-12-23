@@ -1,0 +1,120 @@
+name: Publish release
+
+# Every push to main publishes the app's versionName as a GitHub release, unless
+# that version is already released. Setup and key steps: RELEASING.md.
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Decide whether to release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_FILE: ${{ secrets.MLBB_KEYSTORE_BASE64 != '' }}
+          HAS_PASSWORD: ${{ secrets.MLBB_KEYSTORE_PASSWORD != '' }}
+        run: |
+          version=$(sed -nE 's/^ *versionName *= *"([^"]+)".*/\1/p' app/build.gradle.kts)
+          if ! [[ "$version" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+            echo "::error::Could not read a usable versionName from app/build.gradle.kts."
+            exit 1
+          fi
+          tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          missing=""
+          [ "$HAS_FILE" = "true" ] || missing="$missing MLBB_KEYSTORE_BASE64"
+          [ "$HAS_PASSWORD" = "true" ] || missing="$missing MLBB_KEYSTORE_PASSWORD"
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -qxF -- "$tag" <<<"$tags"; then
+            echo "::notice::$tag is already released. Raise versionCode and versionName to publish a new version."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$missing" ]; then
+            echo "::warning::$tag was not released. Missing secrets:$missing. See RELEASING.md."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up JDK 17
+        if: steps.plan.outputs.go == 'true'
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      # Before the slow steps, so a wrong password shows up within a minute.
+      - name: Check that the password opens the key
+        if: steps.plan.outputs.go == 'true'
+        env:
+          MLBB_KEYSTORE_BASE64: ${{ secrets.MLBB_KEYSTORE_BASE64 }}
+          MLBB_KEYSTORE_PASSWORD: ${{ secrets.MLBB_KEYSTORE_PASSWORD }}
+          MLBB_KEYSTORE_FILE: ${{ runner.temp }}/mlbb-release.jks
+        run: |
+          trap 'rm -f "$MLBB_KEYSTORE_FILE"' EXIT
+          if ! base64 --decode <<<"$MLBB_KEYSTORE_BASE64" > "$MLBB_KEYSTORE_FILE"; then
+            echo "::error::MLBB_KEYSTORE_BASE64 is not a complete copy of the key file."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$MLBB_KEYSTORE_FILE" -alias mlbb_release \
+              -storepass:env MLBB_KEYSTORE_PASSWORD > /dev/null; then
+            echo "::error::MLBB_KEYSTORE_PASSWORD does not open the key in MLBB_KEYSTORE_BASE64."
+            exit 1
+          fi
+
+      # The hero, item and skill pictures are not in the repository.
+      - name: Download the latest data and pictures from MLBBHub
+        if: steps.plan.outputs.go == 'true'
+        run: |
+          pip install --quiet requests Pillow numpy
+          python3 scripts/sync_mlbbhub.py --workers 12
+          heroes=$(find app/src/main/assets/icons/heroes -name '*.png' | wc -l)
+          if [ "$heroes" -lt 100 ]; then
+            echo "::error::Only $heroes hero pictures were downloaded. Run this workflow again later."
+            exit 1
+          fi
+
+      - name: Set up Gradle 8.7
+        if: steps.plan.outputs.go == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build and check the signed APK
+        if: steps.plan.outputs.go == 'true'
+        env:
+          MLBB_KEYSTORE_BASE64: ${{ secrets.MLBB_KEYSTORE_BASE64 }}
+          MLBB_KEYSTORE_PASSWORD: ${{ secrets.MLBB_KEYSTORE_PASSWORD }}
+          MLBB_KEYSTORE_FILE: ${{ runner.temp }}/mlbb-release.jks
+        run: |
+          trap 'rm -f "$MLBB_KEYSTORE_FILE"' EXIT
+          base64 --decode <<<"$MLBB_KEYSTORE_BASE64" > "$MLBB_KEYSTORE_FILE"
+          gradle assembleRelease --no-daemon --stacktrace
+          scripts/check_signed_apk.sh app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish the GitHub release
+        if: steps.plan.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          apk="MLBBHubCompanion-$TAG.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          gh release create "$TAG" "$apk" --target "$GITHUB_SHA" \
+            --title "MLBBHub Companion $TAG" --generate-notes
