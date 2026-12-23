@@ -55,7 +55,7 @@ function swapItems({ hero, lane, enemies, path, items, threat, manual, pathByHan
     const idx = placeFor(s);
     if (idx === -1 || fit(s) <= fit(items[idx]) * SWAP_MARGIN) continue;
     const share = proBuilds ? (bought[s] || 0) / proBuilds : 0, best = answers(s).filter(k => THREAT_LIFT[k] > 1).sort((a, b) => threat.severity[b] - threat.severity[a])[0];
-    const pro = share > 0 ? `in ${Math.round(share * 100)}% of ${proBuilds} MPL builds for ${hero.name} ${lane}` : `common in MPL builds for this role`;
+    const pro = share > 0 && proBuilds >= 3 ? `in ${Math.round(share * 100)}% of ${proBuilds} MPL builds for ${hero.name} ${lane}` : (getClassItems((hero.role || [])[0], lane).items[s] ? 'common in MPL builds for this role' : 'better fit from the guide');
     swap(idx, s, best ? `${ANSWER_REASON[best]}; ${pro}` : pro);
   }
   const boots = items.find(s => BOOTS_SLUGS.has(s));

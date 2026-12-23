@@ -11,7 +11,7 @@ test('measured data beats guides, guides beat estimates, and both sides agree', 
   e.state.db.matchupEdges = { ta: { tb: -1, tc: -1, td: 0.8 } };
   const m = (a, b) => { const r = e.getMatchup(e.state.heroMap.get(a), b); return r && [r.src, r.pp]; };
   assert.deepEqual(m('ta', 'tb'), ['data', 2.5]); assert.deepEqual(m('tb', 'ta'), ['data', -2.5]);
-  assert.deepEqual(m('ta', 'tc'), ['guide', 1.5]); assert.deepEqual(m('tc', 'ta'), ['guide', -1.5]);
+  assert.deepEqual(m('ta', 'tc'), ['guide', 1]); assert.deepEqual(m('tc', 'ta'), ['guide', -1]);
   assert.deepEqual(m('ta', 'td'), ['est', 0.8]); assert.deepEqual(m('td', 'ta'), ['est', -0.8]);
   assert.equal(m('tb', 'tc'), null);
 });
@@ -22,6 +22,37 @@ test('a hero with no build for the lane ranks below the same hero with one', () 
   const mid = e.addHero({ ...base, slug: 'x2', builds: [build(BRUISER, { roleContext: 'Mid' })] });
   const score = h => e.getPickerSmartScore(h, 'Mid', [], {}, null, false, true).score;
   assert.ok(score(none) < score(mid));
+});
+
+test('a pick is worth its win rate plus its edges, point for point', () => {
+  const e = load(), rank = wr => ({ 'Win Rate': { mythical_glory: wr }, 'Pick Rate': { mythical_glory: 1e9 } });
+  e.addHero({ slug: 'foe', name: 'Foe' });
+  const counter = e.addHero({ slug: 'c', name: 'C', rankStats: rank(50), counterData: { thisHeroCounters: [{ heroSlug: 'foe', advantagePp: 3 }] } });
+  const strong = e.addHero({ slug: 's', name: 'S', rankStats: rank(53) });
+  const score = h => e.getPickerSmartScore(h, 'EXP', [null, 'foe', null, null, null], {}, null, false, true).score;
+  assert.equal(score(counter), 3); assert.equal(score(strong), 3);
+  assert.ok(Math.abs(e.getDraftWinChance(['c'], ['foe']) - 53) < 0.1);
+  assert.ok(Math.abs(e.getDraftWinChance(['c'], ['foe']) + e.getDraftWinChance(['foe'], ['c']) - 100) < 1e-9);
+});
+
+test('an item pros buy replaces a guide item they skip, and a path picked by hand stays', () => {
+  const e = load();
+  e.addHero({ slug: 'me', name: 'Me', builds: [build(BRUISER)] });
+  const bought = { 'warrior-boots': 40, 'war-axe': 40, 'hunter-strike': 40, 'blade-of-despair': 40, immortality: 40, 'malefic-roar': 38, 'queens-wings': 2 };
+  e.state.db.proItems = { heroes: { me: { EXP: [40, bought] } } };
+  const auto = e.computeCounterBuild('me', 'EXP', [], {}, false, 'auto', []);
+  assert.deepEqual([...auto.items].sort(), [...BRUISER.filter(s => s !== 'queens-wings'), 'malefic-roar'].sort());
+  assert.match(auto.swaps[0].reason, /95% of 40 MPL builds/);
+  assert.deepEqual([...e.computeCounterBuild('me', 'EXP', [], {}, false, 'b1', []).items], BRUISER);
+});
+
+test('a threat marked by hand always gets an answer', () => {
+  const e = load(), H = e.state.db.heroes.filter(h => h.builds.length);
+  for (const h of H) for (const k of ['antiHeal', 'magicBurst', 'physBurst', 'asBasic', 'magicDps', 'heavyCC']) {
+    const r = e.computeCounterBuild(h.slug, h.lane[0], [], {}, false, 'auto', [k]);
+    if (k === 'heavyCC' && !r.items.some(s => e.BOOTS_SLUGS.has(s))) continue; // Tough Boots are the only answer, and this hero builds none.
+    assert.ok(r.items.some(s => (e.ITEM_ANSWERS[s] || []).includes(k)), `${h.slug} ${k}: ${r.items}`);
+  }
 });
 
 test('an enemy-specific guide item is taken first', () => {

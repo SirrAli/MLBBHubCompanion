@@ -1,0 +1,15 @@
+// The engine must keep its measured accuracy on real MPL games. eval/README.md explains the numbers.
+const test = require('node:test'), assert = require('node:assert');
+const load = require('./load_engine'), { measure, buildMatch } = require('../eval/measure');
+
+test('counter picks and the draft win chance beat a coin flip on real games', () => {
+  const r = measure(load());
+  assert.ok(r.ranking > 0.55, `ranking ${r.ranking}`);
+  assert.ok(r.logLoss < Math.LN2, `log loss ${r.logLoss}`);
+});
+
+test('builds match what pros buy in later games, also against a known enemy team', () => {
+  const b = buildMatch(load);
+  assert.ok(b.withEnemies > 3.5, `${b.withEnemies} of 6 items`);
+  assert.ok(b.withEnemies > b.plain - 0.05, 'reacting to the enemy team must not make builds worse');
+});

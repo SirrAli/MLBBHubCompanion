@@ -43,7 +43,7 @@ const ITEM_ANSWERS = {
   'sea-halberd':['antiHeal'], 'glowing-wand':['antiHeal'], 'dominance-ice':['antiHeal'],
   'malefic-roar':['tanks'], 'malefic-gun':['tanks'], 'demon-hunter-sword':['tanks'], 'divine-glaive':['tanks'], 'genius-wand':['tanks'],
   'athenas-shield':['magicBurst'], 'rose-gold-meteor':['magicBurst'], 'radiant-armor':['magicDps'],
-  'winter-crown':['physBurst','magicBurst'], 'wind-of-nature':['physBurst'], 'antique-cuirass':['physBurst'],
+  'winter-crown':['physBurst','magicBurst','asBasic'], 'wind-of-nature':['physBurst','asBasic'], 'antique-cuirass':['physBurst'],
   'blade-armor':['asBasic'], 'chastise-pauldron':['asBasic'],
   'tough-boots':['heavyCC','magicBurst','magicDps'], 'warrior-boots':['physBurst','asBasic']
 };
