@@ -35,6 +35,7 @@ const state = {
   picker: { mode: 'draft', slot: 'you', lane: 'All', q: '', searchOpen: true, sort: 'smart', simTarget: null },
   editor: { heroSlug: null, slotNum: 0, label: 'Custom #1', tab: 'items', items: [], emblem: null, spell: null, blessing: null, activeSlot: 0, activeTalentIdx: 0, cat: 'All', q: '' },
   inGameFocus: false,
+  whyOpen: false,
   lastAnalysis: null,
   lastFedFlashSlug: null,
 };

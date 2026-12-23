@@ -121,3 +121,50 @@ test('4,000 drafts with real data give legal builds for the right lane', () => {
     assert.ok(!/undefined/.test(JSON.stringify([r.reasons, r.swaps, r.liveMatchups])), label);
   }
 });
+
+test('a pick says what it rests on, and an estimate never looks measured', () => {
+  const e = load(), rank = wr => ({ 'Win Rate': { mythical_glory: wr }, 'Pick Rate': { mythical_glory: 5 } });
+  ['fa', 'fb'].forEach(slug => e.addHero({ slug, name: slug.toUpperCase() }));
+  const pick = (extra, edges = {}) => {
+    e.state.db.matchupEdges = { me: edges };
+    return e.getPickerSmartScore(e.addHero({ slug: 'me', name: 'Me', rankStats: rank(51), ...extra }), 'EXP', ['fa', 'fb', null, null, null], {}, null, false, true);
+  };
+  const measured = pick({ counterData: { thisHeroCounters: [{ heroSlug: 'fa', advantagePp: 3 }] } });
+  assert.equal(measured.confidence, 'high');
+  assert.equal(measured.basis, 'Real games vs 1 of 2');
+  assert.equal(measured.reasons[0].text, 'Counters FA (+3.0%)');
+  const written = pick({ counters: { strongAgainst: [{ heroSlug: 'fa' }] } });
+  assert.equal(written.confidence, 'medium');
+  assert.ok(written.reasons.some(r => r.source === 'guide' && r.text === 'Good vs FA'));
+  const guessed = pick({}, { fa: 3, fb: 0.2 });
+  assert.equal(guessed.confidence, 'low');
+  assert.deepEqual(guessed.reasons.filter(r => r.enemy).map(r => [r.source, r.text]), [['estimate', 'Likely good vs FA']]);
+});
+
+test('every reason in real drafts has a known source, and estimates show no number', () => {
+  const e = load(), H = e.state.db.heroes, foes = ['yu-zhong', 'ling', 'kagura', 'claude', 'tigreal'];
+  for (const lane of e.LANES) for (const p of e.recommendCounters(lane, foes, {}, 'angela', true, true, false, [])) {
+    assert.ok(['high', 'medium', 'low'].includes(p.confidence));
+    for (const r of p.reasons) {
+      assert.ok(['games', 'guide', 'estimate', 'player'].includes(r.source));
+      if (r.source === 'estimate' && r.enemy) assert.doesNotMatch(r.text, /\d/);
+    }
+  }
+  for (const h of H) for (const lane of h.lane) {
+    const r = e.computeCounterBuild(h.slug, lane, foes, {}, false, 'auto', []);
+    assert.equal(r.itemReasons.length, 6);
+    r.itemReasons.forEach(x => assert.ok(x.basis.short && !/undefined|NaN/.test(x.answers + x.basis.text), `${h.slug} ${lane}`));
+  }
+});
+
+test('an item bought by few pros counts for less than one bought by many', () => {
+  const e = load(), basis = builds => {
+    e.addHero({ slug: 'me', name: 'Me', builds: [build(BRUISER)] });
+    e.state.db.proItems = { heroes: { me: { EXP: [builds, Object.fromEntries(BRUISER.map(s => [s, builds]))] } } };
+    return e.computeCounterBuild('me', 'EXP', [], {}, false, 'b1', []);
+  };
+  assert.equal(basis(40).buildConfidence.confidence, 'high');
+  assert.equal(basis(4).buildConfidence.confidence, 'medium');
+  assert.equal(basis(4).itemReasons[0].basis.short, '4 of 4 pros');
+  assert.equal(basis(0).itemReasons[0].basis.source, 'guide');
+});

@@ -1,11 +1,13 @@
 // ==================== NATIVE HUD PAYLOAD BUILDER ====================
+const itemTip = why => (why ? [why.answers, reasonLine(why.basis)].filter(Boolean).join(' • ') : '');
+
 function buildHudPayload(analysis, preferFull) {
   if (!analysis || !analysis.hero) return '';
   const h = analysis.hero;
   const swapBySlot = new Map((analysis.swaps || []).map(s => [s.slot, s]));
   const slots = analysis.items.slice(0, 6).map((slug, idx) => {
     const it = getItem(slug), sw = swapBySlot.get(idx);
-    return { name: it ? it.name : slug, url: itemIcon(slug), fallbackUrl: itemFb(slug), initials: String(it ? it.name : slug).slice(0,2).toUpperCase(), tier: it ? `T${it.tier}` : '', isWr:false, isBoot: BOOTS_SLUGS.has(slug), isSwapped: Boolean(sw), rushTip: sw ? sw.reason : (it?.shortTag || '') };
+    return { name: it ? it.name : slug, url: itemIcon(slug), fallbackUrl: itemFb(slug), initials: String(it ? it.name : slug).slice(0,2).toUpperCase(), tier: it ? `T${it.tier}` : '', isWr:false, isBoot: BOOTS_SLUGS.has(slug), isSwapped: Boolean(sw), rushTip: itemTip(analysis.itemReasons[idx]) || it?.shortTag || '' };
   });
   const spareSlots = (analysis.spareItems || []).slice(0, 2).map(fx => {
     const it = getItem(fx.item);

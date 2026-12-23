@@ -30,6 +30,16 @@ The gain in counter picks is 0.034, with a 95% range of 0.009 to 0.058.
 
 Who won is never written to the database. The weights were set from the units and the ranked data first, then checked here, but some choices were made after seeing these games. The next MPL season will be the cleaner test.
 
+## What the confidence mark means
+
+Every pick and build shows High, Medium or Low, and every reason its source. `web/engine/evidence.js` holds the rule; it looks only at what the score rests on:
+
+- **High**: at least two thirds of the points come from real games, and one of them is a measured matchup against an enemy in the draft. For a build: pros buy at least two thirds of its items on this hero and lane.
+- **Medium**: at least half comes from real games and the guide together.
+- **Low**: mostly estimates.
+
+The order follows how often each source names the right winner in pairs that were also measured: guides 86%, estimates 71%. Whether a High pick wins more games than a Low one has not been measured: 556 games are too few to split that way. The mark changes no pick; 6,000 random drafts gave the same picks and items as 3.8.0.
+
 ## Measuring a change
 
     python3 scripts/matchup_model.py /tmp/db.json      # a copy of the database with fresh matchup estimates
