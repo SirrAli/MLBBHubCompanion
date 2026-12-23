@@ -356,7 +356,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     val req = Request.Builder()
                         .url(targetUrl)
-                        .header("User-Agent", "MLBBHubCompanion/3.4.0")
+                        .header("User-Agent", "MLBBHubCompanion/3.5.0")
                         .get()
                         .build()
                     httpClient.newCall(req).execute().use { resp ->
@@ -403,7 +403,7 @@ class MainActivity : AppCompatActivity() {
                             }
                             val hReq = Request.Builder()
                                 .url(htmlUrl)
-                                .header("User-Agent", "MLBBHubCompanion/3.4.0")
+                                .header("User-Agent", "MLBBHubCompanion/3.5.0")
                                 .get()
                                 .build()
                             httpClient.newCall(hReq).execute().use { hResp ->

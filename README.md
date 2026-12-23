@@ -12,4 +12,6 @@ Built on the exact **WRF v4.7.0 / HOKFIRE v2.6.6** flagship Android architecture
 
 Raise `OTA_ENGINE_VER` on line 2 of `mlbb_companion.html`, or phones will ignore the change. A `MLBBHub-Android-*.zip` in the repository root is only unpacked if its `OTA_ENGINE_VER` is higher than the one here.
 
+The page's CSS is compiled into the file. After using a Tailwind class that is not there yet, run `npm install` once and then `npm run css`. Colours are in `tailwind.config.js`.
+
 Tests: `python3 -m unittest discover -s tests` and `node --test tests/*.test.js`.
