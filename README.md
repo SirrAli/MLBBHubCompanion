@@ -8,13 +8,27 @@ Built on the exact **WRF v4.7.0 / HOKFIRE v2.6.6** flagship Android architecture
 - Phones download that file, and a newer `mlbb_companion.html` when its `OTA_ENGINE_VER` is higher, when the app is opened or returned to (at most every 12 hours, retried after 30 minutes if it fails).
 - `scripts/matchup_model.py` estimates the hero pairs MLBBHub has no measured data for. Its accuracy on pairs it was not trained on is stored in `meta.matchupModel`.
 
-## Changing the engine
+- The same daily run adds new pro games from the MPL pages of MLBBHub to `data/mpl_games.json` and puts what the pros buy into the database.
 
-Raise `OTA_ENGINE_VER` on line 2 of `mlbb_companion.html`, or phones will ignore the change. A `MLBBHub-Android-*.zip` in the repository root is only unpacked if its `OTA_ENGINE_VER` is higher than the one here. Its signing key and `app/build.gradle.kts` are always skipped.
+## Changing the app's page
 
-The page's CSS is compiled into the file. After using a Tailwind class that is not there yet, run `npm install` once and then `npm run css`. Colours are in `tailwind.config.js`.
+Phones download one file, `app/src/main/assets/mlbb_companion.html`. Do not edit it: it is built from the small files in `web/`.
 
-Tests: `python3 -m unittest discover -s tests` and `node --test tests/*.test.js`.
+- `web/page.html` is the frame. Each `@include` line pulls in one file.
+- `web/engine/` picks counters and builds. It never touches the page, so the tests load it alone.
+- `web/ui/` draws the tabs and talks to Android.
+- `web/styles/` holds the CSS. Tailwind classes are compiled into `web/page.html`; colours are in `tailwind.config.js`.
+
+After a change:
+
+1. Raise `OTA_ENGINE_VER` on line 2 of `web/page.html`, or phones will ignore the change.
+2. Run `npm run page`. After using a Tailwind class that is not there yet, run `npm install` once and then `npm run build`.
+3. Run `python3 -m unittest discover -s tests` and `node --test tests/*.test.js`. They fail if the built page is out of date or the engine gets less accurate.
+4. Commit `web/` together with the built page.
+
+[eval/README.md](eval/README.md) shows how good the picks and builds are on real games, and how to measure a change.
+
+A `MLBBHub-Android-*.zip` in the repository root is only unpacked if its `OTA_ENGINE_VER` is higher than the one here. It would replace the built page but not `web/`, so make changes in `web/` instead. Its signing key and `app/build.gradle.kts` are always skipped.
 
 ## Getting the APK
 

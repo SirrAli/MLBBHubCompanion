@@ -19,6 +19,7 @@ import time
 import requests
 
 from matchup_model import build_matchup_edges
+from mpl_games import count_items, load_games, update_games
 
 BASE_URL = "https://mlbbhub.com"
 SCHEMA_VERSION = "3.4.0"
@@ -791,6 +792,14 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
         print(f"      Matchup estimates: {report}")
     except Exception as e:
         print(f"::warning::Matchup estimates skipped: {e}")
+
+    try:
+        games = update_games(session, detailed_heroes, decode_rsc)
+    except Exception as e:
+        print(f"::warning::New MPL games skipped: {e}")
+        games = load_games()
+    bundle["proItems"] = count_items(games, items_list)
+    print(f"      MPL games: {len(games)}")
 
     print("[4/5] Writing master_mlbb.json ...")
     raw_json = json.dumps(bundle, ensure_ascii=False, separators=(",", ":"))

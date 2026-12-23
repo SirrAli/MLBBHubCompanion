@@ -1,0 +1,45 @@
+// ==================== NATIVE HUD PAYLOAD BUILDER ====================
+function buildHudPayload(analysis, preferFull) {
+  if (!analysis || !analysis.hero) return '';
+  const h = analysis.hero;
+  const swapBySlot = new Map((analysis.swaps || []).map(s => [s.slot, s]));
+  const slots = analysis.items.slice(0, 6).map((slug, idx) => {
+    const it = getItem(slug), sw = swapBySlot.get(idx);
+    return { name: it ? it.name : slug, url: itemIcon(slug), fallbackUrl: itemFb(slug), initials: String(it ? it.name : slug).slice(0,2).toUpperCase(), tier: it ? `T${it.tier}` : '', isWr:false, isBoot: BOOTS_SLUGS.has(slug), isSwapped: Boolean(sw), rushTip: sw ? sw.reason : (it?.shortTag || '') };
+  });
+  const spareSlots = (analysis.spareItems || []).slice(0, 2).map(fx => {
+    const it = getItem(fx.item);
+    return { name: fx.itemName || (it ? it.name : fx.item), url: itemIcon(fx.item), fallbackUrl: itemFb(fx.item), initials: String(fx.itemName || fx.item).slice(0,2).toUpperCase(), tier:'FX', isWr:false, isBoot:false, isSwapped:false, rushTip:`Flex ⇄ ${fx.replaceName || fx.replace}: ${fx.trigger}` };
+  });
+  const runes = [];
+  if (analysis.emblem?.slug) {
+    runes.push({ name: analysis.emblem.name, url: emblemIcon(analysis.emblem.slug), fallbackUrl: emblemFb(analysis.emblem.slug), initials: analysis.emblem.name.slice(0,2).toUpperCase(), tier:'Emblem', isWr:false, isBoot:false, isSwapped:false, rushTip:'' });
+    (analysis.emblem.talents || []).forEach((t, ti) => runes.push({ name: t.name, url: talentIcon(t.slug), fallbackUrl: talentFb(t.slug), initials:`T${ti+1}`, tier: t.bucket === 'core' ? 'Core' : `T${ti+1}`, isWr:false, isBoot:false, isSwapped:false, rushTip:'' }));
+  }
+  const spells = [];
+  if (analysis.spell?.slug) spells.push({ name: analysis.spell.name, url: spellIcon(analysis.spell.slug), fallbackUrl: spellFb(analysis.spell.slug), initials: analysis.spell.name.slice(0,2).toUpperCase(), tier:'Spell', isWr:false, isBoot:false, isSwapped:false, rushTip:'' });
+  if (analysis.blessing?.slug) spells.push({ name: analysis.blessing.name, url: itemIcon(analysis.blessing.slug), fallbackUrl: itemFb(analysis.blessing.slug), initials:'BL', tier:'Blessing', isWr:false, isBoot:false, isSwapped:false, rushTip:'' });
+
+  const rawActSkills = (h.skills?.list || []).filter(s => s.type !== 'Passive').slice(0, 3);
+  const prioRaw = String(h.skills?.upgradePriority || '');
+  const s2First = prioRaw.startsWith('2') || String(h.skills?.priorityTip || '').toLowerCase().includes('second skill, then first');
+  const orderedSk = rawActSkills.length === 3 ? (s2First ? [rawActSkills[1], rawActSkills[0], rawActSkills[2]] : [rawActSkills[0], rawActSkills[1], rawActSkills[2]]) : rawActSkills;
+  const skills = orderedSk.map((s, idx) => {
+    const isUlt = String(s.type || '').toLowerCase().includes('ult');
+    const label = isUlt ? 'ULT' : (s === rawActSkills[0] ? 'S1' : (s === rawActSkills[1] ? 'S2' : `S${idx+1}`));
+    return { name: s.name, url: skillIcon(s), fallbackUrl: skillFb(s), initials: label, tier: s.type || '', isWr:false, isBoot:false, isSwapped:false, rushTip: s.description ? s.description.slice(0,100) : '' };
+  });
+  const cleanSkillOrder = rawActSkills.length === 3 ? (s2First ? 'S2 > S1 > ULT' : 'S1 > S2 > ULT') : 'S1 > S2 > ULT';
+
+  return JSON.stringify({
+    champion: h.name, champUrl: heroIcon(h), champFallbackUrl: heroFb(h), champInitials: h.name.slice(0,2).toUpperCase(),
+    tag: analysis.lane || (h.lane && h.lane[0]) || 'MLBB', sustainShort: analysis.pathName,
+    opacity: state.prefs.opacity || 92, slots, spareSlots, runes, spells, skills,
+    skillOrder: cleanSkillOrder, activeLane: analysis.lane, availableLanes: getHeroLanes(h), preferFullLoadout: Boolean(preferFull)
+  });
+}
+
+function pushLiveOverlayUpdate() {
+  if (!IS_OVERLAY || !HAS_BRIDGE || !state.lastAnalysis) return;
+  try { if (window.AndroidBridge.updateOverlayPayload) window.AndroidBridge.updateOverlayPayload(buildHudPayload(state.lastAnalysis, false)); } catch (_) {}
+}

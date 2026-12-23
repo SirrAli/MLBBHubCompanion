@@ -1,0 +1,38 @@
+# How good are the picks and builds?
+
+`node eval/measure.js` scores the engine on 556 real MPL games (Indonesia, Philippines and Malaysia, 14 August to 8 November 2026) in `data/mpl_games.json`. Results on 23 December 2026:
+
+| | 3.5.0 | 3.7.0 | What it means |
+|---|---|---|---|
+| Counter picks | 0.552 | 0.586 | Chance that a draft that won gets a higher score than one that lost. 0.5 is a coin flip. |
+| Draft win chance | 0.727 | 0.679 | Log loss, lower is better. A coin flip scores 0.693, so 3.5.0 was worse than guessing. |
+| Builds | 2.98 | 3.81 | Items out of 6 that match what the pro finished with, on games after the ones it counted. |
+| Unmeasured matchups | 65% | 71% | Share of measured pairs whose winner is predicted right when that pair is hidden. |
+| Hero pairs covered | 54% | 76% | Measured, in a guide or estimated. |
+
+The gain in counter picks is 0.034, with a 95% range of 0.009 to 0.058.
+
+## What the numbers do not show
+
+- Drafts decide little. 0.586 is a real edge over a coin flip, but a small one: how a team plays matters far more.
+- These are pro games. There is no public data on which ranked drafts won, so the effect on ranked games is not measured.
+- A build that matches the pros is not proven to win more. Winning teams have more gold and finish more items, so "winners bought it" cannot be used as a score.
+- Taken alone, measured matchups showed no effect in pro games that can be told apart from chance; hero win rate did. The matchups come from ranked games, so the engine still counts them.
+
+## Why the weights are what they are
+
+- **Win rate and matchup edges count the same, point for point.** Both are published in win-rate points. In the MPL games a point of hero win rate was worth 1.07 (± 0.28) points, and an edge 0.57 (± 0.52). The old engine counted an edge about twice as much as win rate.
+- **No extra weight for the enemy in your own lane.** Measured edges are no larger between heroes of the same lane, and the MPL games gave no reason for it.
+- **Tier is ignored once an enemy is known.** It repeats the win rate.
+- **Items start from what pros buy on that hero and lane, blended with the guide.** The old swaps against threats replaced items that pros kept 42% of the time with items they had 21% of the time.
+- **Threats change items less than before.** Pros bought a threat's answer only 1.1 to 1.4 times as often when the threat was there. A threat marked by hand in the app always gets an answer.
+- The bonuses for favourites, duo partners, the safe 1v2 mode, fed enemies and off-role picks are still judgement calls. The games are too few to test them.
+
+Who won is never written to the database. The weights were set from the units and the ranked data first, then checked here, but some choices were made after seeing these games. The next MPL season will be the cleaner test.
+
+## Measuring a change
+
+    python3 scripts/matchup_model.py /tmp/db.json      # a copy of the database with fresh matchup estimates
+    node eval/measure.js /tmp/db.json
+    git worktree add /tmp/old origin/main              # compare with the version on main
+    node eval/measure.js /tmp/db.json --compare /tmp/old/tests/load_engine.js
