@@ -2,14 +2,16 @@ import copy
 import json
 import pathlib
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from matchup_model import build_matchup_edges, collect_pairs  # noqa: E402
 from mpl_games import count_items, fill_lanes, load_games, parse_match  # noqa: E402
-from sync_mlbbhub import SyncRejected, validate_bundle  # noqa: E402
+from sync_mlbbhub import SyncRejected, download_art, hero_art_url, validate_bundle  # noqa: E402
 
 DB = json.loads((ROOT / "app/src/main/assets/master_mlbb.json").read_text(encoding="utf-8"))
 
@@ -30,6 +32,32 @@ class ValidateBundle(unittest.TestCase):
                 h[key] = empty
             with self.subTest(key), self.assertRaises(SyncRejected):
                 validate_bundle(broken, DB, [])
+
+
+class HeroArt(unittest.TestCase):
+    def test_default_look_first_then_the_smaller_art(self):
+        event = {"tier": "Common", "hdUrl": "https://x/event.webp"}
+        default = {"tier": "Default", "hdUrl": "https://x/default.webp"}
+        small = "https://x/small.jpg"
+        self.assertEqual(hero_art_url({"skins": [event, default], "splashArt": small}), "https://x/default.webp")
+        self.assertEqual(hero_art_url({"skins": [event], "splashArt": small}), small)
+        self.assertEqual(hero_art_url({"skins": [{"tier": "Default", "hdUrl": ""}], "splashArt": small}), small)
+        self.assertEqual(hero_art_url({}), "")
+
+    def test_the_picture_is_saved_untouched(self):
+        original = (ROOT / "app/src/main/assets/icons/lanes/lane_mid.png").read_bytes()
+        session = mock.Mock()
+        session.get.return_value.content = original
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertTrue(download_art(session, "https://x/a/pic.png", tmp))
+            self.assertEqual((pathlib.Path(tmp) / "pic.png").read_bytes(), original)
+
+    def test_a_cut_off_picture_is_not_saved(self):
+        session = mock.Mock()
+        session.get.return_value.content = (ROOT / "app/src/main/assets/icons/lanes/lane_mid.png").read_bytes()[:900]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("time.sleep"):
+            self.assertFalse(download_art(session, "https://x/a/pic.png", tmp))
+            self.assertEqual(list(pathlib.Path(tmp).iterdir()), [])
 
 
 class MatchupModel(unittest.TestCase):

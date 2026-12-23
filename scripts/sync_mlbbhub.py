@@ -518,6 +518,36 @@ def download_hd_png(session, url: str, dest: str, max_px: int = 192, overwrite: 
     return False
 
 
+def hero_art_url(hero: dict) -> str:
+    """The largest art of a hero's default look. web/ui/dom.js (heroArtUrl) must pick the same address."""
+    for skin in hero.get("skins") or []:
+        if skin.get("tier") == "Default" and skin.get("hdUrl"):
+            return skin["hdUrl"]
+    return hero.get("splashArt") or ""
+
+
+def download_art(session, url: str, art_dir: str) -> bool:
+    """Save the picture exactly as published. The page looks it up by the last part of its address."""
+    from PIL import Image
+    dest = os.path.join(art_dir, url.rsplit("/", 1)[-1])
+    if os.path.exists(dest):
+        return True
+    for attempt in range(3):
+        try:
+            r = session.get(url, timeout=30)
+            r.raise_for_status()
+            Image.open(io.BytesIO(r.content)).load()  # a cut-off file raises here
+            os.makedirs(art_dir, exist_ok=True)
+            with open(dest, "wb") as f:
+                f.write(r.content)
+            return True
+        except Exception as e:
+            error = e
+            time.sleep(0.5 * (attempt + 1))
+    print(f"::warning::Hero art not downloaded: {url} ({error})")
+    return False
+
+
 def scrape_official_lane_svgs(session, sample_html: str, icons_dir: str = None) -> dict:
     lane_colors = {"exp": "#FFAF4D", "jungle": "#2ECC71", "mid": "#A78BFA", "gold": "#F5C542", "roam": "#38BDF8"}
     lane_svgs = {}
@@ -761,6 +791,11 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
                 if ok:
                     ok_icons += 1
         print(f"      Downloaded/cached {ok_icons}/{len(jobs)} HD PNG icons (including all Hero Skills!)")
+
+        art_urls = sorted({u for u in map(hero_art_url, detailed_heroes) if u})
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            ok_art = sum(ex.map(lambda u: download_art(session, u, os.path.join(icons_dir, "art")), art_urls))
+        print(f"      Large hero art: {ok_art}/{len(art_urls)}")
 
     bundle = {
         "meta": {

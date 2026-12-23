@@ -25,7 +25,7 @@ function renderDraftOutput(res) {
   // 1) #1 ACTIVE HERO BANNER (ALWAYS FIRST AT THE TOP!)
   const heroBannerHtml = state.inGameFocus ? '' : `
     <div id="draft-hero-banner" class="hex-card-cyan rounded-2xl p-3 space-y-2.5 border-hexGold/60">
-      ${res.hero.splashArt && !IS_OVERLAY ? `<img src="${esc(res.hero.splashArt)}" class="banner-art" alt="" onerror="this.remove()" />` : ''}
+      ${IS_OVERLAY ? '' : heroArtTag(res.hero, 'banner-art')}
       <div class="relative flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="relative shrink-0">

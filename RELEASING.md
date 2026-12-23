@@ -6,7 +6,7 @@ private key that exists only in GitHub Actions secrets and in your own backup.
 If that version is already released, nothing happens.
 
 To publish a new version, raise both `versionCode` and `versionName` in `app/build.gradle.kts`.
-Only changes to Kotlin code, icons or the Android setup need this. Data and engine changes
+Only changes to Kotlin code, the pictures inside the app or the Android setup need this. Data and engine changes
 reach phones without a new APK.
 
 The APK under **Actions > Build MLBBHub APK & Daily Sync** is a test build signed with a
