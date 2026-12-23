@@ -356,7 +356,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     val req = Request.Builder()
                         .url(targetUrl)
-                        .header("User-Agent", "MLBBHubCompanion/3.3.8")
+                        .header("User-Agent", "MLBBHubCompanion/3.4.0")
                         .get()
                         .build()
                     httpClient.newCall(req).execute().use { resp ->
@@ -403,7 +403,7 @@ class MainActivity : AppCompatActivity() {
                             }
                             val hReq = Request.Builder()
                                 .url(htmlUrl)
-                                .header("User-Agent", "MLBBHubCompanion/3.3.8")
+                                .header("User-Agent", "MLBBHubCompanion/3.4.0")
                                 .get()
                                 .build()
                             httpClient.newCall(hReq).execute().use { hResp ->
@@ -543,7 +543,7 @@ class MainActivity : AppCompatActivity() {
             val htmlLive = File(filesDir, "mlbb_companion_live.html")
             if (htmlLive.exists()) htmlLive.delete()
             notifyRunningOverlayRefresh(fullReload = true)
-            notifyOtaResult(true, "Reset to bundled MLBBHub v3.3.8 database & engine.")
+            notifyOtaResult(true, "Reset to bundled MLBBHub database & engine.")
         }
     }
 }

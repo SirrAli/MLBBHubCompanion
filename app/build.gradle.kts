@@ -11,8 +11,8 @@ android {
         applicationId = "com.mlbbhub.companion"
         minSdk = 26
         targetSdk = 34
-        versionCode = 338
-        versionName = "3.3.8-MLBBHUB-ULTIMATE"
+        versionCode = 340
+        versionName = "3.4.0-MLBBHUB-ULTIMATE"
     }
 
     signingConfigs {

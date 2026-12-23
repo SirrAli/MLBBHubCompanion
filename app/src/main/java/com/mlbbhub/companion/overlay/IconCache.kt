@@ -64,7 +64,7 @@ object IconCache {
             }
             val req = Request.Builder()
                 .url(url)
-                .header("User-Agent", "MLBBHubCompanion/3.3.8")
+                .header("User-Agent", "MLBBHubCompanion/3.4.0")
                 .get()
                 .build()
             client.newCall(req).execute().use { resp ->

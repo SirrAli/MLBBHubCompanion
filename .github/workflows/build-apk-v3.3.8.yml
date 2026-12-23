@@ -1,4 +1,4 @@
-name: Build MLBBHub v3.3.8 ULTIMATE APK & Daily Sync
+name: Build MLBBHub APK & Daily Sync
 
 on:
   workflow_dispatch:
@@ -9,6 +9,7 @@ on:
         default: false
   schedule:
     - cron: '0 4 * * *'
+  pull_request:
   push:
     branches: [ main, master ]
     paths-ignore:
@@ -18,63 +19,88 @@ on:
 permissions:
   contents: write
 
+# One run at a time per branch, so two runs never race to publish the database.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DB: app/src/main/assets/master_mlbb.json
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
 
       - name: Auto-Unpack Latest MLBBHub ZIP (clean upgrade)
+        if: ${{ github.event_name != 'pull_request' }}
         run: |
           ZIP_FILE=$(ls -1v MLBBHub-Android-*.zip 2>/dev/null | tail -n 1 || true)
-          if [ -n "$ZIP_FILE" ]; then
-            echo "Found latest $ZIP_FILE — cleaning old files & unpacking..."
-            rm -rf app/src/main/assets/web \
-                   app/src/main/java/com/mlbbhub/companion/AppStore.kt \
-                   app/src/main/java/com/mlbbhub/companion/OverlayService.kt \
-                   app/src/main/res/drawable/ic_launcher_bg.xml \
-                   app/src/main/res/drawable/ic_launcher_fg.xml \
-                   app/src/main/res/values/colors.xml \
-                   app/src/main/res/values/strings.xml \
-                   data/mlbb_bundle.json \
-                   .github/workflows/daily-sync.yml \
-                   .github/workflows/probe-mlbbhub.yml
-            unzip -o "$ZIP_FILE" -x ".github/*"
-            rm -f MLBBHub-Android-*.zip MLBBHubCompanion*.zip
-            printf "app/src/main/assets/icons/heroes/\napp/src/main/assets/icons/items/\napp/src/main/assets/icons/emblems/\napp/src/main/assets/icons/talents/\napp/src/main/assets/icons/spells/\napp/src/main/assets/icons/skills/\n*.apk\n.gradle/\nbuild/\napp/build/\n" > .gitignore
-            git config user.name "MLBBHub Bot"
-            git config user.email "bot@mlbbhub-companion.local"
-            git add -A
-            git diff --cached --quiet || (git commit -m "feat: upgrade to MLBBHub v3.3.8 ULTIMATE [skip ci]" && git push)
+          [ -n "$ZIP_FILE" ] || exit 0
+          HTML=app/src/main/assets/mlbb_companion.html
+          version() { head -c 1024 | sed -n 's/.*OTA_ENGINE_VER: *\([0-9.]*\).*/\1/p' | head -n 1; }
+          NEW=$(unzip -p "$ZIP_FILE" "$HTML" 2>/dev/null | version || true)
+          CUR=$(version < "$HTML" || true)
+          # A zip made from an older copy would silently undo newer work in this repository.
+          if [ -n "$CUR" ] && { [ -z "$NEW" ] || [ "$NEW" = "$CUR" ] || [ "$(printf '%s\n%s\n' "$NEW" "$CUR" | sort -V | tail -n 1)" = "$CUR" ]; }; then
+            echo "::warning::$ZIP_FILE was not unpacked: its version (${NEW:-unknown}) is not newer than $CUR in this repository."
+            exit 0
           fi
+          echo "Unpacking $ZIP_FILE ($CUR to $NEW)..."
+          unzip -o "$ZIP_FILE" -x ".github/*"
+          rm -f MLBBHub-Android-*.zip MLBBHubCompanion*.zip
+          git config user.name "MLBBHub Bot"
+          git config user.email "bot@mlbbhub-companion.local"
+          git add -A
+          git diff --cached --quiet || (git commit -m "feat: upgrade to MLBBHub v$NEW [skip ci]" && git push)
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Sync 134 Heroes (8 Tabs) + 104 Items + Official Lane SVGs + ~750 HD PNG Icons
+      - name: Install Python packages
+        run: pip install --quiet requests Pillow numpy
+
+      - name: Test the sync script and the counter engine
+        run: |
+          python3 -m unittest discover -s tests -v
+          node --test tests/*.test.js
+
+      - name: Sync heroes, items and icons from MLBBHub
         if: ${{ !inputs.skip_sync }}
         run: |
-          pip install --quiet requests Pillow
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            python3 scripts/sync_mlbbhub.py --out app/src/main/assets/master_mlbb.json --no-icons --workers 12
+            python3 scripts/sync_mlbbhub.py --out "$DB" --no-icons --workers 12
           else
-            python3 scripts/sync_mlbbhub.py \
-              --out app/src/main/assets/master_mlbb.json \
-              --icons app/src/main/assets/icons \
-              --workers 12
+            python3 scripts/sync_mlbbhub.py --out "$DB" --icons app/src/main/assets/icons --workers 12
           fi
 
-      - name: Commit updated OTA master_mlbb.json (if changed)
+      - name: Test the engine again with the fresh data
         if: ${{ !inputs.skip_sync }}
-        continue-on-error: true
+        run: node --test tests/*.test.js
+
+      - name: Publish updated master_mlbb.json
+        if: ${{ !inputs.skip_sync && github.event_name != 'pull_request' }}
         run: |
           git config user.name "MLBBHub Bot"
           git config user.email "bot@mlbbhub-companion.local"
-          git add app/src/main/assets/master_mlbb.json
-          git diff --cached --quiet || (git commit -m "chore(ota): sync latest MLBBHub master_mlbb.json [skip ci]" && git push)
+          cp "$DB" "$RUNNER_TEMP/db.json"
+          for attempt in 1 2 3; do
+            git add "$DB"
+            git diff --cached --quiet && exit 0
+            git commit -m "chore(ota): sync latest MLBBHub master_mlbb.json [skip ci]"
+            git push && exit 0
+            echo "Push was rejected (attempt $attempt); retrying on top of the latest commit."
+            git fetch origin "$GITHUB_REF_NAME"
+            git reset --hard FETCH_HEAD
+            cp "$RUNNER_TEMP/db.json" "$DB"
+          done
+          echo "::error::Could not publish the updated database."
+          exit 1
 
       - name: Set up JDK 17
         if: ${{ github.event_name != 'schedule' }}
@@ -91,18 +117,17 @@ jobs:
 
       - name: Build Signed Release ULTIMATE APK
         if: ${{ github.event_name != 'schedule' }}
-        run: gradle assembleRelease --no-daemon --stacktrace
-
-      - name: Rename Signed ULTIMATE APK
-        if: ${{ github.event_name != 'schedule' }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MLBBHub-v3.3.8-ULTIMATE.apk
-          ls -lh MLBBHub-v3.3.8-ULTIMATE.apk
+          gradle assembleRelease --no-daemon --stacktrace
+          VERSION=$(sed -n 's/.*versionName = "\([0-9.]*\).*/\1/p' app/build.gradle.kts)
+          echo "APK_NAME=MLBBHub-v$VERSION-ULTIMATE" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "MLBBHub-v$VERSION-ULTIMATE.apk"
+          ls -lh MLBBHub-*.apk
 
-      - name: Upload MLBBHub v3.3.8 ULTIMATE APK Artifact
+      - name: Upload ULTIMATE APK Artifact
         if: ${{ github.event_name != 'schedule' }}
         uses: actions/upload-artifact@v5
         with:
-          name: MLBBHub-v3.3.8-ULTIMATE-APK
-          path: MLBBHub-v3.3.8-ULTIMATE.apk
+          name: ${{ env.APK_NAME }}-APK
+          path: ${{ env.APK_NAME }}.apk
           retention-days: 30

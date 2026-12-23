@@ -5,9 +5,11 @@ import android.webkit.WebResourceResponse
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
+import java.io.InputStream
 
 object OtaDbHelper {
     private val SCHEMA_REGEX = Regex("\"schemaVersion\"\\s*:\\s*\"([^\"]+)\"")
+    private val SYNCED_AT_REGEX = Regex("\"syncedAt\"\\s*:\\s*\"([^\"]+)\"")
     private val ENGINE_VER_REGEX = Regex("OTA_ENGINE_VER\\s*:\\s*([0-9]+(?:\\.[0-9]+)*)")
 
     private fun extractSchemaVersion(prefix: String): String {
@@ -18,29 +20,28 @@ object OtaDbHelper {
         return ENGINE_VER_REGEX.find(prefix)?.groupValues?.getOrNull(1).orEmpty()
     }
 
-    internal fun readAssetSchemaVersion(context: Context): String {
+    /** UTC timestamp such as 2026-12-22T23:27:40Z. The format is fixed, so text order is time order. */
+    private fun extractSyncedAt(prefix: String): String {
+        return SYNCED_AT_REGEX.find(prefix)?.groupValues?.getOrNull(1).orEmpty()
+    }
+
+    private fun readPrefix(open: () -> InputStream): String {
         return try {
-            context.assets.open("master_mlbb.json").use { input ->
+            open().use { input ->
                 val buf = ByteArray(2048)
                 val n = input.read(buf)
-                if (n > 0) extractSchemaVersion(String(buf, 0, n, Charsets.UTF_8)) else ""
+                if (n > 0) String(buf, 0, n, Charsets.UTF_8) else ""
             }
         } catch (_: Exception) {
             ""
         }
     }
 
-    private fun readFileSchemaVersion(file: File): String {
-        return try {
-            FileInputStream(file).use { input ->
-                val buf = ByteArray(2048)
-                val n = input.read(buf)
-                if (n > 0) extractSchemaVersion(String(buf, 0, n, Charsets.UTF_8)) else ""
-            }
-        } catch (_: Exception) {
-            ""
-        }
-    }
+    private fun readAssetPrefix(context: Context): String =
+        readPrefix { context.assets.open("master_mlbb.json") }
+
+    internal fun readAssetSchemaVersion(context: Context): String =
+        extractSchemaVersion(readAssetPrefix(context))
 
     internal fun compareSemver(a: String, b: String): Int {
         val pa = a.split(".").map { it.trim().toIntOrNull() ?: 0 }
@@ -58,10 +59,15 @@ object OtaDbHelper {
         val liveFile = File(context.filesDir, "master_mlbb_live.json")
         if (!liveFile.exists() || liveFile.length() <= 1000L) return null
 
-        val bundledVer = readAssetSchemaVersion(context)
-        val liveVer = readFileSchemaVersion(liveFile)
+        val bundled = readAssetPrefix(context)
+        val live = readPrefix { FileInputStream(liveFile) }
+        val bundledVer = extractSchemaVersion(bundled)
+        val liveVer = extractSchemaVersion(live)
+        val order = compareSemver(liveVer, bundledVer)
+        // After an app update the bundled data can be newer than an old download of the same version.
+        val liveIsOlder = order < 0 || (order == 0 && extractSyncedAt(live) < extractSyncedAt(bundled))
 
-        if (bundledVer.isNotEmpty() && (liveVer.isEmpty() || compareSemver(liveVer, bundledVer) < 0)) {
+        if (bundledVer.isNotEmpty() && (liveVer.isEmpty() || liveIsOlder)) {
             try {
                 liveFile.delete()
             } catch (_: Exception) {
