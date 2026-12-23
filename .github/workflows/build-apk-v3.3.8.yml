@@ -26,6 +26,8 @@ concurrency:
 
 env:
   DB: app/src/main/assets/master_mlbb.json
+  # Pro match results. The sync adds to this file, so it is kept when it exists.
+  GAMES: data/mpl_games.json
 
 jobs:
   build:
@@ -90,8 +92,10 @@ jobs:
           git config user.name "MLBBHub Bot"
           git config user.email "bot@mlbbhub-companion.local"
           cp "$DB" "$RUNNER_TEMP/db.json"
+          if [ -f "$GAMES" ]; then cp "$GAMES" "$RUNNER_TEMP/games.json"; fi
           for attempt in 1 2 3; do
             git add "$DB"
+            if [ -f "$GAMES" ]; then git add "$GAMES"; fi
             git diff --cached --quiet && exit 0
             git commit -m "chore(ota): sync latest MLBBHub master_mlbb.json [skip ci]"
             git push && exit 0
@@ -99,6 +103,10 @@ jobs:
             git fetch origin "$GITHUB_REF_NAME"
             git reset --hard FETCH_HEAD
             cp "$RUNNER_TEMP/db.json" "$DB"
+            if [ -f "$RUNNER_TEMP/games.json" ]; then
+              mkdir -p "$(dirname "$GAMES")"
+              cp "$RUNNER_TEMP/games.json" "$GAMES"
+            fi
           done
           echo "::error::Could not publish the updated database."
           exit 1
