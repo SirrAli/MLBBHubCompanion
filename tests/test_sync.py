@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from matchup_model import build_matchup_edges, collect_pairs  # noqa: E402
 from mpl_games import count_items, fill_lanes, load_games, parse_match  # noqa: E402
-from sync_mlbbhub import SyncRejected, download_all_art, download_art, hero_art_url, validate_bundle  # noqa: E402
+from sync_mlbbhub import SyncRejected, download_all_art, download_art, hero_art_url, set_rank_stats, validate_bundle  # noqa: E402
 
 DB = json.loads((ROOT / "app/src/main/assets/master_mlbb.json").read_text(encoding="utf-8"))
 
@@ -32,6 +32,29 @@ class ValidateBundle(unittest.TestCase):
                 h[key] = empty
             with self.subTest(key), self.assertRaises(SyncRejected):
                 validate_bundle(broken, DB, [])
+
+
+class RankStats(unittest.TestCase):
+    OLD = {"h0": {"rankStats": {"Win Rate": {"mythical_glory": 51.0}}}}
+
+    def heroes_after(self, keep=False, **answer):
+        def get(url, params, **_):
+            rows = [{"slug": f"h{i}", "winRate": 55, "pickRate": 1, "banRate": 2} for i in range(120)]
+            return mock.Mock(json=lambda: {"rank": params["rank"], "period": str(params["period"]), "stale": False, "heroes": rows, **answer})
+        heroes = [{"slug": "h0", "rankStats": {}}]
+        fresh = set_rank_stats(mock.Mock(get=get), heroes, self.OLD, keep)
+        return fresh, heroes[0]["rankStats"]["Win Rate"]["mythical_glory"]
+
+    def test_fresh_numbers_are_used(self):
+        self.assertEqual(self.heroes_after(), (True, 55.0))
+
+    def test_published_numbers_stay_when_the_answer_is_not_what_was_asked(self):
+        for answer in ({"period": "7"}, {"rank": "all"}, {"stale": True}, {"heroes": []}):
+            with self.subTest(answer):
+                self.assertEqual(self.heroes_after(**answer), (False, 51.0))
+
+    def test_published_numbers_stay_on_request(self):
+        self.assertEqual(self.heroes_after(keep=True), (False, 51.0))
 
 
 class HeroArt(unittest.TestCase):

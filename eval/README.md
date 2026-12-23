@@ -22,6 +22,7 @@ The gain in counter picks is 0.034, with a 95% range of 0.009 to 0.058.
 ## Why the weights are what they are
 
 - **Win rate and matchup edges count the same, point for point.** Both are published in win-rate points. In the MPL games a point of hero win rate was worth 1.07 (± 0.28) points, and an edge 0.57 (± 0.52). The old engine counted an edge about twice as much as win rate.
+- **Win rates by rank cover 30 days.** Season 43 began on 16 December 2026. A week later MLBBHub's 7-day window held only the new season, and picks fell from 0.586 to 0.532, which cannot be told apart from a coin flip. The likely reason is who is in the top ranks: only the strongest players climb back in the first week, so easy heroes looked far worse there and hard ones far better (Miya 50.0% to 44.9%, Fanny 41.6% to 58.1%). On the same day 15 and 30 days both scored 0.585. The longer one is used because it holds more of the season before; the cost is that a balance patch shows up more slowly.
 - **No extra weight for the enemy in your own lane.** Measured edges are no larger between heroes of the same lane, and the MPL games gave no reason for it.
 - **Tier is ignored once an enemy is known.** It repeats the win rate.
 - **Items start from what pros buy on that hero and lane, blended with the guide.** The old swaps against threats replaced items that pros kept 42% of the time with items they had 21% of the time.
