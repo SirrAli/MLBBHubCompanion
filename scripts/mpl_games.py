@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Collect the MPL games that the engine is measured on, into eval/mpl_games.json.
+"""Collect real MPL games into data/mpl_games.json and count what the pros buy.
 
 The public match pages of mlbbhub.com list both line-ups, the items and the winner of every game of the
 current MPL season (Indonesia, Philippines, Malaysia). Games already in the file are kept, so a new season
-adds to it. The engine never reads this file.
+adds to it. The item counts go into the database for the build engine. Who won never does: that is kept
+back to measure the counter picks with (see eval/README.md).
 """
 
 import collections
@@ -12,15 +13,12 @@ import itertools
 import json
 import pathlib
 import re
-import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
-from sync_mlbbhub import BASE_URL, decode_rsc, make_session  # noqa: E402
-
-OUT = ROOT / "eval/mpl_games.json"
-DB = ROOT / "app/src/main/assets/master_mlbb.json"
+GAMES = ROOT / "data/mpl_games.json"
+BASE_URL = "https://mlbbhub.com"
+RECENT_DAYS = 270       # older builds are from other patches
 LANES = ("EXP", "Jungle", "Mid", "Gold", "Roam")
 SITE_LANES = {"EXPLANE": "EXP", "JUNGLE": "Jungle", "MIDLANE": "Mid", "GOLDLANE": "Gold", "ROAM": "Roam"}
 
@@ -31,8 +29,7 @@ def item_slug(src: str) -> str:
     return re.sub(r"^(?:ice|flame|bloody)-hunters-|-(?:encourage|favor|conceal|dire-hit)$", "", slug)
 
 
-def parse_match(html: str, heroes: dict) -> list:
-    text = decode_rsc(html)
+def parse_match(text: str, heroes: dict) -> list:
     at = text.find('"detail":{')
     if at < 0:
         return []
@@ -74,32 +71,57 @@ def fill_lanes(games: list, meta: dict):
                 p["lane"] = lane
 
 
-def main():
-    meta = {h["slug"]: h for h in json.loads(DB.read_text(encoding="utf-8"))["heroes"]}
-    heroes = {h["name"].lower(): s for s, h in meta.items()}
-    kept = {g["id"]: g for g in (json.loads(OUT.read_text())["games"] if OUT.exists() else [])}
-    session, links = make_session(), set()
+def load_games() -> list:
+    return json.loads(GAMES.read_text(encoding="utf-8"))["games"] if GAMES.exists() else []
+
+
+def update_games(session, heroes: list, decode) -> list:
+    """Add the matches that are not in the file yet, and return all games."""
+    meta = {h["slug"]: h for h in heroes}
+    names = {h["name"].lower(): h["slug"] for h in heroes}
+    games, links = load_games(), set()
+    seen = {g["id"].rsplit("-", 1)[0] for g in games}
     for region in ("id", "ph", "my"):
         for page in ("schedule", "playoffs", "drafts"):
-            links |= set(re.findall(rf"/mpl/{region}/match/[\w-]+", session.get(f"{BASE_URL}/mpl/{region}/{page}", timeout=30).text))
-            time.sleep(0.5)
-    seen = {i.rsplit("-", 1)[0] for i in kept}
+            r = session.get(f"{BASE_URL}/mpl/{region}/{page}", timeout=30)
+            links |= set(re.findall(rf"/mpl/{region}/match/[\w-]+", r.text)) if r.status_code == 200 else set()
+            time.sleep(0.3)
     fresh = []
     for link in sorted(links):
         region, match = re.fullmatch(r"/mpl/(\w+)/match/([\w-]+)", link).groups()
-        if f"{region}-{match}" in seen:
-            continue
-        fresh += parse_match(session.get(BASE_URL + link, timeout=30).text, heroes)
-        time.sleep(0.5)
+        if f"{region}-{match}" not in seen:
+            fresh += parse_match(decode(session.get(BASE_URL + link, timeout=30).text), names)
+            time.sleep(0.3)
+    if not fresh:
+        return games
     fill_lanes(fresh, meta)
-    games = sorted([*kept.values(), *fresh], key=lambda g: (g["date"], g["id"]))
-    for g in games:
+    for g in fresh:
         for p in g["a"] + g["b"]:
-            p.pop("player", None)
-    head = {"source": f"{BASE_URL}/mpl match pages (results from the official MPL sites)", "collected": datetime.date.today().isoformat()}
-    OUT.write_text(json.dumps(head)[:-1] + ', "games": [\n' + ",\n".join(json.dumps(g, separators=(",", ":")) for g in games) + "\n]}\n")
-    print(f"{len(games)} games, {len(fresh)} new")
+            del p["player"]
+    games = sorted(games + fresh, key=lambda g: (g["date"], g["id"]))
+    save_games(games)
+    return games
 
 
-if __name__ == "__main__":
-    main()
+def save_games(games: list):
+    head = {"source": f"{BASE_URL}/mpl match pages (results from the official MPL sites)", "updated": datetime.date.today().isoformat()}
+    rows = ",\n".join(json.dumps(g, separators=(",", ":")) for g in games)
+    GAMES.parent.mkdir(exist_ok=True)
+    GAMES.write_text(json.dumps(head)[:-1] + ', "games": [\n' + rows + "\n]}\n", encoding="utf-8")
+
+
+def count_items(games: list, items: list) -> dict:
+    """Finished six-item builds per hero and lane: {"heroes": {hero: {lane: [builds, {item: times}]}}}."""
+    known, newest = {i["slug"] for i in items}, max((g["date"] for g in games), default="")
+    if not newest:
+        return {}
+    since = (datetime.date.fromisoformat(newest) - datetime.timedelta(days=RECENT_DAYS)).isoformat()
+    recent, heroes = [g for g in games if g["date"] >= since], {}
+    for g in recent:
+        for p in g["a"] + g["b"]:
+            build = known & set(p["items"])
+            if len(build) == 6:
+                row = heroes.setdefault(p["hero"], {}).setdefault(p["lane"], [0, collections.Counter()])
+                row[0] += 1
+                row[1].update(sorted(build))
+    return {"source": "MPL", "games": len(recent), "from": min(g["date"] for g in recent), "to": newest, "heroes": heroes}

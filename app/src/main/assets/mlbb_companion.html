@@ -940,28 +940,23 @@
       'blade-armor':['asBasic'], 'chastise-pauldron':['asBasic'],
       'tough-boots':['heavyCC','magicBurst','magicDps'], 'warrior-boots':['physBurst','asBasic']
     };
+    const ITEM_CHOICES = {};
+    Object.entries(ITEM_ANSWERS).forEach(([item, threats]) => threats.forEach(k => (ITEM_CHOICES[k] = ITEM_CHOICES[k] || []).push(item)));
     const ANSWER_REASON = {
       antiHeal:'cuts enemy healing and shields', tanks:'penetration vs tanky frontline', magicBurst:'survives magic burst',
       magicDps:'Magic Defense vs sustained magic damage', physBurst:'survives physical dive', asBasic:'answers basic-attack carries', heavyCC:'shortens crowd control'
-    };
-    // Words in a guide's flex note that show it was written for that threat.
-    const TRIGGER_WORDS = {
-      antiHeal:/heal|sustain|regen|lifesteal|shield/i, tanks:/tank|front ?line|armor|defen[cs]e|high.hp|durable/i,
-      magicBurst:/magic|mage|burst/i, magicDps:/magic|mage|burn|poke/i, physBurst:/assassin|\bdiv(?:e|er|ers|ing)\b|physical|burst/i,
-      asBasic:/basic.attack|marksm[ae]n|attack.speed/i, heavyCC:/crowd control|\bcc\b|control|stun|lock|slow/i
     };
     const PATH_NAME_WORDS = {
       antiHeal:/heal/i, tanks:/tank|shred|penetrat|front/i, magicBurst:/magic|mage|burst.?(?:guard|surviv)|anti.?burst/i, magicDps:/magic|mage/i,
       physBurst:/dive|surviv|safe|defens|anti.?burst/i, asBasic:/anti.?(?:marksman|attack)/i, heavyCC:/\bcc\b|control|tenac/i
     };
-    const ARMOR_ITEMS = new Set(['antique-cuirass','blade-armor','chastise-pauldron','dominance-ice','brute-force-breastplate','oracle']);
-    const MR_ITEMS = new Set(['athenas-shield','radiant-armor','dominance-ice','oracle','cursed-helmet']);
-    const MATCHUP_WEIGHT = { data: 3.0, guide: 2.2, est: 1.5 };
     const HEAL_SHIELD_HEROES = new Set(['estes','angela','floryn','rafaela','mathilda','minotaur','diggie','lolita','uranus','esmeralda','yu-zhong','ruby','alice','alpha','thamuz','cici','fredrinn','hylos','alucard','balmond','terizla','lapu-lapu','dyrroth','khaleed','x-borg','lukas','suyou','kalea','gatotkaca','belerick','hanabi','freya']);
     const MAGIC_DPS_HEROES = new Set(['change','chang-e','yve','zhask','kimmy','natan','harith','lunox','cyclops','valir','gord','zhuxin','alice','esmeralda','lylia','odette','julian','aamon']);
     const MAGIC_BURST_HEROES = new Set(['eudora','kagura','kadita','aurora','pharsa','vale','vexana','novaria','xavier','cecilion','gusion','karina','selena','harley','joy','valentina','luo-yi','guinevere','silvanna']);
     const GOLD_NON_MM_ALLOW = new Set(['harith','lunox','alice','ruby','bane','freya']);
     const AS_BASIC_HEROES = new Set(['miya','moskov','claude','karrie','wanwan','melissa','hanabi','layla','bruno','natan','irithel','sun','argus','zilong','freya','masha','roger','aulus','ling','obsidia']);
+    // Weaker estimates still count in the score but are too unsure to show as a reason.
+    const EST_SHOWN = 0.5;
     const state = {
       db: null,
       heroMap: new Map(),
@@ -1137,7 +1132,8 @@
       if (win && Number(win.advantagePp) > 0) return { pp: Number(win.advantagePp), src:'data', dur: good?.winRateByDuration || null, tip: good?.tip || gStrong?.tip || '' };
       if (lose && Number(lose.advantagePp) > 0) return { pp: -Number(lose.advantagePp), src:'data', dur: bad?.winRateByDuration || null, tip: bad?.tip || gWeak?.tip || '' };
       const votes = (gStrong ? 1 : 0) + (find(eh.counters?.weakAgainst, h.slug) ? 1 : 0) - (gWeak ? 1 : 0) - (find(eh.counters?.strongAgainst, h.slug) ? 1 : 0);
-      if (votes !== 0) return { pp: votes > 0 ? 1.5 : -1.5, src:'guide', dur:null, tip: (votes > 0 ? gStrong : gWeak)?.tip || '' };
+      // Guides name the right winner in 86% of the pairs that are also measured, but an unmeasured edge is a smaller one.
+      if (votes !== 0) return { pp: votes > 0 ? 1 : -1, src:'guide', dur:null, tip: (votes > 0 ? gStrong : gWeak)?.tip || '' };
       const edges = state.db?.matchupEdges || {}, fwd = edges[h.slug]?.[enemySlug], rev = edges[enemySlug]?.[h.slug];
       const est = typeof fwd === 'number' ? fwd : (typeof rev === 'number' ? -rev : 0);
       return est ? { pp: est, src:'est', dur:null, tip:'' } : null;
@@ -1176,14 +1172,119 @@
       }
       return out.slice(0, 6);
     }
+    // How likely an item is to belong in a build: what MPL pros bought on this hero and lane, blended with the guide.
+    // The shares and lifts below were measured on the 2,172 finished builds before 5 October 2026; eval/README.md explains how.
+    const GUIDE_SHARE = { path: 0.55, otherPath: 0.22, flex: 0.15 };
+    const GUIDE_BUILDS = 5;    // the guide counts as much as this many pro builds
+    const CLASS_TRUST = 0.5;   // items other heroes of the same role buy in this lane
+    // How much more often pros buy an answer when its threat is really there. Tanks are in nearly every draft, so they change nothing.
+    const THREAT_LIFT = { antiHeal: 1.3, tanks: 1, magicBurst: 1.4, magicDps: 1.15, physBurst: 1.2, asBasic: 1.4, heavyCC: 1.1 };
+    const SWAP_MARGIN = 1.15;  // a swap must be clearly better, or the guide's item stays
 
+    const classItems = new Map();
+    function getClassItems(role, lane) {
+      const data = state.db?.proItems?.heroes || {}, key = `${role}|${lane}`, hit = classItems.get(key);
+      if (hit && hit.data === data) return hit;
+      const sum = { data, builds: 0, items: {} };
+      Object.keys(data).forEach(slug => {
+        const row = data[slug][lane];
+        if (!row || (getHero(slug)?.role || [])[0] !== role) return;
+        sum.builds += row[0];
+        Object.entries(row[1]).forEach(([item, n]) => { sum.items[item] = (sum.items[item] || 0) + n; });
+      });
+      classItems.set(key, sum);
+      return sum;
+    }
+
+    const getProItems = (hero, lane) => state.db?.proItems?.heroes?.[hero.slug]?.[lane] || [0, {}];
+
+    // Returns a function from item to fit. Pass the chosen path, or null to judge all of the hero's paths alike.
+    function getItemFit(hero, lane, path, threat) {
+      const [builds, bought] = getProItems(hero, lane), peers = getClassItems((hero.role || [])[0], lane), guide = {};
+      const slugs = b => (b.items || []).map(it => typeof it === 'string' ? it : it.slug);
+      buildsForLane(hero, lane).forEach(b => {
+        (b.flexItems || []).forEach(fx => { guide[fx.item] = Math.max(guide[fx.item] || 0, GUIDE_SHARE.flex); });
+        slugs(b).forEach(s => { guide[s] = Math.max(guide[s] || 0, GUIDE_SHARE.otherPath); });
+      });
+      if (path) slugs(path).forEach(s => { guide[s] = GUIDE_SHARE.path; });
+      return slug => {
+        const expected = Math.max(guide[slug] || 0, CLASS_TRUST * (peers.items[slug] || 0) / (peers.builds + 5));
+        const share = ((bought[slug] || 0) + GUIDE_BUILDS * expected) / (builds + GUIDE_BUILDS);
+        const lift = (ITEM_ANSWERS[slug] || []).reduce((best, k) => threat.active.has(k)
+          ? Math.max(best, 1 + (THREAT_LIFT[k] - 1) * Math.min(2, threat.severity[k] || 1)) : best, 1);
+        return share * lift;
+      };
+    }
+    // Turns the guide's path into the build for this draft. Changes items, swaps, swappedIdx and reasons in place.
+    function swapItems({ hero, lane, enemies, path, items, threat, manual, pathByHand, safe1v2, magic, isFrontline, swaps, swappedIdx, reasons }) {
+      const act = threat.active, fit = getItemFit(hero, lane, path, threat), nameOf = s => getItem(s)?.name || s;
+      const [proBuilds, bought] = getProItems(hero, lane);
+      const flex = new Map((path.flexItems || []).filter(fx => fx.item).map(fx => [fx.item, fx.trigger || '']));
+      const enemyNames = (enemies || []).map(s => getHero(s)?.name).filter(Boolean);
+      const namedEnemy = s => ITEM_ANSWERS[s] && enemyNames.find(n => new RegExp(`(^|[^A-Za-z])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^A-Za-z]|$)`).test(flex.get(s) || ''));
+      const answers = s => (ITEM_ANSWERS[s] || []).filter(k => act.has(k));
+      const locked = new Set();
+
+      // Items that cannot be worn together. Whatever the new one clashes with is what has to go.
+      const clash = (s, o) => [BOOTS_SLUGS, LIFEBANE_SLUGS, ARMOR_BUSTER_SLUGS].some(set => set.has(s) && set.has(o))
+        || (s === 'golden-staff' && CRIT_CORE_SLUGS.has(o)) || (o === 'golden-staff' && CRIT_CORE_SLUGS.has(s));
+      const onlyAnswer = (o, s) => answers(o).some(k => manual.has(k) && !answers(s).includes(k) && !items.some(x => x !== o && answers(x).includes(k)));
+      const placeFor = s => {
+        const clashing = items.filter(o => clash(s, o));
+        if (clashing.length > 1) return -1;
+        const options = (clashing.length ? clashing : items.filter(o => !BOOTS_SLUGS.has(o))).filter(o => !locked.has(o) && !onlyAnswer(o, s));
+        return options.length && !(BOOTS_SLUGS.has(s) && !clashing.length) ? items.indexOf(options.sort((a, b) => fit(a) - fit(b))[0]) : -1;
+      };
+      const swap = (idx, s, reason, safe) => {
+        const from = nameOf(items[idx]);
+        items[idx] = s; swappedIdx.add(idx); locked.add(s);
+        swaps.push({ slot: idx, from, to: nameOf(s), reason });
+        reasons.push({ text: `${from} → ${nameOf(s)}: ${reason}`, safe: !!safe });
+      };
+      const force = (s, reason, safe) => {
+        if (items.includes(s)) { locked.add(s); return; }
+        const idx = placeFor(s);
+        if (idx !== -1) swap(idx, s, reason, safe);
+      };
+
+      // 1) What the player asked for, and guide items written for an enemy in this draft
+      if (safe1v2) {
+        force('tough-boots', '1v2 Safe Lane CC & poke resistance', true);
+        if (!magic) force('rose-gold-meteor', '1v2 lane anti-dive lifeline shield', true);
+      }
+      [...flex.keys()].forEach(s => { const n = namedEnemy(s); if (n) force(s, `guide pick into ${n}`); });
+      const usual = {
+        antiHeal: isFrontline ? 'dominance-ice' : (magic ? 'glowing-wand' : 'sea-halberd'), tanks: isFrontline ? null : (magic ? 'divine-glaive' : 'malefic-roar'),
+        magicBurst: 'athenas-shield', magicDps: 'radiant-armor', physBurst: isFrontline ? 'antique-cuirass' : (magic ? 'winter-crown' : 'wind-of-nature'),
+        asBasic: isFrontline ? 'chastise-pauldron' : (magic ? 'winter-crown' : 'wind-of-nature'), heavyCC: 'tough-boots'
+      };
+      [...manual].filter(k => ITEM_CHOICES[k]).sort((a, b) => threat.severity[b] - threat.severity[a]).forEach(k => {
+        if (items.some(s => answers(s).includes(k))) { items.filter(s => answers(s).includes(k)).slice(0, 1).forEach(s => locked.add(s)); return; }
+        const best = ITEM_CHOICES[k].filter(s => fit(s) >= 0.02 && placeFor(s) !== -1).sort((a, b) => fit(b) - fit(a))[0] || usual[k];
+        if (best) force(best, `${ANSWER_REASON[k]} (you marked this threat)`);
+      });
+
+      // 2) Then whatever fits this hero, lane and enemy team clearly better than the weakest item.
+      //    A path picked by hand only changes to answer the enemy.
+      const pool = [...state.itemMap.keys()].filter(s => fit(s) > 0.1 && (!pathByHand || answers(s).length)).sort((a, b) => fit(b) - fit(a));
+      for (const s of pool) {
+        if (items.includes(s)) continue;
+        const idx = placeFor(s);
+        if (idx === -1 || fit(s) <= fit(items[idx]) * SWAP_MARGIN) continue;
+        const share = proBuilds ? (bought[s] || 0) / proBuilds : 0, best = answers(s).filter(k => THREAT_LIFT[k] > 1).sort((a, b) => threat.severity[b] - threat.severity[a])[0];
+        const pro = share > 0 ? `in ${Math.round(share * 100)}% of ${proBuilds} MPL builds for ${hero.name} ${lane}` : `common in MPL builds for this role`;
+        swap(idx, s, best ? `${ANSWER_REASON[best]}; ${pro}` : pro);
+      }
+      const boots = items.find(s => BOOTS_SLUGS.has(s));
+      if (boots && !swappedIdx.has(items.indexOf(boots))) reasons.push({ text: `🥾 Boots kept: ${nameOf(boots)}`, safe: true });
+    }
     function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selectedBuildId, manualThreats) {
       const hero = getHero(heroSlug);
       if (!hero) return null;
       const effLane = lane || getHeroLanes(hero)[0] || 'Gold';
       const effSafe1v2 = Boolean(safeLane1v2 && effLane === 'Gold');
       const threat = analyzeEnemies(enemies, fedMap, manualThreats);
-      const act = threat.active;
+      const act = threat.active, manual = new Set(manualThreats || []);
       const reasons = [], swaps = [], swappedIdx = new Set();
       const customSlots = getCustomSlots(heroSlug);
       const curated = (hero.builds && hero.builds.length) ? hero.builds : [inferFallbackBuild(hero, effLane)];
@@ -1203,17 +1304,13 @@
         const laneDefault = lanePaths[0];
         chosen = laneDefault;
         let bestSc = -999;
+        const fit = getItemFit(hero, effLane, null, threat);
         for (const b of lanePaths) {
-          let sc = b === laneDefault ? 2 : 0;
-          const txt = `${b.name} ${b.notes || ''}`.toLowerCase();
-          if (effSafe1v2 && /safe|defens|sustain|surviv/.test(txt)) sc += 6;
-          // A path earns points for being named after an active threat and for already holding items that answer it.
           const pathItems = (b.items || []).map(it => typeof it === 'string' ? it : it.slug);
-          act.forEach(k => {
-            const sev = Math.min(2, threat.severity[k] || 0);
-            if (PATH_NAME_WORDS[k]?.test(b.name || '')) sc += 3 * sev;
-            if (pathItems.some(s => (ITEM_ANSWERS[s] || []).includes(k))) sc += 1.5 * sev;
-          });
+          let sc = (b === laneDefault ? 0.3 : 0) + pathItems.reduce((sum, slug) => sum + fit(slug), 0);
+          if (effSafe1v2 && /safe|defens|sustain|surviv/.test(`${b.name} ${b.notes || ''}`.toLowerCase())) sc += 1.5;
+          // A path written for a threat counts when that threat is strong or was marked by hand.
+          act.forEach(k => { if (PATH_NAME_WORDS[k]?.test(b.name || '')) sc += manual.has(k) ? 1.5 : 0.25 * Math.min(2, threat.severity[k] || 0); });
           if (sc > bestSc) { bestSc = sc; chosen = b; }
         }
         if (chosen !== laneDefault) reasons.push({ text: `Auto-selected "${chosen.name}" path for this enemy draft`, safe: effSafe1v2 });
@@ -1238,156 +1335,12 @@
       const isAssassinRoam = (effLane === 'Roam' && roles.includes('Assassin') && !roles.includes('Tank') && !roles.includes('Support'));
       const isFighterRoam = (effLane === 'Roam' && roles.includes('Fighter') && !roles.includes('Assassin'));
       const isFrontline = tankSup || isFighterRoam;
-      const isMM = roles.includes('Marksman') && !isFrontline;
-      const isPhysMM = isMM && !magic;
       const isMagicCarry = magic && !isFrontline;
-      const isFighter = !isFrontline && !isMM && !magic && roles.includes('Fighter');
-      const isAssassin = !isFrontline && !isMM && !magic && !isFighter && roles.includes('Assassin');
 
-      if (!isCustomSelected && (act.size > 0 || effSafe1v2)) {
-        let nonBootSwaps = 0;
-        const maxNonBootSwaps = isFrontline ? 3 : 2;
-        const trySwap = (targetSlug, newSlug, reason, safeFlag) => {
-          if (!newSlug || items.includes(newSlug)) return false;
-          const isBootSwap = BOOTS_SLUGS.has(newSlug);
-          if (!isBootSwap && nonBootSwaps >= maxNonBootSwaps) return false;
-          const hasGS = items.includes('golden-staff');
-          if (hasGS && CRIT_CORE_SLUGS.has(newSlug)) return false;
-          if (newSlug === 'golden-staff' && items.some(s => CRIT_CORE_SLUGS.has(s))) return false;
-          if (LIFEBANE_SLUGS.has(newSlug) && items.some(s => LIFEBANE_SLUGS.has(s) && s !== targetSlug)) return false;
-          if (ARMOR_BUSTER_SLUGS.has(newSlug) && items.some(s => ARMOR_BUSTER_SLUGS.has(s) && s !== targetSlug)) return false;
-          // Never spend a swap on removing the only answer to a threat that is active, or on trading like for like.
-          const newAnswers = ITEM_ANSWERS[newSlug] || [];
-          const isNeeded = s => (ITEM_ANSWERS[s] || []).some(k => act.has(k) && !newAnswers.includes(k) && !items.some(o => o !== s && (ITEM_ANSWERS[o] || []).includes(k)));
-          if (!isBootSwap && targetSlug && items.includes(targetSlug)) {
-            const oldAnswers = (ITEM_ANSWERS[targetSlug] || []).filter(k => act.has(k)), gains = newAnswers.filter(k => act.has(k));
-            if (isNeeded(targetSlug) || (oldAnswers.length && gains.every(k => oldAnswers.includes(k)))) return false;
-          }
+      if (!isCustomSelected) {
+        swapItems({ hero, lane: effLane, enemies, path: chosen, items, threat, manual, pathByHand: selectedBuildId === chosen.id, safe1v2: effSafe1v2, magic, isFrontline, swaps, swappedIdx, reasons });
 
-          let idx = targetSlug ? items.indexOf(targetSlug) : -1;
-          if (idx !== -1 && swappedIdx.has(idx)) return false;
-          if (idx === -1) {
-            for (let i = items.length - 1; i >= 1; i--) {
-              if (!BOOTS_SLUGS.has(items[i]) && !coreSet.has(items[i]) && !swappedIdx.has(i) && !isNeeded(items[i])) { idx = i; break; }
-            }
-            if (idx === -1) {
-              for (let i = items.length - 1; i >= 2; i--) {
-                if (!BOOTS_SLUGS.has(items[i]) && !swappedIdx.has(i) && !isNeeded(items[i])) { idx = i; break; }
-              }
-            }
-            if (idx === -1) return false;
-          }
-          const oldName = getItem(items[idx])?.name || items[idx], newName = getItem(newSlug)?.name || newSlug;
-          items[idx] = newSlug;
-          swappedIdx.add(idx);
-          if (!isBootSwap) nonBootSwaps++;
-          swaps.push({ slot: idx, from: oldName, to: newName, reason });
-          reasons.push({ text: `${oldName} → ${newName}: ${reason}`, safe: !!safeFlag });
-          return true;
-        };
-
-        // 1) The hero's own guide first: every flex item that answers an active threat, worst threat first
-        const enemyNames = (enemies || []).map(s => getHero(s)?.name).filter(Boolean);
-        const namesEnemy = txt => enemyNames.find(n => new RegExp(`(^|[^A-Za-z])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^A-Za-z]|$)`).test(txt || ''));
-        const flexPlan = (chosen.flexItems || []).filter(fx => fx.item && !BOOTS_SLUGS.has(fx.item)).map(fx => {
-          const hits = (ITEM_ANSWERS[fx.item] || []).filter(k => act.has(k));
-          const rank = k => (threat.severity[k] || 0) + (TRIGGER_WORDS[k]?.test(fx.trigger || '') ? 0.75 : 0);
-          const best = hits.sort((a, b) => rank(b) - rank(a))[0];
-          const named = ITEM_ANSWERS[fx.item] ? namesEnemy(fx.trigger) : null;
-          const safe = effSafe1v2 && fx.item === 'rose-gold-meteor';
-          return { fx, best, named, safe, score: (best ? rank(best) : 0) + (named ? 1.5 : 0) + (safe ? 1 : 0) };
-        }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
-        for (const { fx, best, named, safe } of flexPlan) {
-          const why = safe ? '1v2 lane anti-dive lifeline shield' : (named ? `guide pick into ${named}` : `${ANSWER_REASON[best]} (from the guide)`);
-          trySwap(fx.replace, fx.item, why, safe);
-        }
-
-        // 2) Boots: keep the guide's boots unless the threat is strong enough to be worth losing their stats
-        const bIdx = items.findIndex(s => BOOTS_SLUGS.has(s));
-        if (bIdx !== -1) {
-          const curBootSlug = items[bIdx];
-          const curBootName = getItem(curBootSlug)?.name || curBootSlug;
-          const guideBoots = new Set((chosen.flexItems || []).map(fx => fx.item).filter(s => BOOTS_SLUGS.has(s)));
-          const defensive = curBootSlug === 'tough-boots' || curBootSlug === 'warrior-boots';
-          const bar = slug => (defensive || guideBoots.has(slug)) ? 1 : 1.33; // damage/utility boots need a stronger reason
-          const magicShare = threat.count ? threat.magic / Math.max(0.01, threat.magic + threat.physical) : 0;
-          const sv = threat.severity;
-          const toughScore = Math.max(act.has('heavyCC') ? sv.heavyCC : 0, act.has('magicBurst') ? sv.magicBurst : 0, act.has('magicDps') ? sv.magicDps : 0);
-          const warriorScore = magicShare <= 0.45 ? Math.max(act.has('physBurst') ? sv.physBurst : 0, act.has('asBasic') ? sv.asBasic : 0) : 0;
-          const needTough = effSafe1v2 || (toughScore >= bar('tough-boots') && toughScore >= warriorScore);
-          const needWarrior = !needTough && !isMagicCarry && warriorScore >= bar('warrior-boots') && !(curBootSlug === 'tough-boots' && toughScore >= 1);
-          if (needTough && curBootSlug !== 'tough-boots') {
-            trySwap(curBootSlug, 'tough-boots', effSafe1v2 ? '1v2 Safe Lane CC & poke resistance' : (act.has('heavyCC') && toughScore === sv.heavyCC ? '25% shorter crowd control vs a control-heavy draft' : 'Magic Defense vs heavy magic damage'), effSafe1v2);
-          } else if (needWarrior && curBootSlug !== 'warrior-boots') {
-            trySwap(curBootSlug, 'warrior-boots', 'Armor vs a mostly physical draft');
-          } else {
-            reasons.push({ text: `🥾 Boots kept: ${curBootName} (base build fit)`, safe: true });
-          }
-        }
-
-        // 3) Universal Anti-Heal (All 5 Lanes)
-        if (!items.some(s => LIFEBANE_SLUGS.has(s)) && act.has('antiHeal')) {
-          trySwap(null, isFrontline ? 'dominance-ice' : (isMagicCarry ? 'glowing-wand' : 'sea-halberd'), 'Lifebane 40% heal/shield cut');
-        }
-
-        // 4) Role & Lane-Specific Fallback Counter Items (Full 5-Lane Coverage)
-        if (isPhysMM) {
-          if (act.has('physBurst') && !items.includes('wind-of-nature') && !items.includes('winter-crown')) {
-            trySwap(null, 'wind-of-nature', '2s Physical Immunity vs physical dive');
-          }
-          if ((effSafe1v2 || act.has('magicBurst')) && !items.includes('rose-gold-meteor') && !items.includes('athenas-shield')) {
-            trySwap(null, 'rose-gold-meteor', effSafe1v2 ? '1v2 Safe Lane emergency shield' : 'Lifeline shield vs Magic Burst', effSafe1v2);
-          }
-          if (act.has('tanks') && !items.some(s => ARMOR_BUSTER_SLUGS.has(s)) && !items.includes('demon-hunter-sword')) {
-            trySwap(null, 'malefic-gun', 'Armor Buster % PEN + range vs Tank frontline');
-          }
-        } else if (isMagicCarry) {
-          if (act.has('tanks') && !items.includes('divine-glaive')) {
-            trySwap(null, 'divine-glaive', 'High % Magic PEN vs Tank frontline');
-          }
-          if ((act.has('physBurst') || (act.has('magicBurst') && threat.magicBurst >= 2)) && !items.includes('winter-crown')) {
-            trySwap(null, 'winter-crown', '2s Frozen immunity vs dive/burst');
-          }
-        } else if (isFighter) {
-          if (act.has('tanks') && !items.some(s => ARMOR_BUSTER_SLUGS.has(s)) && !items.includes('demon-hunter-sword')) {
-            trySwap(null, 'malefic-roar', 'Armor Buster % PEN vs Tank frontline');
-          }
-          if (act.has('magicBurst') && !items.includes('athenas-shield') && !items.includes('radiant-armor') && !items.includes('rose-gold-meteor')) {
-            trySwap(null, 'athenas-shield', '25% magic damage cut vs Magic Burst');
-          } else if (act.has('magicDps') && !items.includes('radiant-armor') && !items.includes('athenas-shield')) {
-            trySwap(null, 'radiant-armor', 'Stacking Magic Defense vs Magic DPS');
-          }
-          if (act.has('physBurst') && !items.includes('antique-cuirass') && !items.includes('queens-wings') && !items.includes('wind-of-nature')) {
-            trySwap(null, 'antique-cuirass', 'Reduces enemy Physical Attack vs physical dive');
-          }
-        } else if (isAssassin) {
-          if (act.has('tanks') && !items.some(s => ARMOR_BUSTER_SLUGS.has(s))) {
-            trySwap(null, 'malefic-roar', 'Armor Buster % PEN vs Tank frontline');
-          }
-          if (act.has('magicBurst') && !items.includes('rose-gold-meteor') && !items.includes('athenas-shield') && !items.includes('winter-crown')) {
-            trySwap(null, 'rose-gold-meteor', 'Lifeline shield vs Magic Burst');
-          }
-        } else if (isFrontline) {
-          if (act.has('magicBurst') && !items.includes('athenas-shield')) {
-            trySwap(null, 'athenas-shield', '25% magic damage cut vs Magic Burst');
-          } else if (act.has('magicDps') && !items.includes('radiant-armor')) {
-            trySwap(null, 'radiant-armor', 'Stacking Magic Defense vs Magic DPS');
-          }
-          if (act.has('asBasic') && !items.includes('chastise-pauldron') && !items.includes('blade-armor')) {
-            trySwap(null, 'chastise-pauldron', 'Cuts attacker AS to 80% + low-HP heal');
-          }
-          if (act.has('physBurst') && !items.includes('antique-cuirass')) {
-            trySwap(null, 'antique-cuirass', 'Reduces enemy skill physical burst');
-          }
-          // Match resistances to the real damage split of the enemy team
-          if (threat.count >= 4) {
-            const mrCnt = items.filter(s => MR_ITEMS.has(s)).length, armCnt = items.filter(s => ARMOR_ITEMS.has(s)).length;
-            if (threat.magic >= 3 && mrCnt < 2) trySwap(null, items.includes('radiant-armor') ? 'athenas-shield' : 'radiant-armor', `${Math.round(threat.magic)} magic damage threats on the enemy team`);
-            else if (threat.physical >= 4 && armCnt < 2) trySwap(null, items.includes('antique-cuirass') ? 'blade-armor' : 'antique-cuirass', `${Math.round(threat.physical)} physical damage threats on the enemy team`);
-          }
-        }
-
-        // 5) Smart Battle Spell Guard (Lane-Aware!)
+        // Battle spell
         if (act.has('suppress')) {
           reasons.push({ text: `⛔ Suppression Warning: Purify cannot cleanse suppression${threat.suppressNames.length ? ` (${threat.suppressNames.join(', ')})` : ''}. Keep your distance and hold Flicker.`, safe: true });
         } else if (act.has('heavyCC') && threat.severity.heavyCC >= 1 && spell.slug !== 'purify') {
@@ -1404,7 +1357,7 @@
         }
       }
 
-      // 6) Lane Spell & Blessing Enforcement (including Dire Hit for Assassin Roam!)
+      // Lane Spell & Blessing Enforcement (including Dire Hit for Assassin Roam!)
       if (!isCustomSelected) {
         if (effLane === 'Jungle') {
           spell = { slug: 'retribution', name: 'Retribution' };
@@ -1424,8 +1377,10 @@
         }
       }
 
-      // 7) Manual 1-Tap Flex Swap (applied BEFORE final rule enforcement so passive conflicts are replaced cleanly!)
-      const allFlexItems = (chosen.flexItems || []).filter(fx => fx.item).slice(0, 4);
+      // Manual 1-Tap Flex Swap (applied BEFORE final rule enforcement so passive conflicts are replaced cleanly!)
+      // Swaps the guide suggests, the ones that answer this enemy team first.
+      const answersNow = fx => (ITEM_ANSWERS[fx.item] || []).reduce((sum, k) => sum + (act.has(k) ? threat.severity[k] || 1 : 0), 0);
+      const allFlexItems = (chosen.flexItems || []).filter(fx => fx.item).sort((a, b) => answersNow(b) - answersNow(a)).slice(0, 4);
       const spSwap = state.draft.activeSpareSwap;
       let appliedSpareSlug = null;
       if (spSwap && spSwap.heroSlug === heroSlug && spSwap.item && !items.includes(spSwap.item)) {
@@ -1444,7 +1399,7 @@
         reasons.unshift({ text: `🔄 Manual Flex Swap: ${oldNm} → ${newNm}`, safe: true });
       }
 
-      // 8) Final MLBB Unique Passive Guard + Guaranteed 6 Unique Slots
+      // Final MLBB Unique Passive Guard + Guaranteed 6 Unique Slots
       const lockedForRules = new Set(coreSet);
       if (appliedSpareSlug) lockedForRules.add(appliedSpareSlug);
       items = enforceMlbbRules(items, lockedForRules, reasons);
@@ -1460,7 +1415,7 @@
         if (!es) return;
         const eh = getHero(es); if (!eh) return;
         const isMirror = LANES[slotIdx] === effLane;
-        const m = getMatchup(hero, es); if (!m) return;
+        const m = getMatchup(hero, es); if (!m || (m.src === 'est' && Math.abs(m.pp) < EST_SHOWN)) return;
         liveMatchups.push({ enemy: eh, enemyLane: LANES[slotIdx], isMirror, kind: m.pp < 0 ? 'weak' : 'strong', adv: Math.abs(m.pp), src: m.src, dur: m.dur, tip: m.tip || (m.src === 'est' ? `Estimated from both kits; no measured data for this pair.` : (m.pp < 0 ? `Play cautiously vs ${eh.name}.` : `Favorable trades vs ${eh.name}.`)) });
       });
       liveMatchups.sort((a, b) => (b.isMirror ? 1 : 0) - (a.isMirror ? 1 : 0));
@@ -1473,24 +1428,32 @@
         emblem, spell, blessing, threat, reasons, liveMatchups
       };
     }
-    // Smart counter scoring: measured matchups first, then written guides, then kit estimates.
-    function getPickerSmartScore(h, lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta) {
+    // Points above or below 50%. Win rates of rarely picked heroes swing the most between ranks, so pull those towards 50%.
+    function getTrustedWinPoints(h, useGloryMeta) {
       const wr = useGloryMeta ? getGloryWR(h) : Number(h.winRate || 50);
       const pick = Math.max(0, useGloryMeta ? getRankStat(h, 'Pick Rate', 'mythical_glory') : Number(h.pickRate || 0));
-      const tierSc = { S: 6, A: 3.5, B: 1, C: -1.5, D: -4 };
+      return (wr - 50) * (pick / (pick + 0.05));
+    }
+
+    // The score is in win-rate points: the hero's own win rate plus the edge against each enemy, both at face value.
+    // Real games support that balance (see eval/README.md); counting an edge more than the win rate made picks worse.
+    function getPickerSmartScore(h, lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta) {
+      const wr = useGloryMeta ? getGloryWR(h) : Number(h.winRate || 50);
       const foes = (enemies || []).filter(Boolean).length;
-      // Rarely picked heroes have win rates inflated by specialists, so pull those towards 50%.
-      const trustedWr = (wr - 50) * (pick / (pick + 0.15));
-      // Tier already follows win rate; once enemies are known it must not count twice.
-      let score = trustedWr * 1.4 + (tierSc[h.tier] || 0) * (foes ? 0.35 : 1) + (isFav(h.slug) ? 2.2 : 0);
+      const trustedWr = getTrustedWinPoints(h, useGloryMeta);
+      // Tier already follows win rate, so it only orders the list before any enemy is known.
+      let score = trustedWr + (foes ? 0 : ({ S: 4, A: 2.5, B: 0.7, C: -1, D: -3 }[h.tier] || 0)) + (isFav(h.slug) ? 1.5 : 0);
       let netAdv = 0;
       const why = [];
+      const rankName = useGloryMeta ? 'Glory+' : 'All ranks';
+      if (foes && Math.abs(trustedWr) >= 1) why.push({ text: `${rankName} ${wr.toFixed(1)}% WR`, w: Math.abs(trustedWr) });
       (enemies || []).forEach((es, idx) => {
         if (!es) return;
         const m = getMatchup(h, es); if (!m) return;
         const isMirror = LANES[idx] === lane, name = getHero(es)?.name || es, abs = Math.abs(m.pp);
-        const pts = m.pp * MATCHUP_WEIGHT[m.src] * ((fedMap && fedMap[es]) ? 1.5 : 1.0) * (isMirror ? 1.6 : 1.0);
+        const pts = m.pp * ((fedMap && fedMap[es]) ? 1.5 : 1);
         score += pts;
+        if (m.src === 'est' && Math.abs(m.pp) < EST_SHOWN) return;
         if (m.src === 'data') netAdv += m.pp;
         const text = m.src === 'data'
           ? (m.pp > 0 ? `${isMirror ? 'Lane ' : ''}Counters ${name} (+${abs.toFixed(1)}%)` : `Weak vs ${name} (-${abs.toFixed(1)}%)`)
@@ -1500,20 +1463,20 @@
       const mainLane = lane === 'All' || !(h.lane || []).length || h.lane.includes(lane);
       if (!mainLane) {
         const hasPath = (h.builds || []).some(b => String(b.roleContext || '').includes(lane));
-        score -= hasPath ? 2 : 6;
-        if (!hasPath) why.push({ text: `Off-role: no ${lane} build in the guide`, w: 6 });
+        score -= hasPath ? 1 : 4;
+        if (!hasPath) why.push({ text: `Off-role: no ${lane} build in the guide`, w: 4 });
       }
       const showDuo = (lane === 'Gold' || lane === 'Roam');
       const allyHero = (showDuo && allySlug) ? getHero(allySlug) : null;
       if (allyHero && ((h.synergies || []).some(s => s.heroSlug === allyHero.slug) || (allyHero.synergies || []).some(s => s.heroSlug === h.slug))) {
-        score += 5.5; why.push({ text: `Duo Synergy w/ ${allyHero.name}`, w: 5.5 });
+        score += 2.5; why.push({ text: `Duo Synergy w/ ${allyHero.name}`, w: 2.5 });
       }
       if (safeLane1v2 && lane === 'Gold') {
-        if (SAFE_1V2_GOLD.has(h.slug)) { score += 7.5; why.push({ text: 'Strong 1v2 Safe', w: 99 }); }
-        else if (VULN_1V2_GOLD.has(h.slug)) { score -= 7.0; why.push({ text: 'Vulnerable 1v2', w: 7 }); }
+        if (SAFE_1V2_GOLD.has(h.slug)) { score += 5; why.push({ text: 'Strong 1v2 Safe', w: 99 }); }
+        else if (VULN_1V2_GOLD.has(h.slug)) { score -= 5; why.push({ text: 'Vulnerable 1v2', w: 5 }); }
       }
       why.sort((a, b) => b.w - a.w);
-      return { hero: h, wr, score: Math.round(score * 10) / 10, netAdv: Math.round(netAdv * 10) / 10, why: why.slice(0, 2).map(x => x.text).join(' • ') || `${useGloryMeta ? 'Glory+' : 'All'} ${wr.toFixed(1)}% WR • Tier ${h.tier}` };
+      return { hero: h, wr, score: Math.round(score * 10) / 10, netAdv: Math.round(netAdv * 10) / 10, why: why.slice(0, 2).map(x => x.text).join(' • ') || `${rankName} ${wr.toFixed(1)}% WR • Tier ${h.tier}` };
     }
 
     function recommendCounters(lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta, poolOnly, excludedArr) {
@@ -1547,6 +1510,16 @@
         })
         .sort((a, b) => b.sc - a.sc)
         .slice(0, 4);
+    }
+
+    // Chance (0 to 100) that the first team wins, from hero win rates and the edges between the two teams.
+    // One point is worth 0.04 in log-odds, the size of one win-rate point near 50%.
+    function getDraftWinChance(team, opponents) {
+      const heroes = list => (list || []).map(getHero).filter(Boolean);
+      const mine = heroes(team), theirs = heroes(opponents), sum = (list, f) => list.reduce((s, h) => s + f(h), 0);
+      const points = sum(mine, h => getTrustedWinPoints(h, true)) - sum(theirs, h => getTrustedWinPoints(h, true))
+        + sum(mine, h => sum(theirs, e => getMatchup(h, e.slug)?.pp || 0));
+      return 100 / (1 + Math.exp(-0.04 * points));
     }
 
     // Everything that draws, listens or talks to Android.
@@ -2813,17 +2786,7 @@
     function renderDraftSimTab() {
       if (!state.db) return;
       const s = state.sim;
-      const calcTeam = (picks, opp) => {
-        let sc = 0;
-        picks.filter(Boolean).forEach(slug => {
-          const h = getHero(slug); if (!h) return;
-          sc += (getGloryWR(h) - 50) * 1.2;
-          opp.filter(Boolean).forEach(os => { const m = getMatchup(h, os); if (m && m.pp > 0) sc += m.pp * (m.src === 'est' ? 0.9 : 1.8); });
-          picks.filter(Boolean).forEach(as => { if (as !== slug && (h.synergies || []).some(x => x.heroSlug === as)) sc += 2.5; });
-        });
-        return sc;
-      };
-      const bluePct = Math.max(15, Math.min(85, Math.round(50 + (calcTeam(s.bluePicks, s.redPicks) - calcTeam(s.redPicks, s.bluePicks)) * 1.6)));
+      const bluePct = Math.round(getDraftWinChance(s.bluePicks, s.redPicks));
       renderBars($('sim-advantage-bar'), `<div class="flex items-center justify-between text-[12px] font-black"><span class="text-sky-400">BLUE TEAM ${bluePct}%</span><span class="text-hexGold">LIVE DRAFT PREDICTOR</span><span class="text-rose-400">${100 - bluePct}% RED TEAM</span></div><div class="h-2.5 rounded-full bg-rose-500/70 overflow-hidden"><div class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-500" data-bar style="width:${bluePct}%"></div></div>`);
       const renderSide = (side, label, colorCls, bans, picks) => `<div class="hex-card rounded-2xl p-3 space-y-2.5"><div class="text-xs font-black uppercase ${colorCls}">${label}</div><div class="grid grid-cols-3 gap-1.5">${bans.map((slug, i) => { const h = slug ? getHero(slug) : null; return `<div data-action="open-sim-picker" data-side="${side}" data-kind="Bans" data-idx="${i}" class="cursor-pointer rounded-xl bg-obsidian border border-slate-800 p-1.5 flex items-center gap-1.5">${h ? imgTag(heroIcon(h), heroFb(h), 'w-7 h-7 rounded-lg object-cover grayscale', h.name) : `<div class="w-7 h-7 rounded-lg bg-cardLight grid place-items-center text-[11px] text-slate-500">✕</div>`}<span class="text-[11px] font-bold truncate">${h ? esc(h.name) : `Ban ${i+1}`}</span></div>`; }).join('')}</div><div class="space-y-1.5">${picks.map((slug, i) => { const h = slug ? getHero(slug) : null; return `<div data-action="open-sim-picker" data-side="${side}" data-kind="Picks" data-idx="${i}" class="cursor-pointer rounded-xl bg-obsidian/90 border border-slate-800 hover:border-hexGold p-2 flex items-center gap-2.5">${laneMedallion(LANES[i], !!h, 'w-6 h-6')}${h ? imgTag(heroIcon(h), heroFb(h), 'w-9 h-9 rounded-xl object-cover', h.name) : `<div class="w-9 h-9 rounded-xl bg-cardLight grid place-items-center text-slate-500 font-black">+</div>`}<div class="min-w-0 flex-1"><div class="text-xs font-black text-champagne truncate">${h ? esc(h.name) : `Pick ${LANES[i]}`}</div>${h ? `<div class="text-[11px] text-slate-400">Tier ${h.tier} • Glory+ ${getGloryWR(h).toFixed(1)}% WR</div>` : ''}</div></div>`; }).join('')}</div></div>`;
       $('sim-teams-grid').innerHTML = renderSide('blue', 'Blue Side', 'text-sky-400', s.blueBans, s.bluePicks) + renderSide('red', 'Red Side', 'text-rose-400', s.redBans, s.redPicks);

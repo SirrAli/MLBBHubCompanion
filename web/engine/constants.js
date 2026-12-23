@@ -47,22 +47,16 @@ const ITEM_ANSWERS = {
   'blade-armor':['asBasic'], 'chastise-pauldron':['asBasic'],
   'tough-boots':['heavyCC','magicBurst','magicDps'], 'warrior-boots':['physBurst','asBasic']
 };
+const ITEM_CHOICES = {};
+Object.entries(ITEM_ANSWERS).forEach(([item, threats]) => threats.forEach(k => (ITEM_CHOICES[k] = ITEM_CHOICES[k] || []).push(item)));
 const ANSWER_REASON = {
   antiHeal:'cuts enemy healing and shields', tanks:'penetration vs tanky frontline', magicBurst:'survives magic burst',
   magicDps:'Magic Defense vs sustained magic damage', physBurst:'survives physical dive', asBasic:'answers basic-attack carries', heavyCC:'shortens crowd control'
-};
-// Words in a guide's flex note that show it was written for that threat.
-const TRIGGER_WORDS = {
-  antiHeal:/heal|sustain|regen|lifesteal|shield/i, tanks:/tank|front ?line|armor|defen[cs]e|high.hp|durable/i,
-  magicBurst:/magic|mage|burst/i, magicDps:/magic|mage|burn|poke/i, physBurst:/assassin|\bdiv(?:e|er|ers|ing)\b|physical|burst/i,
-  asBasic:/basic.attack|marksm[ae]n|attack.speed/i, heavyCC:/crowd control|\bcc\b|control|stun|lock|slow/i
 };
 const PATH_NAME_WORDS = {
   antiHeal:/heal/i, tanks:/tank|shred|penetrat|front/i, magicBurst:/magic|mage|burst.?(?:guard|surviv)|anti.?burst/i, magicDps:/magic|mage/i,
   physBurst:/dive|surviv|safe|defens|anti.?burst/i, asBasic:/anti.?(?:marksman|attack)/i, heavyCC:/\bcc\b|control|tenac/i
 };
-const ARMOR_ITEMS = new Set(['antique-cuirass','blade-armor','chastise-pauldron','dominance-ice','brute-force-breastplate','oracle']);
-const MR_ITEMS = new Set(['athenas-shield','radiant-armor','dominance-ice','oracle','cursed-helmet']);
 const HEAL_SHIELD_HEROES = new Set(['estes','angela','floryn','rafaela','mathilda','minotaur','diggie','lolita','uranus','esmeralda','yu-zhong','ruby','alice','alpha','thamuz','cici','fredrinn','hylos','alucard','balmond','terizla','lapu-lapu','dyrroth','khaleed','x-borg','lukas','suyou','kalea','gatotkaca','belerick','hanabi','freya']);
 const MAGIC_DPS_HEROES = new Set(['change','chang-e','yve','zhask','kimmy','natan','harith','lunox','cyclops','valir','gord','zhuxin','alice','esmeralda','lylia','odette','julian','aamon']);
 const MAGIC_BURST_HEROES = new Set(['eudora','kagura','kadita','aurora','pharsa','vale','vexana','novaria','xavier','cecilion','gusion','karina','selena','harley','joy','valentina','luo-yi','guinevere','silvanna']);
