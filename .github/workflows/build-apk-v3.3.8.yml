@@ -50,7 +50,8 @@ jobs:
             exit 0
           fi
           echo "Unpacking $ZIP_FILE ($CUR to $NEW)..."
-          unzip -o "$ZIP_FILE" -x ".github/*"
+          # Older zips carry the exposed signing key and the build file that used it.
+          unzip -o "$ZIP_FILE" -x ".github/*" "app/build.gradle.kts" "*.jks" "*.keystore"
           rm -f MLBBHub-Android-*.zip MLBBHubCompanion*.zip
           git config user.name "MLBBHub Bot"
           git config user.email "bot@mlbbhub-companion.local"
@@ -115,19 +116,23 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Signed Release ULTIMATE APK
+      # Exercises the same signing path as release.yml with a key made for this run only.
+      - name: Build a test APK with a throwaway key
         if: ${{ github.event_name != 'schedule' }}
+        env:
+          MLBB_KEYSTORE_FILE: ${{ runner.temp }}/throwaway.jks
+          MLBB_KEYSTORE_PASSWORD: throwaway-ci-only
         run: |
+          keytool -genkeypair -keystore "$MLBB_KEYSTORE_FILE" -storetype PKCS12 \
+            -storepass:env MLBB_KEYSTORE_PASSWORD -alias mlbb_release \
+            -keyalg RSA -keysize 4096 -validity 2 -dname "CN=Throwaway CI key"
           gradle assembleRelease --no-daemon --stacktrace
-          VERSION=$(sed -n 's/.*versionName = "\([0-9.]*\).*/\1/p' app/build.gradle.kts)
-          echo "APK_NAME=MLBBHub-v$VERSION-ULTIMATE" >> "$GITHUB_ENV"
-          cp app/build/outputs/apk/release/app-release.apk "MLBBHub-v$VERSION-ULTIMATE.apk"
-          ls -lh MLBBHub-*.apk
+          scripts/check_signed_apk.sh app/build/outputs/apk/release/app-release.apk
 
-      - name: Upload ULTIMATE APK Artifact
+      - name: Upload the test APK
         if: ${{ github.event_name != 'schedule' }}
         uses: actions/upload-artifact@v5
         with:
-          name: ${{ env.APK_NAME }}-APK
-          path: ${{ env.APK_NAME }}.apk
+          name: MLBBHubCompanion-test-build
+          path: app/build/outputs/apk/release/app-release.apk
           retention-days: 30
