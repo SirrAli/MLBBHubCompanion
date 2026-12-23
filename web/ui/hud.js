@@ -35,13 +35,33 @@ function buildHudPayload(analysis, preferFull) {
 
   return JSON.stringify({
     champion: h.name, champUrl: heroIcon(h), champFallbackUrl: heroFb(h), champInitials: h.name.slice(0,2).toUpperCase(),
-    tag: analysis.lane || (h.lane && h.lane[0]) || 'MLBB', sustainShort: analysis.pathName,
+    tag: analysis.label ? `Base ${analysis.label}` : (analysis.lane || (h.lane && h.lane[0]) || 'MLBB'), sustainShort: analysis.pathName,
     opacity: state.prefs.opacity || 92, slots, spareSlots, runes, spells, skills,
-    skillOrder: cleanSkillOrder, activeLane: analysis.lane, availableLanes: getHeroLanes(h), preferFullLoadout: Boolean(preferFull)
+    skillOrder: cleanSkillOrder, activeLane: analysis.label || analysis.lane, availableLanes: analysis.labels || getHeroLanes(h), preferFullLoadout: Boolean(preferFull)
   });
 }
 
-function pushLiveOverlayUpdate() {
+// While a base build is pinned, the bar keeps it until the player changes the draft or asks for its build.
+// Without this, returning to the app or opening the Base picker put the draft's counter build back.
+let draftUnderBase = null;
+const draftPicks = () => { const d = state.draft; return JSON.stringify([d.lane, d.you, d.ally, d.allySpell, d.enemies, d.fed, d.manualThreats, d.excludedCounters, d.safeLane1v2, d.poolOnly, d.selectedBuildId, d.activeSpareSwap]); };
+
+/** Pins the guide's own build, by lane or label; false when this is not running inside the app. */
+function pinBaseBuild(heroSlug, wanted) {
+  const base = getBaseBuild(heroSlug, wanted);
+  if (!base || !HAS_BRIDGE || !window.AndroidBridge.pinToOverlay) return false;
+  window.AndroidBridge.pinToOverlay(buildHudPayload(base, true));
+  draftUnderBase = draftPicks();
+  return true;
+}
+function pinDraftBuild(analysis) {
+  draftUnderBase = null;
+  window.AndroidBridge.pinToOverlay(buildHudPayload(analysis, false));
+}
+
+function pushLiveOverlayUpdate(asked) {
   if (!IS_OVERLAY || !HAS_BRIDGE || !state.lastAnalysis) return;
+  if (!asked && draftUnderBase === draftPicks()) return;
+  draftUnderBase = null;
   try { if (window.AndroidBridge.updateOverlayPayload) window.AndroidBridge.updateOverlayPayload(buildHudPayload(state.lastAnalysis, false)); } catch (_) {}
 }

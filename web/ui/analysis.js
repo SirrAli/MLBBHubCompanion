@@ -22,7 +22,7 @@ function runAnalysis(opts) {
   state.lastAnalysis = res;
   renderDraftTab();
   renderDraftOutput(res);
-  pushLiveOverlayUpdate();
+  pushLiveOverlayUpdate(!opts?.quiet);
   updateDraftQuickNavVisibility();
   if (!opts || opts.scroll !== false) {
     setTimeout(() => {

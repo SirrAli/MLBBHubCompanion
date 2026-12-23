@@ -168,3 +168,45 @@ test('an item bought by few pros counts for less than one bought by many', () =>
   assert.equal(basis(4).itemReasons[0].basis.short, '4 of 4 pros');
   assert.equal(basis(0).itemReasons[0].basis.source, 'guide');
 });
+
+test('every base build is the guide\'s, item for item, with its own emblem and spell', () => {
+  const e = load({ names: 'getBaseBuilds,getBaseBuild' });
+  e.state.draft.activeSpareSwap = { heroSlug: 'moskov', item: 'immortality' };
+  for (const hero of e.state.db.heroes) {
+    const [first] = hero.builds, main = e.getBaseBuild(hero.slug);
+    assert.equal(main.pathId, first.id, hero.name);
+    for (const { label } of e.getBaseBuilds(hero)) {
+      const base = e.getBaseBuild(hero.slug, label), guide = hero.builds.find(b => b.id === base.pathId);
+      assert.equal(base.items.join(), guide.items.map(it => it.slug).join(), `${hero.name} ${label}`);
+      assert.deepEqual([base.emblem, base.spell, base.blessing, base.swaps.length], [guide.emblem, guide.spell, guide.blessing, 0]);
+    }
+  }
+});
+
+test('the base build switches between lanes, and between crit and on-hit where the guide has both', () => {
+  const e = load({ names: 'getBaseBuild' });
+  const crit = ['windtalker', 'berserkers-fury', 'haass-claws', 'malefic-gun', 'swift-boots', 'sea-halberd'];
+  const onHit = ['corrosion-scythe', 'demon-hunter-sword', 'golden-staff', 'malefic-gun', 'swift-boots', 'sea-halberd'];
+  const gold = (id, items, extra) => build(items, { id, roleContext: 'Gold', coreItems: items.slice(0, 3), ...extra });
+  e.addHero({ slug: 'both', name: 'Both', builds: [gold('c', crit), gold('safe', onHit, { name: 'Safe Late Game' }), gold('o', onHit), build(BRUISER, { id: 'j', roleContext: 'Jungle' })] });
+  e.addHero({ slug: 'one', name: 'One', builds: [gold('c', crit), gold('safe', onHit, { name: 'Defensive Kiting' })] });
+  assert.equal(e.getBaseBuild('both').labels.join(), 'Gold Crit,Gold On-Hit,Jungle');
+  assert.equal(['', 'Gold', 'gold on-hit', 'Jungle', 'Mid'].map(w => e.getBaseBuild('both', w).pathId).join(), 'c,c,o,j,c');
+  assert.equal(e.getBaseBuild('one').labels.join(), 'Gold');
+});
+
+test('a pinned base build stays on the bar until the draft changes or its build is asked for', () => {
+  const pinned = [], icon = () => '', bridge = { pinToOverlay: p => pinned.push(JSON.parse(p).tag), updateOverlayPayload: p => pinned.push(JSON.parse(p).tag) };
+  const icons = Object.fromEntries(['item', 'emblem', 'talent', 'spell', 'skill', 'hero'].flatMap(k => [[`${k}Icon`, icon], [`${k}Fb`, icon]]));
+  const e = load({ ui: ['ui/reasons.js', 'ui/hud.js'], names: 'pinBaseBuild,pushLiveOverlayUpdate', globals: { ...icons, IS_OVERLAY: true, HAS_BRIDGE: true, window: { AndroidBridge: bridge } } });
+  e.state.lastAnalysis = e.computeCounterBuild('moskov', 'Gold', [], {}, false, 'auto', []);
+  e.pinBaseBuild('moskov');
+  e.pushLiveOverlayUpdate(false);
+  assert.equal(pinned.join(), 'Base Gold');
+  e.pushLiveOverlayUpdate(true);
+  assert.equal(pinned.join(), 'Base Gold,Gold');
+  e.pinBaseBuild('moskov');
+  e.state.draft.fed = { miya: true };
+  e.pushLiveOverlayUpdate(false);
+  assert.equal(pinned.join(), 'Base Gold,Gold,Base Gold,Gold');
+});
