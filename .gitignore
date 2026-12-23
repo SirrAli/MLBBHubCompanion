@@ -5,6 +5,8 @@ app/src/main/assets/icons/talents/
 app/src/main/assets/icons/spells/
 app/src/main/assets/icons/skills/
 *.apk
+*.jks
+*.keystore
 .gradle/
 build/
 app/build/
