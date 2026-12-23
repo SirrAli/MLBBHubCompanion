@@ -16,7 +16,7 @@ function renderHeroGuide(bodyOnly) {
 
   if (!bodyOnly) $('guide-modal-header').innerHTML = `
     <div class="champ-hero-stage p-3 sm:p-4 space-y-2.5">
-      ${h.splashArt ? `<img src="${esc(h.splashArt)}" class="champ-hero-splash" alt="" onerror="this.remove()" />` : ''}
+      ${heroArtTag(h, 'champ-hero-splash')}
       <div class="champ-hero-shade"></div>
       <div class="relative z-10 flex items-center justify-end gap-1.5">
         <button type="button" data-action="toggle-fav" data-slug="${h.slug}" class="mr-auto px-2.5 py-1.5 rounded-xl border text-xs font-black transition ${fav ? 'bg-hexGold/25 border-hexGold text-hexGold' : 'bg-obsidian/80 border-slate-600 text-slate-200'}">${fav ? '★ Favorited' : '☆ Favorite'}</button>

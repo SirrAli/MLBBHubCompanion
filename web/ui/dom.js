@@ -53,6 +53,21 @@ function animateModalClose(el, cb) {
 // HD PNG Offline Icons + Online CDN Fallback
 const heroIcon = h => h ? `icons/heroes/${h.slug}.png` : '';
 const heroFb = h => h ? (h.portrait || h.splashArt || '') : '';
+// Large art. The file is named after its address, so a hero whose art changes after the APK was built
+// is not found in the app and loads online. scripts/sync_mlbbhub.py (hero_art_url) must pick the same address.
+const heroArtUrl = h => h ? ((h.skins || []).find(s => s.tier === 'Default' && s.hdUrl)?.hdUrl || h.splashArt || '') : '';
+const artFile = url => url ? `icons/art/${url.split('/').pop()}` : '';
+function heroArtTag(h, cls) {
+  const url = heroArtUrl(h); if (!url) return '';
+  const next = [url, h.splashArt].filter((u, i, a) => u && a.indexOf(u) === i).join(' ');
+  return `<img src="${esc(artFile(url))}" data-next="${esc(next)}" class="${cls}" style="--art-x:${ART_FOCUS[h.slug] ?? 50}%" alt="" onerror="window._artFallback(this)" />`;
+}
+window._artFallback = function (img) {
+  const [url, ...rest] = (img.dataset.next || '').split(' ');
+  if (!url) { img.remove(); return; }
+  img.dataset.next = rest.join(' ');
+  img.src = url;
+};
 const itemIcon = slug => slug ? `icons/items/${slug}.png` : '';
 const itemFb = slug => slug ? `https://mlbbhub.com/images/items/${slug}.webp` : '';
 const emblemIcon = slug => slug ? `icons/emblems/${slug}.png` : '';

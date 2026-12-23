@@ -30,6 +30,10 @@ After a change:
 
 A `MLBBHub-Android-*.zip` in the repository root is only unpacked if its `OTA_ENGINE_VER` is higher than the one here. It would replace the built page but not `web/`, so make changes in `web/` instead. Its signing key and `app/build.gradle.kts` are always skipped.
 
+## Hero pictures
+
+The APK holds every hero's largest art (1640 x 1020) in `icons/art/`, byte for byte as published. It is downloaded when the APK is built and is not in the repository. Each file is named after its address, so a new hero, or one whose art changed later, is not found in the APK and loads online until the next APK. `web/ui/art-focus.js` says which part of the art to keep in view on narrow screens.
+
 ## Getting the APK
 
 Install it from the [Releases page](https://github.com/SirrAli/MLBBHubCompanion/releases). Signing and publishing are explained in [RELEASING.md](RELEASING.md).

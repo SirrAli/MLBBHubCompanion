@@ -89,6 +89,11 @@ jobs:
             echo "::error::Only $heroes hero pictures were downloaded. Run this workflow again later."
             exit 1
           fi
+          art=$(find app/src/main/assets/icons/art -type f | wc -l)
+          if [ "$art" -lt "$heroes" ]; then
+            echo "::error::Only $art of $heroes large hero pictures were downloaded. Run this workflow again later."
+            exit 1
+          fi
 
       - name: Set up Gradle 8.7
         if: steps.plan.outputs.go == 'true'
