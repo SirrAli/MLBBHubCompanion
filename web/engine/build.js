@@ -115,7 +115,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     items[repIdx] = spSwap.item;
     swappedIdx.add(repIdx);
     appliedSpareSlug = spSwap.item;
-    swaps.push({ slot: repIdx, from: oldNm, to: newNm, reason: spSwap.trigger || 'Manual Flex Swap' });
+    swaps.push({ slot: repIdx, item: spSwap.item, from: oldNm, to: newNm, reason: spSwap.trigger || 'Manual Flex Swap' });
     reasons.unshift({ text: `🔄 Manual Flex Swap: ${oldNm} → ${newNm}`, safe: true });
   }
 
@@ -130,6 +130,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
 
   const totalCost = items.reduce((sum, s) => sum + (getItem(s)?.cost || 0), 0);
   const spareItems = allFlexItems.filter(fx => !items.includes(fx.item) || fx.item === appliedSpareSlug).slice(0, 3);
+  const itemReasons = explainItems({ hero, lane: effLane, path: chosen, isCustom: isCustomSelected, items, swaps, appliedSpareSlug, threat, manual });
   const liveMatchups = [];
   (enemies || []).forEach((es, slotIdx) => {
     if (!es) return;
@@ -145,6 +146,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     pathId: chosen.id, pathName: chosen.name, notes: chosen.notes || '',
     availablePaths: curated, customSlots,
     items, coreSet, swappedIdx, swaps, spareItems, appliedSpareSlug, totalCost,
-    emblem, spell, blessing, threat, reasons, liveMatchups
+    emblem, spell, blessing, threat, reasons, liveMatchups,
+    itemReasons, buildConfidence: rateBuild(itemReasons)
   };
 }

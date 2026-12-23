@@ -7,46 +7,60 @@ function getTrustedWinPoints(h, useGloryMeta) {
 
 // The score is in win-rate points: the hero's own win rate plus the edge against each enemy, both at face value.
 // Real games support that balance (see eval/README.md); counting an edge more than the win rate made picks worse.
+// Every part of the score is also a reason, so the screen can show what the pick rests on.
 function getPickerSmartScore(h, lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta) {
   const wr = useGloryMeta ? getGloryWR(h) : Number(h.winRate || 50);
   const foes = (enemies || []).filter(Boolean).length;
-  const trustedWr = getTrustedWinPoints(h, useGloryMeta);
+  const reasons = [];
+  let score = 0, netAdv = 0;
+  const add = (source, text, points, more) => { score += points; reasons.push({ source, text, points, ...more }); };
+
+  const shownRank = useGloryMeta && h.rankStats?.['Win Rate']?.mythical_glory != null ? 'Glory+' : 'all ranks';
+  const winPoints = getTrustedWinPoints(h, useGloryMeta), rarelyPicked = Math.abs(winPoints) < Math.abs(wr - 50) / 2;
+  add('games', `${wr.toFixed(1)}% win rate (${shownRank}${rarelyPicked ? ', few games' : ''})`, winPoints, { thin: rarelyPicked });
   // Tier already follows win rate, so it only orders the list before any enemy is known.
-  let score = trustedWr + (foes ? 0 : ({ S: 4, A: 2.5, B: 0.7, C: -1, D: -3 }[h.tier] || 0)) + (isFav(h.slug) ? 1.5 : 0);
-  let netAdv = 0;
-  const why = [];
-  const rankName = useGloryMeta ? 'Glory+' : 'All ranks';
-  if (foes && Math.abs(trustedWr) >= 1) why.push({ text: `${rankName} ${wr.toFixed(1)}% WR`, w: Math.abs(trustedWr) });
-  (enemies || []).forEach((es, idx) => {
-    if (!es) return;
-    const m = getMatchup(h, es); if (!m) return;
-    const isMirror = LANES[idx] === lane, name = getHero(es)?.name || es, abs = Math.abs(m.pp);
-    const pts = m.pp * ((fedMap && fedMap[es]) ? 1.5 : 1);
-    score += pts;
-    if (m.src === 'est' && Math.abs(m.pp) < EST_SHOWN) return;
+  if (!foes) add('guide', `Tier ${h.tier || 'B'} on MLBBHub`, { S: 4, A: 2.5, B: 0.7, C: -1, D: -3 }[h.tier] || 0);
+  if (isFav(h.slug)) add('player', 'One of your favourites', 1.5);
+  (enemies || []).forEach(es => {
+    const m = es && getMatchup(h, es); if (!m) return;
+    const name = getHero(es)?.name || es, wins = m.pp > 0;
+    const source = { data: 'games', guide: 'guide', est: 'estimate' }[m.src];
     if (m.src === 'data') netAdv += m.pp;
-    const text = m.src === 'data'
-      ? (m.pp > 0 ? `${isMirror ? 'Lane ' : ''}Counters ${name} (+${abs.toFixed(1)}%)` : `Weak vs ${name} (-${abs.toFixed(1)}%)`)
-      : (m.src === 'guide' ? (m.pp > 0 ? `Guide: good into ${name}` : `Guide: weak vs ${name}`) : (m.pp > 0 ? `Est. kit edge vs ${name}` : `Est. kit risk vs ${name}`));
-    why.push({ text, w: Math.abs(pts) });
+    const text = {
+      games: `${wins ? 'Counters' : 'Weak vs'} ${name} (${wins ? '+' : '-'}${Math.abs(m.pp).toFixed(1)}%)`,
+      guide: `${wins ? 'Good' : 'Weak'} vs ${name}`,
+      estimate: `Likely ${wins ? 'good' : 'weak'} vs ${name}`
+    }[source];
+    add(source, text, m.pp * ((fedMap && fedMap[es]) ? 1.5 : 1), { enemy: es, tooSmall: m.src === 'est' && Math.abs(m.pp) < EST_SHOWN });
   });
   const mainLane = lane === 'All' || !(h.lane || []).length || h.lane.includes(lane);
   if (!mainLane) {
     const hasPath = (h.builds || []).some(b => String(b.roleContext || '').includes(lane));
-    score -= hasPath ? 1 : 4;
-    if (!hasPath) why.push({ text: `Off-role: no ${lane} build in the guide`, w: 4 });
+    add('estimate', hasPath ? `${lane} is not the main lane` : `Off-role: no ${lane} build in the guide`, hasPath ? -1 : -4);
   }
   const showDuo = (lane === 'Gold' || lane === 'Roam');
   const allyHero = (showDuo && allySlug) ? getHero(allySlug) : null;
   if (allyHero && ((h.synergies || []).some(s => s.heroSlug === allyHero.slug) || (allyHero.synergies || []).some(s => s.heroSlug === h.slug))) {
-    score += 2.5; why.push({ text: `Duo Synergy w/ ${allyHero.name}`, w: 2.5 });
+    add('guide', `Good duo with ${allyHero.name}`, 2.5);
   }
   if (safeLane1v2 && lane === 'Gold') {
-    if (SAFE_1V2_GOLD.has(h.slug)) { score += 5; why.push({ text: 'Strong 1v2 Safe', w: 99 }); }
-    else if (VULN_1V2_GOLD.has(h.slug)) { score -= 5; why.push({ text: 'Vulnerable 1v2', w: 5 }); }
+    if (SAFE_1V2_GOLD.has(h.slug)) add('estimate', 'Safe in a 1v2 lane', 5);
+    else if (VULN_1V2_GOLD.has(h.slug)) add('estimate', 'Risky in a 1v2 lane', -5);
   }
-  why.sort((a, b) => b.w - a.w);
-  return { hero: h, wr, score: Math.round(score * 10) / 10, netAdv: Math.round(netAdv * 10) / 10, why: why.slice(0, 2).map(x => x.text).join(' • ') || `${rankName} ${wr.toFixed(1)}% WR • Tier ${h.tier}` };
+  const against = source => reasons.filter(r => r.enemy && r.source === source).length;
+  return {
+    hero: h, wr, score: Math.round(score * 10) / 10, netAdv: Math.round(netAdv * 10) / 10,
+    reasons: sortReasons(reasons).filter(r => !r.tooSmall),
+    confidence: rateConfidence(reasons),
+    basis: describeBasis(foes, against('games'), against('guide'))
+  };
+}
+
+function describeBasis(foes, measured, written) {
+  if (!foes) return 'Win rate and tier, no enemies yet';
+  if (measured) return `Real games vs ${measured} of ${foes}`;
+  if (written) return `Guide vs ${written} of ${foes}`;
+  return 'No real games vs them';
 }
 
 function recommendCounters(lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta, poolOnly, excludedArr) {

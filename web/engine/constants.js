@@ -53,6 +53,10 @@ const ANSWER_REASON = {
   antiHeal:'cuts enemy healing and shields', tanks:'penetration vs tanky frontline', magicBurst:'survives magic burst',
   magicDps:'Magic Defense vs sustained magic damage', physBurst:'survives physical dive', asBasic:'answers basic-attack carries', heavyCC:'shortens crowd control'
 };
+const ANSWER_SHORT = {
+  antiHeal:'vs healing', tanks:'vs tanks', magicBurst:'vs magic burst', magicDps:'vs magic damage',
+  physBurst:'vs dive', asBasic:'vs basic attacks', heavyCC:'vs crowd control'
+};
 const PATH_NAME_WORDS = {
   antiHeal:/heal/i, tanks:/tank|shred|penetrat|front/i, magicBurst:/magic|mage|burst.?(?:guard|surviv)|anti.?burst/i, magicDps:/magic|mage/i,
   physBurst:/dive|surviv|safe|defens|anti.?burst/i, asBasic:/anti.?(?:marksman|attack)/i, heavyCC:/\bcc\b|control|tenac/i

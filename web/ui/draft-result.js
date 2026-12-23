@@ -39,7 +39,6 @@ function renderDraftOutput(res) {
               <span class="tier-${res.hero.tier || 'B'} px-1.5 py-0.5 rounded text-[10.5px] font-black">Tier ${res.hero.tier || 'B'}</span>
             </div>
             <div class="text-[11.5px] text-slate-300 font-semibold truncate">${res.lane} • <span class="text-hexGold font-black">${esc(res.pathName)}</span> • <span class="text-amber-300 font-black">${res.totalCost.toLocaleString()}g</span></div>
-            ${res.activeCounterMeta?.why ? `<div class="text-[11px] text-emerald-300 font-bold truncate mt-0.5">${ic('zap')} ${esc(res.activeCounterMeta.why)}</div>` : ''}
           </div>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap">
@@ -51,6 +50,7 @@ function renderDraftOutput(res) {
           <button type="button" data-action="pin-current-hud" class="btn-fire-shimmer px-2.5 py-1.5 rounded-xl btn-gold text-obsidian text-[11.5px] font-black">${ic('pin')} Pin HUD</button>
         </div>
       </div>
+      ${res.activeCounterMeta ? whyBox(res.activeCounterMeta, state.whyOpen) : ''}
     </div>
   `;
 
@@ -90,8 +90,7 @@ function renderDraftOutput(res) {
                 ${isFav(r.hero.slug) ? '<span class="text-hexGold text-[11px]">★</span>' : ''}
                 <span class="tier-${r.hero.tier || 'B'} px-1 rounded text-[9.5px] font-black">${r.hero.tier || 'B'}</span>
               </div>
-              <div class="text-[10.5px] text-slate-300 truncate">${esc(r.why)}</div>
-              <div class="text-[10px] font-black text-emerald-400">${r.wr.toFixed(1)}% WR</div>
+              ${whyLine(r)}
             </div>
           </div>
         `).join('')}
@@ -141,6 +140,7 @@ function renderDraftOutput(res) {
     <div id="draft-build-section" class="hex-card rounded-2xl p-3 space-y-2.5 border-hexGold/45">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <span class="text-[12px] font-black uppercase tracking-wider text-hexGold">${ic('shield')} 6-Item Counter Build • ${esc(res.hero.name)} (${res.totalCost.toLocaleString()}g)</span>
+        ${res.buildConfidence ? `<span class="build-conf">${confidenceChip(res.buildConfidence.confidence)}<span class="why-basis">${esc(res.buildConfidence.basis)}</span></span>` : ''}
         ${state.inGameFocus ? `<button type="button" data-action="pin-current-hud" class="btn-fire-shimmer px-2.5 py-1 rounded-lg btn-gold text-obsidian text-[11px] font-black">${ic('pin')} Pin HUD</button>` : ''}
       </div>
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">${pathChips}</div>
@@ -150,12 +150,13 @@ function renderDraftOutput(res) {
         ${res.items.map((slug, idx) => {
           const it = getItem(slug), isSw = res.swappedIdx.has(idx), isCore = res.coreSet.has(slug);
           return `
-            <div data-action="inspect-item" data-slug="${slug}" style="--slot-i:${idx}" class="slot-pop-in cursor-pointer relative rounded-xl bg-obsidian/90 border ${isSw ? 'border-hexGold bg-hexGold/10 shadow-goldGlow' : isCore ? 'border-hexCyan/45' : 'border-slate-800'} p-2 flex flex-col items-center text-center gap-1 hover:border-hexFire transition">
+            <div data-action="inspect-item" data-slug="${slug}" data-slot="${idx}" style="--slot-i:${idx}" class="slot-pop-in cursor-pointer relative rounded-xl bg-obsidian/90 border ${isSw ? 'border-hexGold bg-hexGold/10 shadow-goldGlow' : isCore ? 'border-hexCyan/45' : 'border-slate-800'} p-2 flex flex-col items-center text-center gap-1 hover:border-hexFire transition">
               ${isSw ? `<span class="absolute top-1 right-1 px-1 rounded bg-hexGold text-obsidian text-[9.5px] font-black">SWAP</span>` : isCore ? `<span class="absolute top-1 right-1 px-1 rounded bg-hexCyan/25 text-hexCyan text-[9.5px] font-black">CORE</span>` : ''}
               <span class="absolute top-1 left-1.5 text-[10px] font-black text-slate-500">#${idx + 1}</span>
               ${imgTag(itemIcon(slug), itemFb(slug), 'w-11 h-11 rounded-full object-cover bg-cardLight mt-1', it ? it.name : slug)}
               <div class="text-[11px] font-extrabold text-champagne leading-tight line-clamp-2 min-h-[24px]">${esc(it ? it.name : slug)}</div>
               <div class="text-[10px] text-hexGold font-bold">${it ? it.cost + 'g' : ''}</div>
+              ${itemWhy(res.itemReasons[idx])}
             </div>
           `;
         }).join('')}
@@ -210,7 +211,7 @@ function renderDraftOutput(res) {
   const logicHtml = (res.reasons.length || res.liveMatchups.length) ? `
     <div id="draft-logic-section" class="hex-card rounded-2xl p-3 space-y-2.5">
       ${res.reasons.length ? `<div class="space-y-1"><div class="text-[11.5px] font-black uppercase tracking-wider text-hexGold">${ic('zap')} Applied Counter Logic</div>${res.reasons.map(r => `<div class="text-[12px] font-semibold px-2.5 py-1.5 rounded-r-xl border-l-[3px] ${r.safe ? 'border-hexCyan bg-hexCyan/10 text-sky-100' : 'border-hexGold bg-hexGold/10 text-amber-50'}">${esc(r.text.replace(/^[^\w]+/, ''))}</div>`).join('')}</div>` : ''}
-      ${res.liveMatchups.length ? `<div class="space-y-1.5"><div class="text-[11.5px] font-black uppercase tracking-wider text-hexCyan">${ic('brain')} Live Matchup Coaching</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${res.liveMatchups.map(m => `<div class="rounded-xl bg-obsidian/85 border ${m.kind === 'weak' ? 'border-rose-500/45' : 'border-emerald-500/45'} p-2.5 space-y-1"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2">${imgTag(heroIcon(m.enemy), heroFb(m.enemy), 'w-7 h-7 rounded-lg object-cover', m.enemy.name)}<span class="text-xs font-black text-champagne">vs ${esc(m.enemy.name)} <span class="text-[10.5px] text-slate-400">(${m.enemyLane})</span></span>${m.isMirror ? '<span class="px-1 rounded bg-hexCyan/20 text-hexCyan text-[9.5px] font-black">MIRROR</span>' : ''}</div><span class="px-1.5 py-0.5 rounded text-[10.5px] font-black ${m.kind === 'weak' ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${m.kind === 'weak' ? ic('triangle-alert') + ' THREAT' : ic('swords') + ' FAVORED'} ${m.src === 'data' ? `+${m.adv.toFixed(1)}%` : (m.src === 'guide' ? 'GUIDE' : 'ESTIMATE')}</span></div><div class="text-[11.5px] text-slate-300 leading-snug">${esc(m.tip)}</div>${m.dur?.early ? `<div class="text-[10.5px] font-bold text-slate-400">Early ${Math.round(m.dur.early*100)}% • Mid ${Math.round(m.dur.mid*100)}% • Late ${Math.round(m.dur.late*100)}%</div>` : ''}</div>`).join('')}</div></div>` : ''}
+      ${res.liveMatchups.length ? `<div class="space-y-1.5"><div class="text-[11.5px] font-black uppercase tracking-wider text-hexCyan">${ic('brain')} Live Matchup Coaching</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${res.liveMatchups.map(m => `<div class="rounded-xl bg-obsidian/85 border ${m.kind === 'weak' ? 'border-rose-500/45' : 'border-emerald-500/45'} p-2.5 space-y-1"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2">${imgTag(heroIcon(m.enemy), heroFb(m.enemy), 'w-7 h-7 rounded-lg object-cover', m.enemy.name)}<span class="text-xs font-black text-champagne">vs ${esc(m.enemy.name)} <span class="text-[10.5px] text-slate-400">(${m.enemyLane})</span></span>${m.isMirror ? '<span class="px-1 rounded bg-hexCyan/20 text-hexCyan text-[9.5px] font-black">MIRROR</span>' : ''}</div><span class="px-1.5 py-0.5 rounded text-[10.5px] font-black ${m.kind === 'weak' ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${m.kind === 'weak' ? ic('triangle-alert') + ' THREAT' : ic('swords') + ' FAVORED'} ${m.src === 'data' ? `+${m.adv.toFixed(1)}%` : ''}</span></div><div>${sourceTag({ data: 'games', guide: 'guide', est: 'estimate' }[m.src])}</div><div class="text-[11.5px] text-slate-300 leading-snug">${esc(m.tip)}</div>${m.dur?.early ? `<div class="text-[10.5px] font-bold text-slate-400">Early ${Math.round(m.dur.early*100)}% • Mid ${Math.round(m.dur.mid*100)}% • Late ${Math.round(m.dur.late*100)}%</div>` : ''}</div>`).join('')}</div></div>` : ''}
     </div>
   ` : '';
 
