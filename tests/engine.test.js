@@ -1,0 +1,91 @@
+const test = require('node:test'), assert = require('node:assert');
+const load = require('./load_engine');
+
+const build = (items, extra) => Object.assign({ slot: 1, id: 'b1', name: 'B', roleContext: 'EXP', items: items.map(slug => ({ slug })), coreItems: [], flexItems: [], spell: { slug: 'flicker', name: 'Flicker' } }, extra);
+const BRUISER = ['warrior-boots', 'war-axe', 'hunter-strike', 'queens-wings', 'blade-of-despair', 'immortality'];
+
+test('measured data beats guides, guides beat estimates, and both sides agree', () => {
+  const e = load();
+  e.addHero({ slug: 'ta', name: 'Ta', counterData: { thisHeroCounters: [{ heroSlug: 'tb', advantagePp: 2.5 }] }, counters: { weakAgainst: [{ heroSlug: 'tb' }], strongAgainst: [{ heroSlug: 'tc' }] } });
+  e.addHero({ slug: 'tb', name: 'Tb' }); e.addHero({ slug: 'tc', name: 'Tc' }); e.addHero({ slug: 'td', name: 'Td' });
+  e.state.db.matchupEdges = { ta: { tb: -1, tc: -1, td: 0.8 } };
+  const m = (a, b) => { const r = e.getMatchup(e.state.heroMap.get(a), b); return r && [r.src, r.pp]; };
+  assert.deepEqual(m('ta', 'tb'), ['data', 2.5]); assert.deepEqual(m('tb', 'ta'), ['data', -2.5]);
+  assert.deepEqual(m('ta', 'tc'), ['guide', 1.5]); assert.deepEqual(m('tc', 'ta'), ['guide', -1.5]);
+  assert.deepEqual(m('ta', 'td'), ['est', 0.8]); assert.deepEqual(m('td', 'ta'), ['est', -0.8]);
+  assert.equal(m('tb', 'tc'), null);
+});
+
+test('a hero with no build for the lane ranks below the same hero with one', () => {
+  const e = load(), base = { name: 'X', lane: ['Roam'], flexLanes: ['Mid'] };
+  const none = e.addHero({ ...base, slug: 'x1', builds: [build(BRUISER, { roleContext: 'Roam' })] });
+  const mid = e.addHero({ ...base, slug: 'x2', builds: [build(BRUISER, { roleContext: 'Mid' })] });
+  const score = h => e.getPickerSmartScore(h, 'Mid', [], {}, null, false, true).score;
+  assert.ok(score(none) < score(mid));
+});
+
+test('an enemy-specific guide item is taken first', () => {
+  const e = load();
+  e.addHero({ slug: 'foe', name: 'Foe', role: ['Assassin'] });
+  e.addHero({ slug: 'me', name: 'Me', builds: [build(BRUISER, { flexItems: [{ item: 'wind-of-nature', replace: 'immortality', trigger: 'Use against Foe.' }] })] });
+  const r = e.computeCounterBuild('me', 'EXP', ['foe'], { foe: true }, false, 'auto', []);
+  assert.ok(r.items.includes('wind-of-nature'));
+  assert.match(r.swaps[0].reason, /Foe/);
+});
+
+test('swaps never drop the only answer to an active threat', () => {
+  const e = load();
+  e.addHero({ slug: 'me', name: 'Me', builds: [build(['warrior-boots', 'war-axe', 'hunter-strike', 'queens-wings', 'blade-of-despair', 'malefic-roar'], { flexItems: [{ item: 'sea-halberd', replace: 'malefic-roar', trigger: 'Use against healing.' }] })] });
+  const r = e.computeCounterBuild('me', 'EXP', [], {}, false, 'auto', ['tanks', 'antiHeal']);
+  assert.ok(r.items.includes('malefic-roar'));
+  assert.ok(r.items.includes('sea-halberd'));
+});
+
+test('the path named after the active threat is chosen', () => {
+  const e = load();
+  const paths = [build(BRUISER), build(BRUISER, { slot: 2, id: 'tank', name: 'Anti-Tank Sustained' }), build(BRUISER, { slot: 3, id: 'dive', name: 'Anti-Dive Survival' })];
+  e.addHero({ slug: 'me', name: 'Me', builds: paths });
+  const pick = threats => e.computeCounterBuild('me', 'EXP', [], {}, false, 'auto', threats).pathId;
+  assert.equal(pick(['physBurst']), 'dive'); assert.equal(pick(['tanks']), 'tank'); assert.equal(pick([]), 'b1');
+});
+
+test('suppression comes from skill text, not from "interrupted by Suppression"', () => {
+  const e = load();
+  e.addHero({ slug: 's1', name: 'S1', skills: { list: [{ description: 'Suppresses the target for 1s.' }] } });
+  e.addHero({ slug: 's2', name: 'S2', skills: { list: [{ description: 'Can only be interrupted by Suppression.' }] } });
+  assert.deepEqual([...e.analyzeEnemies(['s1', 's2'], {}, []).suppressNames], ['S1']);
+});
+
+test('a failed update is retried after 30 minutes, not the next day', () => {
+  const e = load(), p = e.state.prefs;
+  e.silentDailyOtaCheck(); e.silentDailyOtaCheck();
+  assert.equal(e.bridge.calls, 1);
+  p.lastOtaTry -= 31 * 60 * 1000;
+  e.silentDailyOtaCheck();
+  assert.equal(e.bridge.calls, 2);
+  p.lastOtaTry = 0; p.lastSilentOta = Date.now();
+  e.silentDailyOtaCheck();
+  assert.equal(e.bridge.calls, 2);
+});
+
+test('4,000 drafts with real data give legal builds for the right lane', () => {
+  const e = load(), H = e.state.db.heroes;
+  let s = 7; const rnd = n => (s = (s * 16807) % 2147483647) % n;
+  for (let i = 0; i < 4000; i++) {
+    const lane = e.LANES[i % 5];
+    const enemies = e.LANES.map(l => { const p = H.filter(h => h.lane.includes(l)); return p[rnd(p.length)].slug; });
+    const fed = i % 3 ? {} : { [enemies[rnd(5)]]: true };
+    const top = e.recommendCounters(lane, enemies, fed, null, false, true, false, []);
+    assert.equal(top.length, 8);
+    assert.ok(top.every(x => !enemies.includes(x.hero.slug) && Number.isFinite(x.score)));
+    const hero = top[rnd(8)].hero, r = e.computeCounterBuild(hero.slug, lane, enemies, fed, i % 7 === 0, 'auto', []);
+    const label = `${hero.slug} ${lane} vs ${enemies}`;
+    const count = set => r.items.filter(x => set.has(x)).length;
+    assert.equal(new Set(r.items).size, 6, label);
+    assert.ok(count(e.BOOTS_SLUGS) <= 1 && count(e.ARMOR_BUSTER_SLUGS) <= 1 && count(e.LIFEBANE_SLUGS) <= 1, label);
+    assert.ok(r.items.every(x => e.state.itemMap.has(x)), label);
+    if (hero.builds.some(b => b.roleContext.includes(lane))) assert.ok(hero.builds.find(b => b.id === r.pathId).roleContext.includes(lane), label);
+    assert.equal(r.spell.slug === 'retribution', lane === 'Jungle', label);
+    assert.ok(!/undefined/.test(JSON.stringify([r.reasons, r.swaps, r.liveMatchups])), label);
+  }
+});

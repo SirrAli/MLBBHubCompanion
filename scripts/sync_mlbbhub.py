@@ -8,6 +8,7 @@ Emblems/Talents/Spells 128px, and ALL ~500+ Hero Skill icons 128px) for 100% sha
 offline rendering on 144Hz displays & Native Floating HUD.
 """
 
+import collections
 import concurrent.futures
 import datetime
 import io
@@ -17,8 +18,10 @@ import re
 import time
 import requests
 
+from matchup_model import build_matchup_edges
+
 BASE_URL = "https://mlbbhub.com"
-SCHEMA_VERSION = "3.3.8"
+SCHEMA_VERSION = "3.4.0"
 
 GOLD_NON_MM_ALLOW = {"harith", "lunox", "alice", "ruby", "bane", "freya"}
 
@@ -561,9 +564,50 @@ def scrape_official_lane_svgs(session, sample_html: str, icons_dir: str = None) 
         print(f"      Note: official lane SVG extraction skipped ({e}); using 192px HD PNG lane emblems.")
     return lane_svgs
 
+class SyncRejected(RuntimeError):
+    """The scraped data looks broken, so the published database must not be replaced."""
+
+
+def load_previous(paths: list) -> dict:
+    for p in paths:
+        try:
+            with open(p, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            continue
+    return {}
+
+
+def _coverage(bundle: dict) -> dict:
+    heroes = bundle.get("heroes") or []
+    return {
+        "heroes": len(heroes),
+        "items": len(bundle.get("items") or []),
+        "heroes with builds": sum(1 for h in heroes if h.get("builds")),
+        "heroes with matchup data": sum(1 for h in heroes if (h.get("counterData") or {}).get("countersThisHero")
+                                        or (h.get("counterData") or {}).get("thisHeroCounters")),
+        "heroes with skills": sum(1 for h in heroes if (h.get("skills") or {}).get("list")),
+        "heroes with rank stats": sum(1 for h in heroes if h.get("rankStats")),
+    }
+
+
+def validate_bundle(bundle: dict, previous: dict, failed: list):
+    """Raise SyncRejected when a site change or outage would push broken data to every phone."""
+    now, before = _coverage(bundle), _coverage(previous)
+    if len(failed) > max(5, 0.1 * now["heroes"]):
+        raise SyncRejected(f"{len(failed)} hero pages failed to load: {failed[:10]}")
+    if now["heroes"] < 100 or now["items"] < 60:
+        raise SyncRejected(f"Too little data: {now}")
+    for key, old in before.items():
+        if old and now[key] < 0.9 * old:
+            raise SyncRejected(f"{key} dropped from {old} to {now[key]}")
+
+
 def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
     t0 = time.time()
     session = make_session()
+    previous = load_previous(out_json_paths)
+    previous_heroes = {h.get("slug"): h for h in previous.get("heroes") or []}
 
     print("[1/5] Fetching /heroes, /items, /tier-list ...")
     heroes_html = session.get(f"{BASE_URL}/heroes", timeout=30).text
@@ -598,6 +642,9 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
                 r = session.get(url, timeout=30)
                 if r.status_code == 200 and len(r.text) > 10000:
                     parsed = parse_hero_page_html(r.text, fallback_meta=meta)
+                    old = previous_heroes.get(slug) or {}
+                    if (old.get("skills") or {}).get("list") and not parsed["skills"]["list"]:
+                        raise ValueError(f"{slug}: page loaded without its hero data")
                     if not parsed.get("portrait") and slug in tl_portraits:
                         parsed["portrait"] = tl_portraits[slug]
                     if not parsed.get("slug"):
@@ -619,7 +666,8 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
                 detailed_heroes.append(res)
             else:
                 failed.append(meta["slug"])
-                detailed_heroes.append({
+                # Yesterday's complete entry is far better than an empty one.
+                detailed_heroes.append(previous_heroes.get(meta["slug"]) or {
                     "slug": meta["slug"],
                     "name": meta.get("name", meta["slug"]),
                     "title": meta.get("title", ""),
@@ -657,10 +705,9 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
     detailed_heroes.sort(key=lambda x: x["name"].lower())
 
     emblems_map, talents_map, spells_map = {}, {}, {}
-    patch_ver = ""
+    patch_votes = collections.Counter(h["patch"] for h in detailed_heroes if h.get("patch"))
+    patch_ver = patch_votes.most_common(1)[0][0] if patch_votes else ""
     for h in detailed_heroes:
-        if h.get("patch") and not patch_ver:
-            patch_ver = h["patch"]
         for b in h.get("builds", []):
             em = b.get("emblem") or {}
             if em.get("slug"):
@@ -717,14 +764,14 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
     bundle = {
         "meta": {
             "schemaVersion": SCHEMA_VERSION,
-            "patch": patch_ver or "2.2.38",
+            "patch": patch_ver or previous.get("patch") or "",
             "syncedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "source": "mlbbhub.com",
             "heroCount": len(detailed_heroes),
             "itemCount": len(items_list),
             "hdIcons": True,
         },
-        "patch": patch_ver or "2.2.38",
+        "patch": patch_ver or previous.get("patch") or "",
         "syncedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "heroCount": len(detailed_heroes),
         "itemCount": len(items_list),
@@ -735,6 +782,15 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
         "spells": sorted(spells_map.values(), key=lambda x: x["name"]),
         "laneSvgs": official_lane_svgs,
     }
+
+    validate_bundle(bundle, previous, failed)
+    try:
+        edges, report = build_matchup_edges(detailed_heroes)
+        bundle["matchupEdges"] = edges
+        bundle["meta"]["matchupModel"] = report
+        print(f"      Matchup estimates: {report}")
+    except Exception as e:
+        print(f"::warning::Matchup estimates skipped: {e}")
 
     print("[4/5] Writing master_mlbb.json ...")
     raw_json = json.dumps(bundle, ensure_ascii=False, separators=(",", ":"))

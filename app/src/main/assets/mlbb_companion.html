@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- OTA_ENGINE_VER: 3.3.8 -->
+<!-- OTA_ENGINE_VER: 3.4.0 -->
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MLBBHub Companion v3.3.8 ULTIMATE — Mobile Legends Builds, 8-Tab Guides, Draft Coach & Overlay</title>
+  <title>MLBBHub Companion v3.4.0 ULTIMATE — Mobile Legends Builds, 8-Tab Guides, Draft Coach & Overlay</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     if (window.tailwind) {
@@ -401,7 +401,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <h1 class="text-xs sm:text-sm md:text-base font-black tracking-tight text-champagne leading-tight truncate">MLBB<span class="text-hexGold">HUB</span></h1>
-              <span class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[9px] font-black tracking-wide shrink-0">v3.3.8</span>
+              <span class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[9px] font-black tracking-wide shrink-0">v3.4.0</span>
               <span id="live-sync-dot" title="Database status" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
             </div>
             <p id="header-meta-sub" class="text-[10px] text-slate-400 font-semibold truncate">134 Heroes • 104 Items • Ultimate HD Pack</p>
@@ -742,7 +742,7 @@
   <div id="sync-modal" style="z-index: 1000;" class="fixed inset-0 hidden bg-obsidian/90 backdrop-blur-sm flex items-center justify-center p-2.5">
     <div class="bg-card border border-hexGold/50 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="shrink-0 px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-obsidian/90">
-        <span class="text-sm font-black text-hexGold">⚙️ MLBBHub v3.3.8 Sync, OTA &amp; HUD</span>
+        <span class="text-sm font-black text-hexGold">⚙️ MLBBHub v3.4.0 Sync, OTA &amp; HUD</span>
         <button type="button" data-action="close-sync-modal" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-black">✕</button>
       </div>
       <div class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
@@ -846,7 +846,34 @@
 
     const SAFE_1V2_GOLD = new Set(['brody','clint','beatrix','claude','melissa','harith','granger','moskov','karrie','bruno','wanwan','ixia','lunox','obsidia']);
     const VULN_1V2_GOLD = new Set(['layla','miya','hanabi','lesley','popol-and-kupa']);
-    const SUPPRESS_HEROES = new Set(['franco','kaja','barats']);
+    // Used only when a hero has no skill text; otherwise suppression is read from the skills themselves.
+    const SUPPRESS_HEROES = new Set(['franco','barats']);
+    // Which enemy threats each item is a real answer to.
+    const ITEM_ANSWERS = {
+      'sea-halberd':['antiHeal'], 'glowing-wand':['antiHeal'], 'dominance-ice':['antiHeal'],
+      'malefic-roar':['tanks'], 'malefic-gun':['tanks'], 'demon-hunter-sword':['tanks'], 'divine-glaive':['tanks'], 'genius-wand':['tanks'],
+      'athenas-shield':['magicBurst'], 'rose-gold-meteor':['magicBurst'], 'radiant-armor':['magicDps'],
+      'winter-crown':['physBurst','magicBurst'], 'wind-of-nature':['physBurst'], 'antique-cuirass':['physBurst'],
+      'blade-armor':['asBasic'], 'chastise-pauldron':['asBasic'],
+      'tough-boots':['heavyCC','magicBurst','magicDps'], 'warrior-boots':['physBurst','asBasic']
+    };
+    const ANSWER_REASON = {
+      antiHeal:'cuts enemy healing and shields', tanks:'penetration vs tanky frontline', magicBurst:'survives magic burst',
+      magicDps:'Magic Defense vs sustained magic damage', physBurst:'survives physical dive', asBasic:'answers basic-attack carries', heavyCC:'shortens crowd control'
+    };
+    // Words in a guide's flex note that show it was written for that threat.
+    const TRIGGER_WORDS = {
+      antiHeal:/heal|sustain|regen|lifesteal|shield/i, tanks:/tank|front ?line|armor|defen[cs]e|high.hp|durable/i,
+      magicBurst:/magic|mage|burst/i, magicDps:/magic|mage|burn|poke/i, physBurst:/assassin|\bdiv(?:e|er|ers|ing)\b|physical|burst/i,
+      asBasic:/basic.attack|marksm[ae]n|attack.speed/i, heavyCC:/crowd control|\bcc\b|control|stun|lock|slow/i
+    };
+    const PATH_NAME_WORDS = {
+      antiHeal:/heal/i, tanks:/tank|shred|penetrat|front/i, magicBurst:/magic|mage|burst.?(?:guard|surviv)|anti.?burst/i, magicDps:/magic|mage/i,
+      physBurst:/dive|surviv|safe|defens|anti.?burst/i, asBasic:/anti.?(?:marksman|attack)/i, heavyCC:/\bcc\b|control|tenac/i
+    };
+    const ARMOR_ITEMS = new Set(['antique-cuirass','blade-armor','chastise-pauldron','dominance-ice','brute-force-breastplate','oracle']);
+    const MR_ITEMS = new Set(['athenas-shield','radiant-armor','dominance-ice','oracle','cursed-helmet']);
+    const MATCHUP_WEIGHT = { data: 3.0, guide: 2.2, est: 1.5 };
     const HEAL_SHIELD_HEROES = new Set(['estes','angela','floryn','rafaela','mathilda','minotaur','diggie','lolita','uranus','esmeralda','yu-zhong','ruby','alice','alpha','thamuz','cici','fredrinn','hylos','alucard','balmond','terizla','lapu-lapu','dyrroth','khaleed','x-borg','lukas','suyou','kalea','gatotkaca','belerick','hanabi','freya']);
     const MAGIC_DPS_HEROES = new Set(['change','chang-e','yve','zhask','kimmy','natan','harith','lunox','cyclops','valir','gord','zhuxin','alice','esmeralda','lylia','odette','julian','aamon']);
     const MAGIC_BURST_HEROES = new Set(['eudora','kagura','kadita','aurora','pharsa','vale','vexana','novaria','xavier','cecilion','gusion','karina','selena','harley','joy','valentina','luo-yi','guinevere','silvanna']);
@@ -1074,13 +1101,17 @@
     const saveCustomStorage = () => { try { localStorage.setItem(STORE_CUSTOM_KEY, JSON.stringify(state.customBuilds)); } catch (_) {} };
     const savePrefsStorage = () => { try { localStorage.setItem(STORE_PREFS_KEY, JSON.stringify(state.prefs)); } catch (_) {} };
 
+    let otaCheckSilent = false;
     function silentDailyOtaCheck() {
       if (IS_OVERLAY || !HAS_BRIDGE || !window.AndroidBridge.syncOtaDatabase) return;
       const now = Date.now();
-      if (now - (state.prefs.lastSilentOta || 0) < 20 * 3600 * 1000) return;
-      state.prefs.lastSilentOta = now;
+      if (now - (state.prefs.lastSilentOta || 0) < 12 * 3600 * 1000) return;
+      // A failed download (no signal, for example) is tried again after 30 minutes instead of being skipped for the day.
+      if (now - (state.prefs.lastOtaTry || 0) < 30 * 60 * 1000) return;
+      state.prefs.lastOtaTry = now;
       savePrefsStorage();
-      try { window.AndroidBridge.syncOtaDatabase(state.prefs.otaUrl || DEFAULT_OTA_URL); } catch (_) {}
+      otaCheckSilent = true;
+      try { window.AndroidBridge.syncOtaDatabase(state.prefs.otaUrl || DEFAULT_OTA_URL); } catch (_) { otaCheckSilent = false; }
     }
 
     // ==================== SVG RATING RINGS + SKILL MATRIX + GAMEPLAN ====================
@@ -1186,36 +1217,86 @@
     }
 
     // ==================== ENEMY PROFILER & SMART COUNTER ENGINE ====================
+    const heroTraitCache = new Map();
+    // Traits read from each hero's own skill text, so new and reworked heroes need no manual list.
+    function getHeroTraits(h) {
+      const hit = heroTraitCache.get(h.slug);
+      if (hit && hit.hero === h) return hit.traits;
+      const text = (h.skills?.list || []).map(s => s.description || '').join('\n');
+      const roles = h.role || [], sp = (h.specialty || []).join(' ').toLowerCase();
+      const magicHits = (text.match(/Magic Damage/g) || []).length, physHits = (text.match(/Physical Damage/g) || []).length;
+      const taggedMagic = roles.includes('Mage') || sp.includes('magic damage') || MAGIC_DPS_HEROES.has(h.slug) || MAGIC_BURST_HEROES.has(h.slug);
+      const traits = {
+        magic: magicHits === physHits ? taggedMagic : magicHits > physHits,
+        suppress: text ? /suppress(?:es|ing)\b/i.test(text) : SUPPRESS_HEROES.has(h.slug),
+        teamHeal: (roles[0] === 'Support' && /(?:all(?:y|ied|ies))[^.\n]*(?:HP|heal)|(?:HP|heal)[^.\n]*all(?:y|ied|ies)/i.test(text)),
+        selfHeal: sp.includes('regen'),
+        someHeal: HEAL_SHIELD_HEROES.has(h.slug) || sp.includes('guard') || sp.includes('shield')
+      };
+      heroTraitCache.set(h.slug, { hero: h, traits });
+      return traits;
+    }
+
     function analyzeEnemies(enemies, fedMap, manualThreats) {
-      const info = { count:0, physical:0, magic:0, tanks:0, healers:0, magicBurst:0, magicDps:0, physBurst:0, asBasic:0, heavyCC:0, suppress:0, fedPhys:false, fedMagic:false, fedTank:false, fedHealer:false, detected:new Set(), active:new Set() };
+      const info = { count:0, physical:0, magic:0, tanks:0, healers:0, magicBurst:0, magicDps:0, physBurst:0, asBasic:0, heavyCC:0, suppress:0, suppressNames:[], fedPhys:false, fedMagic:false, fedTank:false, fedHealer:false, severity:{}, detected:new Set(), active:new Set() };
       (enemies || []).forEach(slug => {
         const h = getHero(slug); if (!h) return;
         info.count++;
         const fed = !!(fedMap && fedMap[slug]), w = fed ? 1.85 : 1.0;
-        const r = h.role || [], sp = (h.specialty || []).join(' ').toLowerCase();
-        const dur = (h.stats && h.stats.durability) || 0, cc = (h.stats && h.stats.controlEffect) || 0;
-        const mB = MAGIC_BURST_HEROES.has(slug) || (r.includes('Mage') && sp.includes('burst'));
-        const mD = MAGIC_DPS_HEROES.has(slug) || (r.includes('Mage') && !mB);
-        if (mB || mD || sp.includes('magic')) { info.magic += w; if (mB) info.magicBurst += w; else info.magicDps += w; if (fed) info.fedMagic = true; }
+        const r = h.role || [], sp = (h.specialty || []).join(' ').toLowerCase(), tr = getHeroTraits(h);
+        const st = h.stats || {}, dur = st.durability || 0, cc = st.controlEffect || 0;
+        const isDamage = r.some(x => x === 'Mage' || x === 'Assassin' || x === 'Marksman' || x === 'Fighter');
+        const mB = tr.magic && (MAGIC_BURST_HEROES.has(slug) || (r.includes('Mage') && sp.includes('burst')));
+        const mD = tr.magic && !mB && isDamage;
+        if (tr.magic) { info.magic += w; if (mB) info.magicBurst += w; else if (mD) info.magicDps += w; if (fed && isDamage) info.fedMagic = true; }
         else info.physical += w;
-        if (r.includes('Tank') || dur >= 70 || (r.includes('Fighter') && dur >= 55)) { info.tanks += w; if (fed) info.fedTank = true; }
-        if (HEAL_SHIELD_HEROES.has(slug) || sp.includes('regen') || sp.includes('guard') || sp.includes('shield')) { info.healers += w; if (fed) info.fedHealer = true; }
-        if ((r.includes('Assassin') && !mB && !mD) || (r.includes('Fighter') && sp.includes('burst')) || (r.includes('Marksman') && sp.includes('burst'))) { info.physBurst += w; if (fed) info.fedPhys = true; }
-        if (AS_BASIC_HEROES.has(slug) || r.includes('Marksman')) { info.asBasic += w; if (fed) info.fedPhys = true; }
+        if (r.includes('Tank') || dur >= 70) { info.tanks += w; if (fed) info.fedTank = true; }
+        else if (r.includes('Fighter') && dur >= 55) info.tanks += w * 0.5;
+        if (tr.teamHeal || tr.selfHeal || tr.someHeal) { info.healers += w * (tr.teamHeal ? 1.5 : (tr.selfHeal ? 1.1 : 0.5)); if (fed) info.fedHealer = true; }
+        if (!tr.magic) {
+          if (r.includes('Assassin') || (r.includes('Fighter') && sp.includes('burst'))) { info.physBurst += w; if (fed) info.fedPhys = true; }
+          else if (r.includes('Marksman') && sp.includes('burst')) info.physBurst += w * 0.5;
+        }
+        if (AS_BASIC_HEROES.has(slug) || r.includes('Marksman')) { info.asBasic += w; if (fed && !tr.magic) info.fedPhys = true; }
         if (cc >= 65 || sp.includes('control')) info.heavyCC += w;
-        if (SUPPRESS_HEROES.has(slug)) info.suppress += 1;
+        if (tr.suppress) { info.suppress += 1; info.suppressNames.push(h.name); }
       });
-      if (info.healers >= 1.5 || info.fedHealer) info.detected.add('antiHeal');
-      if (info.tanks >= 2 || info.fedTank) info.detected.add('tanks');
-      if (info.magicBurst >= 1.5 || info.fedMagic) info.detected.add('magicBurst');
-      if (info.magicDps >= 1.5) info.detected.add('magicDps');
-      if (info.physBurst >= 1.5 || info.fedPhys) info.detected.add('physBurst');
-      if (info.asBasic >= 1.8) info.detected.add('asBasic');
-      if (info.heavyCC >= 2) info.detected.add('heavyCC');
-      if (info.suppress >= 1) info.detected.add('suppress');
+      // Severity 1.0 = just worth reacting to. It decides which threat gets the limited swap slots.
+      const sev = { antiHeal: info.healers / 1.5, tanks: info.tanks / 2, magicBurst: info.magicBurst / 1.5, magicDps: info.magicDps / 1.5, physBurst: info.physBurst / 2, asBasic: info.asBasic / 1.8, heavyCC: info.heavyCC / 3, suppress: info.suppress };
+      if (info.fedHealer) sev.antiHeal = Math.max(sev.antiHeal, 1.2);
+      if (info.fedTank) sev.tanks = Math.max(sev.tanks, 1.2);
+      if (info.fedMagic) sev[info.magicBurst >= info.magicDps ? 'magicBurst' : 'magicDps'] = Math.max(1.2, info.magicBurst >= info.magicDps ? sev.magicBurst : sev.magicDps);
+      if (info.fedPhys) sev.physBurst = Math.max(sev.physBurst, 1.2);
+      Object.keys(sev).forEach(k => { if (sev[k] >= 1) info.detected.add(k); });
       info.detected.forEach(k => info.active.add(k));
-      (manualThreats || []).forEach(k => info.active.add(k));
+      (manualThreats || []).forEach(k => { info.active.add(k); sev[k] = Math.max(sev[k] || 0, 1.5); });
+      info.severity = sev;
       return info;
+    }
+
+    // One source of truth for "how does h do into this enemy". pp > 0 favours h.
+    // data = measured win-rate edge, guide = written guide only, est = predicted from both heroes' kits.
+    function getMatchup(h, enemySlug) {
+      const eh = getHero(enemySlug), find = (arr, slug) => (arr || []).find(x => x.heroSlug === slug);
+      if (!h || !eh) return null;
+      const good = find(h.counterData?.thisHeroCounters, enemySlug), bad = find(h.counterData?.countersThisHero, enemySlug);
+      const goodRev = find(eh.counterData?.countersThisHero, h.slug), badRev = find(eh.counterData?.thisHeroCounters, h.slug);
+      const gStrong = find(h.counters?.strongAgainst, enemySlug), gWeak = find(h.counters?.weakAgainst, enemySlug);
+      const win = good || goodRev, lose = bad || badRev;
+      if (win && Number(win.advantagePp) > 0) return { pp: Number(win.advantagePp), src:'data', dur: good?.winRateByDuration || null, tip: good?.tip || gStrong?.tip || '' };
+      if (lose && Number(lose.advantagePp) > 0) return { pp: -Number(lose.advantagePp), src:'data', dur: bad?.winRateByDuration || null, tip: bad?.tip || gWeak?.tip || '' };
+      const votes = (gStrong ? 1 : 0) + (find(eh.counters?.weakAgainst, h.slug) ? 1 : 0) - (gWeak ? 1 : 0) - (find(eh.counters?.strongAgainst, h.slug) ? 1 : 0);
+      if (votes !== 0) return { pp: votes > 0 ? 1.5 : -1.5, src:'guide', dur:null, tip: (votes > 0 ? gStrong : gWeak)?.tip || '' };
+      const edges = state.db?.matchupEdges || {}, fwd = edges[h.slug]?.[enemySlug], rev = edges[enemySlug]?.[h.slug];
+      const est = typeof fwd === 'number' ? fwd : (typeof rev === 'number' ? -rev : 0);
+      return est ? { pp: est, src:'est', dur:null, tip:'' } : null;
+    }
+
+    // Draft paths for this lane first: a Jungle path must never win for an EXP pick when an EXP path exists.
+    function buildsForLane(hero, lane) {
+      const all = (hero.builds || []);
+      const fit = all.filter(b => String(b.roleContext || '').toLowerCase().includes(String(lane || '').toLowerCase()));
+      return fit.length ? fit : all;
     }
 
     function inferFallbackBuild(h, lane) {
@@ -1268,17 +1349,24 @@
       } else if (selectedBuildId && selectedBuildId !== 'auto') {
         chosen = curated.find(b => b.id === selectedBuildId) || curated[0];
       } else if (curated.length > 1) {
+        const lanePaths = buildsForLane(hero, effLane).length ? buildsForLane(hero, effLane) : curated;
+        const laneDefault = lanePaths[0];
+        chosen = laneDefault;
         let bestSc = -999;
-        for (const b of curated) {
-          let sc = b.slot === 1 ? 2 : 0;
-          const txt = `${b.name} ${b.roleContext} ${b.notes || ''}`.toLowerCase();
-          if (effLane && b.roleContext && b.roleContext.toLowerCase().includes(effLane.toLowerCase())) sc += 4;
-          if (effSafe1v2 && (txt.includes('safe') || txt.includes('defens') || txt.includes('sustain') || txt.includes('late'))) sc += 6;
-          if (act.has('tanks') && (txt.includes('on-hit') || txt.includes('front-to-back') || txt.includes('tank') || txt.includes('trinity'))) sc += 5;
-          if ((act.has('heavyCC') || act.has('physBurst') || act.has('magicBurst')) && (txt.includes('safe') || txt.includes('bruiser') || txt.includes('sustain'))) sc += 4;
+        for (const b of lanePaths) {
+          let sc = b === laneDefault ? 2 : 0;
+          const txt = `${b.name} ${b.notes || ''}`.toLowerCase();
+          if (effSafe1v2 && /safe|defens|sustain|surviv/.test(txt)) sc += 6;
+          // A path earns points for being named after an active threat and for already holding items that answer it.
+          const pathItems = (b.items || []).map(it => typeof it === 'string' ? it : it.slug);
+          act.forEach(k => {
+            const sev = Math.min(2, threat.severity[k] || 0);
+            if (PATH_NAME_WORDS[k]?.test(b.name || '')) sc += 3 * sev;
+            if (pathItems.some(s => (ITEM_ANSWERS[s] || []).includes(k))) sc += 1.5 * sev;
+          });
           if (sc > bestSc) { bestSc = sc; chosen = b; }
         }
-        if (chosen !== curated[0]) reasons.push({ text: `Auto-selected "${chosen.name}" path for this enemy draft`, safe: effSafe1v2 });
+        if (chosen !== laneDefault) reasons.push({ text: `Auto-selected "${chosen.name}" path for this enemy draft`, safe: effSafe1v2 });
       }
 
       let items = Array.from(new Set((chosen.items || []).map(it => typeof it === 'string' ? it : it.slug).filter(Boolean)));
@@ -1293,7 +1381,9 @@
       let blessing = chosen.blessing ? Object.assign({}, chosen.blessing) : null;
 
       const roles = hero.role || [];
-      const magic = isMagicHero(hero);
+      // Follow the damage type of the build itself: some heroes have both a physical and a magic path.
+      const buildStats = aggregateBuildStats(items);
+      const magic = buildStats.magicpower === buildStats.physatk ? isMagicHero(hero) : buildStats.magicpower > buildStats.physatk;
       const tankSup = isTankSup(hero);
       const isAssassinRoam = (effLane === 'Roam' && roles.includes('Assassin') && !roles.includes('Tank') && !roles.includes('Support'));
       const isFighterRoam = (effLane === 'Roam' && roles.includes('Fighter') && !roles.includes('Assassin'));
@@ -1316,16 +1406,23 @@
           if (newSlug === 'golden-staff' && items.some(s => CRIT_CORE_SLUGS.has(s))) return false;
           if (LIFEBANE_SLUGS.has(newSlug) && items.some(s => LIFEBANE_SLUGS.has(s) && s !== targetSlug)) return false;
           if (ARMOR_BUSTER_SLUGS.has(newSlug) && items.some(s => ARMOR_BUSTER_SLUGS.has(s) && s !== targetSlug)) return false;
+          // Never spend a swap on removing the only answer to a threat that is active, or on trading like for like.
+          const newAnswers = ITEM_ANSWERS[newSlug] || [];
+          const isNeeded = s => (ITEM_ANSWERS[s] || []).some(k => act.has(k) && !newAnswers.includes(k) && !items.some(o => o !== s && (ITEM_ANSWERS[o] || []).includes(k)));
+          if (!isBootSwap && targetSlug && items.includes(targetSlug)) {
+            const oldAnswers = (ITEM_ANSWERS[targetSlug] || []).filter(k => act.has(k)), gains = newAnswers.filter(k => act.has(k));
+            if (isNeeded(targetSlug) || (oldAnswers.length && gains.every(k => oldAnswers.includes(k)))) return false;
+          }
 
           let idx = targetSlug ? items.indexOf(targetSlug) : -1;
           if (idx !== -1 && swappedIdx.has(idx)) return false;
           if (idx === -1) {
             for (let i = items.length - 1; i >= 1; i--) {
-              if (!BOOTS_SLUGS.has(items[i]) && !coreSet.has(items[i]) && !swappedIdx.has(i)) { idx = i; break; }
+              if (!BOOTS_SLUGS.has(items[i]) && !coreSet.has(items[i]) && !swappedIdx.has(i) && !isNeeded(items[i])) { idx = i; break; }
             }
             if (idx === -1) {
               for (let i = items.length - 1; i >= 2; i--) {
-                if (!BOOTS_SLUGS.has(items[i]) && !swappedIdx.has(i)) { idx = i; break; }
+                if (!BOOTS_SLUGS.has(items[i]) && !swappedIdx.has(i) && !isNeeded(items[i])) { idx = i; break; }
               }
             }
             if (idx === -1) return false;
@@ -1339,31 +1436,41 @@
           return true;
         };
 
-        // 1) Curated Flex Items first (highest fidelity to hero's official guide)
-        for (const fx of (chosen.flexItems || [])) {
-          const ns = fx.item, rs = fx.replace; if (!ns) continue;
-          if (ns === 'wind-of-nature' && act.has('physBurst')) trySwap(rs, ns, 'Counter physical dive/burst (curated flex)');
-          else if (ns === 'rose-gold-meteor' && (act.has('magicBurst') || effSafe1v2)) trySwap(rs, ns, effSafe1v2 ? '1v2 lane anti-dive lifeline shield' : 'Counter magic/mixed burst (curated flex)', effSafe1v2);
-          else if (ns === 'athenas-shield' && act.has('magicBurst')) trySwap(rs, ns, '25% magic damage cut vs Magic Burst (curated flex)');
-          else if (ns === 'radiant-armor' && act.has('magicDps')) trySwap(rs, ns, 'Stacking Magic Defense vs Magic DPS (curated flex)');
-          else if ((ns === 'malefic-roar' || ns === 'malefic-gun') && act.has('tanks')) trySwap(rs, ns, 'Armor shredding vs Tank frontline (curated flex)');
-          else if (ns === 'divine-glaive' && act.has('tanks')) trySwap(rs, ns, 'Magic PEN vs Tank frontline (curated flex)');
-          else if (LIFEBANE_SLUGS.has(ns) && act.has('antiHeal')) trySwap(rs, ns, 'Lifebane 40% heal/shield cut (curated flex)');
-          else if (ns === 'winter-crown' && (act.has('physBurst') || act.has('magicBurst'))) trySwap(rs, ns, '2s Frozen stasis vs heavy burst (curated flex)');
+        // 1) The hero's own guide first: every flex item that answers an active threat, worst threat first
+        const enemyNames = (enemies || []).map(s => getHero(s)?.name).filter(Boolean);
+        const namesEnemy = txt => enemyNames.find(n => new RegExp(`(^|[^A-Za-z])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^A-Za-z]|$)`).test(txt || ''));
+        const flexPlan = (chosen.flexItems || []).filter(fx => fx.item && !BOOTS_SLUGS.has(fx.item)).map(fx => {
+          const hits = (ITEM_ANSWERS[fx.item] || []).filter(k => act.has(k));
+          const rank = k => (threat.severity[k] || 0) + (TRIGGER_WORDS[k]?.test(fx.trigger || '') ? 0.75 : 0);
+          const best = hits.sort((a, b) => rank(b) - rank(a))[0];
+          const named = ITEM_ANSWERS[fx.item] ? namesEnemy(fx.trigger) : null;
+          const safe = effSafe1v2 && fx.item === 'rose-gold-meteor';
+          return { fx, best, named, safe, score: (best ? rank(best) : 0) + (named ? 1.5 : 0) + (safe ? 1 : 0) };
+        }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+        for (const { fx, best, named, safe } of flexPlan) {
+          const why = safe ? '1v2 lane anti-dive lifeline shield' : (named ? `guide pick into ${named}` : `${ANSWER_REASON[best]} (from the guide)`);
+          trySwap(fx.replace, fx.item, why, safe);
         }
 
-        // 2) WRF-Style Boots Decision (Keep Base Boots unless active threat / 1v2 Safe)
+        // 2) Boots: keep the guide's boots unless the threat is strong enough to be worth losing their stats
         const bIdx = items.findIndex(s => BOOTS_SLUGS.has(s));
         if (bIdx !== -1) {
           const curBootSlug = items[bIdx];
           const curBootName = getItem(curBootSlug)?.name || curBootSlug;
-          const needTough = (act.has('heavyCC') || act.has('suppress') || act.has('magicBurst') || effSafe1v2);
-          const needWarrior = (act.has('physBurst') || act.has('asBasic')) && !isMagicCarry && !needTough;
+          const guideBoots = new Set((chosen.flexItems || []).map(fx => fx.item).filter(s => BOOTS_SLUGS.has(s)));
+          const defensive = curBootSlug === 'tough-boots' || curBootSlug === 'warrior-boots';
+          const bar = slug => (defensive || guideBoots.has(slug)) ? 1 : 1.33; // damage/utility boots need a stronger reason
+          const magicShare = threat.count ? threat.magic / Math.max(0.01, threat.magic + threat.physical) : 0;
+          const sv = threat.severity;
+          const toughScore = Math.max(act.has('heavyCC') ? sv.heavyCC : 0, act.has('magicBurst') ? sv.magicBurst : 0, act.has('magicDps') ? sv.magicDps : 0);
+          const warriorScore = magicShare <= 0.45 ? Math.max(act.has('physBurst') ? sv.physBurst : 0, act.has('asBasic') ? sv.asBasic : 0) : 0;
+          const needTough = effSafe1v2 || (toughScore >= bar('tough-boots') && toughScore >= warriorScore);
+          const needWarrior = !needTough && !isMagicCarry && warriorScore >= bar('warrior-boots') && !(curBootSlug === 'tough-boots' && toughScore >= 1);
           if (needTough && curBootSlug !== 'tough-boots') {
-            trySwap(curBootSlug, 'tough-boots', effSafe1v2 ? '1v2 Safe Lane CC & poke resistance' : '25% CC reduction & magic resist vs threat', effSafe1v2);
+            trySwap(curBootSlug, 'tough-boots', effSafe1v2 ? '1v2 Safe Lane CC & poke resistance' : (act.has('heavyCC') && toughScore === sv.heavyCC ? '25% shorter crowd control vs a control-heavy draft' : 'Magic Defense vs heavy magic damage'), effSafe1v2);
           } else if (needWarrior && curBootSlug !== 'warrior-boots') {
-            trySwap(curBootSlug, 'warrior-boots', 'Armor boost vs physical threat');
-          } else if (!needTough && !needWarrior) {
+            trySwap(curBootSlug, 'warrior-boots', 'Armor vs a mostly physical draft');
+          } else {
             reasons.push({ text: `🥾 Boots kept: ${curBootName} (base build fit)`, safe: true });
           }
         }
@@ -1422,12 +1529,18 @@
           if (act.has('physBurst') && !items.includes('antique-cuirass')) {
             trySwap(null, 'antique-cuirass', 'Reduces enemy skill physical burst');
           }
+          // Match resistances to the real damage split of the enemy team
+          if (threat.count >= 4) {
+            const mrCnt = items.filter(s => MR_ITEMS.has(s)).length, armCnt = items.filter(s => ARMOR_ITEMS.has(s)).length;
+            if (threat.magic >= 3 && mrCnt < 2) trySwap(null, items.includes('radiant-armor') ? 'athenas-shield' : 'radiant-armor', `${Math.round(threat.magic)} magic damage threats on the enemy team`);
+            else if (threat.physical >= 4 && armCnt < 2) trySwap(null, items.includes('antique-cuirass') ? 'blade-armor' : 'antique-cuirass', `${Math.round(threat.physical)} physical damage threats on the enemy team`);
+          }
         }
 
         // 5) Smart Battle Spell Guard (Lane-Aware!)
         if (act.has('suppress')) {
-          reasons.push({ text: '⛔ Suppression Warning: Purify CANNOT cleanse Franco/Kaja/Barats ult — respect vision & hold Flicker/Winter Crown.', safe: true });
-        } else if (act.has('heavyCC') && threat.heavyCC >= 2.5 && spell.slug !== 'purify') {
+          reasons.push({ text: `⛔ Suppression Warning: Purify cannot cleanse suppression${threat.suppressNames.length ? ` (${threat.suppressNames.join(', ')})` : ''}. Keep your distance and hold Flicker.`, safe: true });
+        } else if (act.has('heavyCC') && threat.severity.heavyCC >= 1 && spell.slug !== 'purify') {
           const canAutoPurify = (effLane === 'Gold' || effLane === 'Mid')
             ? !isFrontline
             : (effLane === 'EXP' && !isFrontline && !['vengeance','petrify','arrival','revitalize'].includes(spell.slug) && ((hero.stats?.durability || 50) < 60));
@@ -1497,12 +1610,8 @@
         if (!es) return;
         const eh = getHero(es); if (!eh) return;
         const isMirror = LANES[slotIdx] === effLane;
-        const wH = (hero.counterData?.countersThisHero || []).find(x => x.heroSlug === es);
-        const sH = (hero.counterData?.thisHeroCounters || []).find(x => x.heroSlug === es);
-        const tW = (hero.counters?.weakAgainst || []).find(x => x.heroSlug === es);
-        const tS = (hero.counters?.strongAgainst || []).find(x => x.heroSlug === es);
-        if (wH || tW) liveMatchups.push({ enemy: eh, enemyLane: LANES[slotIdx], isMirror, kind: 'weak', adv: Number(wH?.advantagePp || 2.0), dur: wH?.winRateByDuration || null, tip: wH?.tip || tW?.tip || `Play cautiously vs ${eh.name}.` });
-        else if (sH || tS) liveMatchups.push({ enemy: eh, enemyLane: LANES[slotIdx], isMirror, kind: 'strong', adv: Number(sH?.advantagePp || 2.0), dur: sH?.winRateByDuration || null, tip: sH?.tip || tS?.tip || `Favorable trades vs ${eh.name}.` });
+        const m = getMatchup(hero, es); if (!m) return;
+        liveMatchups.push({ enemy: eh, enemyLane: LANES[slotIdx], isMirror, kind: m.pp < 0 ? 'weak' : 'strong', adv: Math.abs(m.pp), src: m.src, dur: m.dur, tip: m.tip || (m.src === 'est' ? `Estimated from both kits; no measured data for this pair.` : (m.pp < 0 ? `Play cautiously vs ${eh.name}.` : `Favorable trades vs ${eh.name}.`)) });
       });
       liveMatchups.sort((a, b) => (b.isMirror ? 1 : 0) - (a.isMirror ? 1 : 0));
 
@@ -1515,36 +1624,47 @@
       };
     }
 
-    // Smart counter scoring with 1.6x Direct Mirror Lane Weight!
+    // Smart counter scoring: measured matchups first, then written guides, then kit estimates.
     function getPickerSmartScore(h, lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta) {
       const wr = useGloryMeta ? getGloryWR(h) : Number(h.winRate || 50);
+      const pick = Math.max(0, useGloryMeta ? getRankStat(h, 'Pick Rate', 'mythical_glory') : Number(h.pickRate || 0));
       const tierSc = { S: 6, A: 3.5, B: 1, C: -1.5, D: -4 };
-      let score = (wr - 50) * 1.4 + (tierSc[h.tier] || 0) + (isFav(h.slug) ? 2.2 : 0);
+      const foes = (enemies || []).filter(Boolean).length;
+      // Rarely picked heroes have win rates inflated by specialists, so pull those towards 50%.
+      const trustedWr = (wr - 50) * (pick / (pick + 0.15));
+      // Tier already follows win rate; once enemies are known it must not count twice.
+      let score = trustedWr * 1.4 + (tierSc[h.tier] || 0) * (foes ? 0.35 : 1) + (isFav(h.slug) ? 2.2 : 0);
       let netAdv = 0;
       const why = [];
-      const cd = h.counterData || {};
-      const sMap = new Map((cd.thisHeroCounters || []).map(c => [c.heroSlug, c.advantagePp || 2]));
-      const wMap = new Map((cd.countersThisHero || []).map(c => [c.heroSlug, c.advantagePp || 2]));
       (enemies || []).forEach((es, idx) => {
         if (!es) return;
-        const isMirror = LANES[idx] === lane;
-        const mult = ((fedMap && fedMap[es]) ? 1.5 : 1.0) * (isMirror ? 1.6 : 1.0);
-        const eh = getHero(es);
-        let adv = sMap.get(es) || eh?.counterData?.countersThisHero?.find(x => x.heroSlug === h.slug)?.advantagePp || 0;
-        if (adv > 0) { score += adv * 3.0 * mult; netAdv += adv; why.push(`${isMirror ? 'Lane ' : ''}Counters ${eh?.name || es} (+${adv.toFixed(1)}%)`); }
-        let dis = wMap.get(es) || eh?.counterData?.thisHeroCounters?.find(x => x.heroSlug === h.slug)?.advantagePp || 0;
-        if (dis > 0) { score -= dis * 2.8 * mult; netAdv -= dis; why.push(`Weak vs ${eh?.name || es} (-${dis.toFixed(1)}%)`); }
+        const m = getMatchup(h, es); if (!m) return;
+        const isMirror = LANES[idx] === lane, name = getHero(es)?.name || es, abs = Math.abs(m.pp);
+        const pts = m.pp * MATCHUP_WEIGHT[m.src] * ((fedMap && fedMap[es]) ? 1.5 : 1.0) * (isMirror ? 1.6 : 1.0);
+        score += pts;
+        if (m.src === 'data') netAdv += m.pp;
+        const text = m.src === 'data'
+          ? (m.pp > 0 ? `${isMirror ? 'Lane ' : ''}Counters ${name} (+${abs.toFixed(1)}%)` : `Weak vs ${name} (-${abs.toFixed(1)}%)`)
+          : (m.src === 'guide' ? (m.pp > 0 ? `Guide: good into ${name}` : `Guide: weak vs ${name}`) : (m.pp > 0 ? `Est. kit edge vs ${name}` : `Est. kit risk vs ${name}`));
+        why.push({ text, w: Math.abs(pts) });
       });
+      const mainLane = lane === 'All' || !(h.lane || []).length || h.lane.includes(lane);
+      if (!mainLane) {
+        const hasPath = (h.builds || []).some(b => String(b.roleContext || '').includes(lane));
+        score -= hasPath ? 2 : 6;
+        if (!hasPath) why.push({ text: `Off-role: no ${lane} build in the guide`, w: 6 });
+      }
       const showDuo = (lane === 'Gold' || lane === 'Roam');
       const allyHero = (showDuo && allySlug) ? getHero(allySlug) : null;
       if (allyHero && ((h.synergies || []).some(s => s.heroSlug === allyHero.slug) || (allyHero.synergies || []).some(s => s.heroSlug === h.slug))) {
-        score += 5.5; why.push(`Duo Synergy w/ ${allyHero.name}`);
+        score += 5.5; why.push({ text: `Duo Synergy w/ ${allyHero.name}`, w: 5.5 });
       }
       if (safeLane1v2 && lane === 'Gold') {
-        if (SAFE_1V2_GOLD.has(h.slug)) { score += 7.5; why.unshift('Strong 1v2 Safe'); }
-        else if (VULN_1V2_GOLD.has(h.slug)) { score -= 7.0; why.push('Vulnerable 1v2'); }
+        if (SAFE_1V2_GOLD.has(h.slug)) { score += 7.5; why.push({ text: 'Strong 1v2 Safe', w: 99 }); }
+        else if (VULN_1V2_GOLD.has(h.slug)) { score -= 7.0; why.push({ text: 'Vulnerable 1v2', w: 7 }); }
       }
-      return { hero: h, wr, score: Math.round(score * 10) / 10, netAdv: Math.round(netAdv * 10) / 10, why: why.slice(0, 2).join(' • ') || `${useGloryMeta ? 'Glory+' : 'All'} ${wr.toFixed(1)}% WR • Tier ${h.tier}` };
+      why.sort((a, b) => b.w - a.w);
+      return { hero: h, wr, score: Math.round(score * 10) / 10, netAdv: Math.round(netAdv * 10) / 10, why: why.slice(0, 2).map(x => x.text).join(' • ') || `${useGloryMeta ? 'Glory+' : 'All'} ${wr.toFixed(1)}% WR • Tier ${h.tier}` };
     }
 
     function recommendCounters(lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta, poolOnly, excludedArr) {
@@ -2264,7 +2384,7 @@
       const logicHtml = (res.reasons.length || res.liveMatchups.length) ? `
         <div id="draft-logic-section" class="hex-card rounded-2xl p-3 space-y-2.5">
           ${res.reasons.length ? `<div class="space-y-1"><div class="text-[10.5px] font-black uppercase tracking-wider text-hexGold">⚡ Applied Counter Logic</div>${res.reasons.map(r => `<div class="text-[11px] font-semibold px-2.5 py-1.5 rounded-r-xl border-l-[3px] ${r.safe ? 'border-hexCyan bg-hexCyan/10 text-sky-100' : 'border-hexGold bg-hexGold/10 text-amber-50'}">${esc(r.text)}</div>`).join('')}</div>` : ''}
-          ${res.liveMatchups.length ? `<div class="space-y-1.5"><div class="text-[10.5px] font-black uppercase tracking-wider text-hexCyan">🧠 Live Matchup Coaching</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${res.liveMatchups.map(m => `<div class="rounded-xl bg-obsidian/85 border ${m.kind === 'weak' ? 'border-rose-500/45' : 'border-emerald-500/45'} p-2.5 space-y-1"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2">${imgTag(heroIcon(m.enemy), heroFb(m.enemy), 'w-7 h-7 rounded-lg object-cover', m.enemy.name)}<span class="text-xs font-black text-champagne">vs ${esc(m.enemy.name)} <span class="text-[9.5px] text-slate-400">(${m.enemyLane})</span></span>${m.isMirror ? '<span class="px-1 rounded bg-hexCyan/20 text-hexCyan text-[8px] font-black">MIRROR</span>' : ''}</div><span class="px-1.5 py-0.5 rounded text-[9.5px] font-black ${m.kind === 'weak' ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${m.kind === 'weak' ? '⚠️ THREAT' : '⚔️ FAVORED'} +${m.adv.toFixed(1)}%</span></div><div class="text-[10.5px] text-slate-300 leading-snug">${esc(m.tip)}</div>${m.dur?.early ? `<div class="text-[9.5px] font-bold text-slate-400">Early ${Math.round(m.dur.early*100)}% • Mid ${Math.round(m.dur.mid*100)}% • Late ${Math.round(m.dur.late*100)}%</div>` : ''}</div>`).join('')}</div></div>` : ''}
+          ${res.liveMatchups.length ? `<div class="space-y-1.5"><div class="text-[10.5px] font-black uppercase tracking-wider text-hexCyan">🧠 Live Matchup Coaching</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${res.liveMatchups.map(m => `<div class="rounded-xl bg-obsidian/85 border ${m.kind === 'weak' ? 'border-rose-500/45' : 'border-emerald-500/45'} p-2.5 space-y-1"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2">${imgTag(heroIcon(m.enemy), heroFb(m.enemy), 'w-7 h-7 rounded-lg object-cover', m.enemy.name)}<span class="text-xs font-black text-champagne">vs ${esc(m.enemy.name)} <span class="text-[9.5px] text-slate-400">(${m.enemyLane})</span></span>${m.isMirror ? '<span class="px-1 rounded bg-hexCyan/20 text-hexCyan text-[8px] font-black">MIRROR</span>' : ''}</div><span class="px-1.5 py-0.5 rounded text-[9.5px] font-black ${m.kind === 'weak' ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${m.kind === 'weak' ? '⚠️ THREAT' : '⚔️ FAVORED'} ${m.src === 'data' ? `+${m.adv.toFixed(1)}%` : (m.src === 'guide' ? 'GUIDE' : 'ESTIMATE')}</span></div><div class="text-[10.5px] text-slate-300 leading-snug">${esc(m.tip)}</div>${m.dur?.early ? `<div class="text-[9.5px] font-bold text-slate-400">Early ${Math.round(m.dur.early*100)}% • Mid ${Math.round(m.dur.mid*100)}% • Late ${Math.round(m.dur.late*100)}%</div>` : ''}</div>`).join('')}</div></div>` : ''}
         </div>
       ` : '';
 
@@ -2558,7 +2678,7 @@
         picks.filter(Boolean).forEach(slug => {
           const h = getHero(slug); if (!h) return;
           sc += (getGloryWR(h) - 50) * 1.2;
-          opp.filter(Boolean).forEach(os => { const hit = (h.counterData?.thisHeroCounters || []).find(x => x.heroSlug === os); if (hit) sc += (hit.advantagePp || 2) * 1.8; });
+          opp.filter(Boolean).forEach(os => { const m = getMatchup(h, os); if (m && m.pp > 0) sc += m.pp * (m.src === 'est' ? 0.9 : 1.8); });
           picks.filter(Boolean).forEach(as => { if (as !== slug && (h.synergies || []).some(x => x.heroSlug === as)) sc += 2.5; });
         });
         return sc;
@@ -2822,7 +2942,7 @@
       const m = (state.db && state.db.meta) || {};
       const fullCnt = state.db ? state.db.heroes.filter(h => h.builds && h.builds.length > 0).length : 0;
       const laneSvgCnt = state.db?.laneSvgs ? Object.keys(state.db.laneSvgs).length : 0;
-      $('sync-status-box').innerHTML = `<div class="flex items-center justify-between"><span class="font-black text-champagne">MLBBHub v3.3.8 ULTIMATE</span><span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-black text-[10px]">Patch ${esc(m.patch || state.db?.patch || '2.2.38')}</span></div><div class="text-slate-400">Heroes: <strong class="text-champagne">${state.db?.heroCount || 0}</strong> (Full 8-Tab: ${fullCnt}) • Items: <strong class="text-champagne">${state.db?.itemCount || 0}</strong>${laneSvgCnt ? ` • ${laneSvgCnt} Official Lane SVGs` : ' • 192px HD Lane Emblems'}</div><div class="text-slate-500 text-[10px]">Last Synced: ${esc(m.syncedAt || state.db?.syncedAt || '-')}</div>`;
+      $('sync-status-box').innerHTML = `<div class="flex items-center justify-between"><span class="font-black text-champagne">MLBBHub v3.4.0 ULTIMATE</span><span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-black text-[10px]">Patch ${esc(m.patch || state.db?.patch || '2.2.38')}</span></div><div class="text-slate-400">Heroes: <strong class="text-champagne">${state.db?.heroCount || 0}</strong> (Full 8-Tab: ${fullCnt}) • Items: <strong class="text-champagne">${state.db?.itemCount || 0}</strong>${laneSvgCnt ? ` • ${laneSvgCnt} Official Lane SVGs` : ' • 192px HD Lane Emblems'}</div><div class="text-slate-500 text-[10px]">Last Synced: ${esc(m.syncedAt || state.db?.syncedAt || '-')}</div>`;
       $('ota-url-input').value = state.prefs.otaUrl || DEFAULT_OTA_URL;
       $('hud-opacity-slider').value = state.prefs.opacity || 92;
       $('hud-opacity-val').textContent = (state.prefs.opacity || 92) + '%';
@@ -3379,7 +3499,7 @@
         haptic('medium');
         const sp = document.createElement('div');
         sp.id = 'app-splash';
-        sp.innerHTML = `<div class="relative w-48 h-48 flex items-center justify-center"><div class="splash-shockwave"></div><div class="splash-shockwave splash-shockwave-gold"></div><svg class="absolute inset-0 w-full h-full splash-ring-outer" viewBox="0 0 180 180" fill="none"><circle cx="90" cy="90" r="82" stroke="rgba(232,184,75,0.36)" stroke-width="1.2" stroke-dasharray="10 8"/><circle cx="90" cy="8" r="3" fill="#E8B84B"/><circle cx="90" cy="172" r="3" fill="#0AC8B9"/></svg><svg class="absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] splash-ring-inner" viewBox="0 0 156 156" fill="none"><circle cx="78" cy="78" r="68" stroke="rgba(10,200,185,0.44)" stroke-width="1.3" stroke-dasharray="22 12 4 12"/></svg><div class="splash-crest-pop w-24 h-24 rounded-3xl bg-gradient-to-br from-hexFire via-amber-500 to-hexGold flex items-center justify-center shadow-fireGlow border-2 border-amber-200/60"><span class="text-obsidian font-black text-5xl leading-none">M</span></div></div><div class="mt-5 text-center space-y-1.5"><div class="splash-title-in text-2xl font-black tracking-[0.22em] bg-gradient-to-r from-[#FCE8B2] via-hexGold to-hexCyan bg-clip-text text-transparent">MLBBHUB</div><div class="splash-sub-in text-[11px] font-extrabold uppercase tracking-[0.26em] text-hexCyan/90">ULTIMATE COMPANION v3.3.8</div></div>`;
+        sp.innerHTML = `<div class="relative w-48 h-48 flex items-center justify-center"><div class="splash-shockwave"></div><div class="splash-shockwave splash-shockwave-gold"></div><svg class="absolute inset-0 w-full h-full splash-ring-outer" viewBox="0 0 180 180" fill="none"><circle cx="90" cy="90" r="82" stroke="rgba(232,184,75,0.36)" stroke-width="1.2" stroke-dasharray="10 8"/><circle cx="90" cy="8" r="3" fill="#E8B84B"/><circle cx="90" cy="172" r="3" fill="#0AC8B9"/></svg><svg class="absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] splash-ring-inner" viewBox="0 0 156 156" fill="none"><circle cx="78" cy="78" r="68" stroke="rgba(10,200,185,0.44)" stroke-width="1.3" stroke-dasharray="22 12 4 12"/></svg><div class="splash-crest-pop w-24 h-24 rounded-3xl bg-gradient-to-br from-hexFire via-amber-500 to-hexGold flex items-center justify-center shadow-fireGlow border-2 border-amber-200/60"><span class="text-obsidian font-black text-5xl leading-none">M</span></div></div><div class="mt-5 text-center space-y-1.5"><div class="splash-title-in text-2xl font-black tracking-[0.22em] bg-gradient-to-r from-[#FCE8B2] via-hexGold to-hexCyan bg-clip-text text-transparent">MLBBHUB</div><div class="splash-sub-in text-[11px] font-extrabold uppercase tracking-[0.26em] text-hexCyan/90">ULTIMATE COMPANION v3.4.0</div></div>`;
         document.body.appendChild(sp);
         const kill = () => { sp.classList.add('splash-exit'); setTimeout(() => sp.remove(), 420); };
         sp.addEventListener('click', kill);
@@ -3493,7 +3613,12 @@
 
     // ==================== ANDROID & OVERLAY HOOKS ====================
     window.onAndroidOverlayStatus = msg => showToast(msg);
-    window.onOtaSyncComplete = (ok, msg) => { if ($('ota-result-msg')) $('ota-result-msg').textContent = (ok ? '✅ ' : '⚠️ ') + msg; showToast(msg); if (ok) loadDatabase(); };
+    window.onOtaSyncComplete = (ok, msg) => { if ($('ota-result-msg')) $('ota-result-msg').textContent = (ok ? '✅ ' : '⚠️ ') + msg; 
+      const silent = otaCheckSilent; otaCheckSilent = false;
+      if (ok || /already up to date/i.test(msg)) { state.prefs.lastSilentOta = Date.now(); savePrefsStorage(); }
+      if (ok || !silent) showToast(msg);
+      if (ok) loadDatabase();
+    };
     function syncActiveViewsFromStorage() {
       loadStorage();
       if (!state.db) return;
@@ -3504,7 +3629,7 @@
       else if (state.tab === 'stats') renderStatsTab();
     }
     window.syncUserPrefsFromStorage = reload => { if (reload) { loadStorage(); loadDatabase(); } else syncActiveViewsFromStorage(); };
-    window.onAppResumeInstantSync = () => { syncActiveViewsFromStorage(); };
+    window.onAppResumeInstantSync = () => { syncActiveViewsFromStorage(); silentDailyOtaCheck(); };
     window.openBaseBuildPickerFromOverlay = () => { switchTab('draft'); openPicker({ mode:'base', slot:'base', lane:'All' }); };
     window.pinBaseBuildForLaneFromOverlay = (champName, targetLane) => {
       if (!state.db) return;

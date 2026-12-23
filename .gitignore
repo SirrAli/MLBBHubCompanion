@@ -8,3 +8,4 @@ app/src/main/assets/icons/skills/
 .gradle/
 build/
 app/build/
+__pycache__/
