@@ -30,6 +30,10 @@ After a change:
 
 A `MLBBHub-Android-*.zip` in the repository root is only unpacked if its `OTA_ENGINE_VER` is higher than the one here. It would replace the built page but not `web/`, so make changes in `web/` instead. Its signing key and `app/build.gradle.kts` are always skipped.
 
+## The floating window
+
+Its code is in `overlay/` and is shared with the Wild Rift app. Change it there, not here: [overlay/README.md](overlay/README.md).
+
 ## Hero and skin pictures
 
 The APK holds the largest published picture of every hero and skin (1640 x 1020 or 1780 x 1000, about 280 MB together) in `icons/art/`, byte for byte as published. They are downloaded when the APK is built and are not in the repository. Each file is named after its address, so a new hero or skin, or one whose art changed later, is not found in the APK and loads online until the next APK. `web/ui/art-focus.js` says which part of the art to keep in view on narrow screens.
