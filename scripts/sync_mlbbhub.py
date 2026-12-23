@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 MLBBHub Companion v2.1.0-HD Data & High-Res Offline Asset Sync Script
-Scrapes all 134+ MLBB heroes (all 8 tabs: Overview, Builds+Notes+Flex, Matchups+Synergies,
-Skills+Combos, Stats by Rank+History, Patches, Skins, Lore), all 104 items,
+Scrapes all 134+ MLBB heroes (all 7 tabs: Overview, Builds+Notes+Flex, Matchups+Synergies,
+Skills+Combos, Stats by Rank+History, Patches, Lore), all 104 items,
 live Tier List, and downloads HD crisp PNG icons (Heroes 220px, Items 160px,
 Emblems/Talents/Spells 128px, and ALL ~500+ Hero Skill icons 128px) for 100% sharp
 offline rendering on 144Hz displays & Native Floating HUD.
@@ -355,17 +355,9 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
                 "reason": syn.get("reason", ""),
             })
 
-    skins = []
-    for sk in (tab.get("skins") or []):
-        if isinstance(sk, dict):
-            skins.append({
-                "name": sk.get("name", ""),
-                "tier": sk.get("tier", ""),
-                "label": sk.get("label"),
-                "price": sk.get("price", ""),
-                "cardUrl": sk.get("cardUrl", ""),
-                "hdUrl": sk.get("hdUrl", ""),
-            })
+    # Only the default look: the page uses its picture as the hero's large art.
+    skins = [{"tier": "Default", "hdUrl": sk["hdUrl"]} for sk in (tab.get("skins") or [])
+             if isinstance(sk, dict) and sk.get("tier") == "Default" and sk.get("hdUrl")][:1]
 
     lore_raw = tab.get("lore") or {}
     lore = {
@@ -526,22 +518,16 @@ def hero_art_url(hero: dict) -> str:
     return hero.get("splashArt") or ""
 
 
-def picture_urls(hero: dict) -> list:
-    """Every large picture the page shows for a hero: its art, then its skins (skinArtUrl in web/ui/dom.js)."""
-    skins = [s.get("hdUrl") or s.get("cardUrl") for s in hero.get("skins") or []]
-    return [u for u in dict.fromkeys([hero_art_url(hero), *skins]) if u]
-
-
 def download_all_art(session, heroes: list, art_dir: str):
-    """Make art_dir hold exactly the pictures the page uses. Returns (hero pictures missing, all missing, wanted)."""
-    wanted = list(dict.fromkeys(u for h in heroes for u in picture_urls(h)))
+    """Make art_dir hold exactly the large art of these heroes. Returns (missing, wanted)."""
+    wanted = sorted({u for u in map(hero_art_url, heroes) if u})
     with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
-        missing = {u for u, ok in zip(wanted, ex.map(lambda u: download_art(session, u, art_dir), wanted)) if not ok}
+        missing = len(wanted) - sum(ex.map(lambda u: download_art(session, u, art_dir), wanted))
     names = {u.rsplit("/", 1)[-1] for u in wanted}
     for name in os.listdir(art_dir) if os.path.isdir(art_dir) else []:
         if name not in names:  # left over from an older run
             os.remove(os.path.join(art_dir, name))
-    return len(missing & {hero_art_url(h) for h in heroes}), len(missing), len(wanted)
+    return missing, len(wanted)
 
 
 def download_art(session, url: str, art_dir: str) -> bool:
@@ -679,7 +665,7 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12, str
     if len(heroes_meta) < 50:
         raise RuntimeError(f"Too few heroes scraped ({len(heroes_meta)}) — aborting.")
 
-    print(f"[2/5] Fetching all {len(heroes_meta)} hero pages (8 tabs + notes + skills) with {workers} workers ...")
+    print(f"[2/5] Fetching all {len(heroes_meta)} hero pages (7 tabs + notes + skills) with {workers} workers ...")
     detailed_heroes = []
     failed = []
 
@@ -810,10 +796,10 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12, str
                     ok_icons += 1
         print(f"      Downloaded/cached {ok_icons}/{len(jobs)} HD PNG icons (including all Hero Skills!)")
 
-        hero_missing, missing, total = download_all_art(session, detailed_heroes, os.path.join(icons_dir, "art"))
-        print(f"      Large hero and skin pictures: {total - missing}/{total}")
-        if strict_art and (hero_missing or missing > 0.01 * total):
-            raise SyncRejected(f"{missing} of {total} large pictures are missing, {hero_missing} of them hero art. Run again later.")
+        missing, total = download_all_art(session, detailed_heroes, os.path.join(icons_dir, "art"))
+        print(f"      Large hero art: {total - missing}/{total}")
+        if strict_art and missing:
+            raise SyncRejected(f"{missing} of {total} large hero pictures are missing. Run again later.")
 
     bundle = {
         "meta": {
@@ -871,6 +857,6 @@ if __name__ == "__main__":
     ap.add_argument("--icons", default="app/src/main/assets/icons")
     ap.add_argument("--no-icons", action="store_true")
     ap.add_argument("--workers", type=int, default=12)
-    ap.add_argument("--strict-art", action="store_true", help="fail if hero art, or over 1%% of the skins, is missing")
+    ap.add_argument("--strict-art", action="store_true", help="fail if any large hero art is missing")
     args = ap.parse_args()
     sync_all(args.out, icons_dir=None if args.no_icons else args.icons, workers=args.workers, strict_art=args.strict_art)
