@@ -30,6 +30,6 @@ function whyLine({ confidence, reasons }) {
 }
 
 /** The lines under an item: what it answers in this draft, and what it rests on. */
-const itemWhy = ({ answers, basis }) => `${answers ? `<div class="item-answers">${esc(answers)}</div>` : ''}<div class="item-basis">${sourceDot(basis.source)}<span>${esc(basis.short)}</span></div>`;
+const itemWhy = ({ answers, basis }) => `${answers ? `<div class="item-answers">${esc(answers)}</div>` : ''}<div class="item-basis${basis.losing ? ' why-against' : ''}">${sourceDot(basis.source)}<span>${esc(basis.short)}</span></div>`;
 
 const WHY_LEGEND = 'Real games: counted in ranked or pro matches. Guide: written advice from MLBBHub. Estimate: the app\'s own prediction, not measured. High confidence means strong evidence, not a sure win.';
