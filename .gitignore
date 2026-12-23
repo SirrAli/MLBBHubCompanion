@@ -9,3 +9,4 @@ app/src/main/assets/icons/skills/
 build/
 app/build/
 __pycache__/
+node_modules/
