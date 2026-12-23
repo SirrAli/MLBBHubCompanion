@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from matchup_model import build_matchup_edges, collect_pairs  # noqa: E402
 from mpl_games import count_items, fill_lanes, load_games, parse_match  # noqa: E402
-from sync_mlbbhub import SyncRejected, download_all_art, download_art, hero_art_url, picture_urls, validate_bundle  # noqa: E402
+from sync_mlbbhub import SyncRejected, download_all_art, download_art, hero_art_url, validate_bundle  # noqa: E402
 
 DB = json.loads((ROOT / "app/src/main/assets/master_mlbb.json").read_text(encoding="utf-8"))
 
@@ -53,18 +53,14 @@ class HeroArt(unittest.TestCase):
             self.assertEqual((pathlib.Path(tmp) / "pic.png").read_bytes(), original)
 
     def test_the_folder_ends_up_with_exactly_the_pictures_in_use(self):
-        hero = {"splashArt": "https://x/small.jpg", "skins": [
-            {"tier": "Default", "hdUrl": "https://x/default.png", "cardUrl": "https://x/card.png"},
-            {"tier": "Common", "hdUrl": "", "cardUrl": "https://x/only-card.png"},
-            {"tier": "Common", "hdUrl": "https://x/gone.png"}]}
-        self.assertEqual(picture_urls(hero), ["https://x/default.png", "https://x/only-card.png", "https://x/gone.png"])
+        heroes = [{"skins": [{"tier": "Default", "hdUrl": "https://x/default.png"}]}, {"splashArt": "https://x/gone.png"}]
         good = mock.Mock(content=(ROOT / "app/src/main/assets/icons/lanes/lane_mid.png").read_bytes())
         session = mock.Mock()
         session.get.side_effect = lambda url, **_: mock.Mock(content=b"") if "gone" in url else good
         with tempfile.TemporaryDirectory() as tmp, mock.patch("time.sleep"):
             (pathlib.Path(tmp) / "old.webp").write_bytes(b"x")
-            self.assertEqual(download_all_art(session, [hero], tmp), (0, 1, 3))
-            self.assertEqual({f.name for f in pathlib.Path(tmp).iterdir()}, {"default.png", "only-card.png"})
+            self.assertEqual(download_all_art(session, heroes, tmp), (1, 2))
+            self.assertEqual({f.name for f in pathlib.Path(tmp).iterdir()}, {"default.png"})
 
     def test_a_cut_off_picture_is_not_saved(self):
         session = mock.Mock()
