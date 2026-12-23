@@ -93,7 +93,13 @@ jobs:
 
       - name: Test the engine again with the fresh data
         if: ${{ !inputs.skip_sync }}
-        run: node --test tests/*.test.js
+        run: |
+          node --test tests/*.test.js && exit 0
+          # Usually the numbers by rank: they jump when a season resets. Heroes, items and patches can still go out.
+          echo "::warning::The fresh data failed the engine tests. Trying again with the published numbers by rank."
+          git checkout -- "$DB"
+          python3 scripts/sync_mlbbhub.py --out "$DB" --no-icons --workers 12 --keep-rank-stats
+          node --test tests/*.test.js
 
       - name: Publish updated master_mlbb.json
         if: ${{ !inputs.skip_sync && github.event_name != 'pull_request' }}
