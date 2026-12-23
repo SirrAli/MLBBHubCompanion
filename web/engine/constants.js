@@ -63,9 +63,10 @@ const PATH_NAME_WORDS = {
 };
 const ARMOR_ITEMS = new Set(['antique-cuirass','blade-armor','chastise-pauldron','dominance-ice','brute-force-breastplate','oracle']);
 const MR_ITEMS = new Set(['athenas-shield','radiant-armor','dominance-ice','oracle','cursed-helmet']);
-const MATCHUP_WEIGHT = { data: 3.0, guide: 2.2, est: 1.5 };
 const HEAL_SHIELD_HEROES = new Set(['estes','angela','floryn','rafaela','mathilda','minotaur','diggie','lolita','uranus','esmeralda','yu-zhong','ruby','alice','alpha','thamuz','cici','fredrinn','hylos','alucard','balmond','terizla','lapu-lapu','dyrroth','khaleed','x-borg','lukas','suyou','kalea','gatotkaca','belerick','hanabi','freya']);
 const MAGIC_DPS_HEROES = new Set(['change','chang-e','yve','zhask','kimmy','natan','harith','lunox','cyclops','valir','gord','zhuxin','alice','esmeralda','lylia','odette','julian','aamon']);
 const MAGIC_BURST_HEROES = new Set(['eudora','kagura','kadita','aurora','pharsa','vale','vexana','novaria','xavier','cecilion','gusion','karina','selena','harley','joy','valentina','luo-yi','guinevere','silvanna']);
 const GOLD_NON_MM_ALLOW = new Set(['harith','lunox','alice','ruby','bane','freya']);
 const AS_BASIC_HEROES = new Set(['miya','moskov','claude','karrie','wanwan','melissa','hanabi','layla','bruno','natan','irithel','sun','argus','zilong','freya','masha','roger','aulus','ling','obsidia']);
+// Weaker estimates still count in the score but are too unsure to show as a reason.
+const EST_SHOWN = 0.5;

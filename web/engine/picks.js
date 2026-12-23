@@ -1,21 +1,29 @@
-// Smart counter scoring: measured matchups first, then written guides, then kit estimates.
-function getPickerSmartScore(h, lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta) {
+// Points above or below 50%. Win rates of rarely picked heroes swing the most between ranks, so pull those towards 50%.
+function getTrustedWinPoints(h, useGloryMeta) {
   const wr = useGloryMeta ? getGloryWR(h) : Number(h.winRate || 50);
   const pick = Math.max(0, useGloryMeta ? getRankStat(h, 'Pick Rate', 'mythical_glory') : Number(h.pickRate || 0));
-  const tierSc = { S: 6, A: 3.5, B: 1, C: -1.5, D: -4 };
+  return (wr - 50) * (pick / (pick + 0.05));
+}
+
+// The score is in win-rate points: the hero's own win rate plus the edge against each enemy, both at face value.
+// Real games support that balance (see eval/README.md); counting an edge more than the win rate made picks worse.
+function getPickerSmartScore(h, lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta) {
+  const wr = useGloryMeta ? getGloryWR(h) : Number(h.winRate || 50);
   const foes = (enemies || []).filter(Boolean).length;
-  // Rarely picked heroes have win rates inflated by specialists, so pull those towards 50%.
-  const trustedWr = (wr - 50) * (pick / (pick + 0.15));
-  // Tier already follows win rate; once enemies are known it must not count twice.
-  let score = trustedWr * 1.4 + (tierSc[h.tier] || 0) * (foes ? 0.35 : 1) + (isFav(h.slug) ? 2.2 : 0);
+  const trustedWr = getTrustedWinPoints(h, useGloryMeta);
+  // Tier already follows win rate, so it only orders the list before any enemy is known.
+  let score = trustedWr + (foes ? 0 : ({ S: 4, A: 2.5, B: 0.7, C: -1, D: -3 }[h.tier] || 0)) + (isFav(h.slug) ? 1.5 : 0);
   let netAdv = 0;
   const why = [];
+  const rankName = useGloryMeta ? 'Glory+' : 'All ranks';
+  if (foes && Math.abs(trustedWr) >= 1) why.push({ text: `${rankName} ${wr.toFixed(1)}% WR`, w: Math.abs(trustedWr) });
   (enemies || []).forEach((es, idx) => {
     if (!es) return;
     const m = getMatchup(h, es); if (!m) return;
     const isMirror = LANES[idx] === lane, name = getHero(es)?.name || es, abs = Math.abs(m.pp);
-    const pts = m.pp * MATCHUP_WEIGHT[m.src] * ((fedMap && fedMap[es]) ? 1.5 : 1.0) * (isMirror ? 1.6 : 1.0);
+    const pts = m.pp * ((fedMap && fedMap[es]) ? 1.5 : 1);
     score += pts;
+    if (m.src === 'est' && Math.abs(m.pp) < EST_SHOWN) return;
     if (m.src === 'data') netAdv += m.pp;
     const text = m.src === 'data'
       ? (m.pp > 0 ? `${isMirror ? 'Lane ' : ''}Counters ${name} (+${abs.toFixed(1)}%)` : `Weak vs ${name} (-${abs.toFixed(1)}%)`)
@@ -25,20 +33,20 @@ function getPickerSmartScore(h, lane, enemies, fedMap, allySlug, safeLane1v2, us
   const mainLane = lane === 'All' || !(h.lane || []).length || h.lane.includes(lane);
   if (!mainLane) {
     const hasPath = (h.builds || []).some(b => String(b.roleContext || '').includes(lane));
-    score -= hasPath ? 2 : 6;
-    if (!hasPath) why.push({ text: `Off-role: no ${lane} build in the guide`, w: 6 });
+    score -= hasPath ? 1 : 4;
+    if (!hasPath) why.push({ text: `Off-role: no ${lane} build in the guide`, w: 4 });
   }
   const showDuo = (lane === 'Gold' || lane === 'Roam');
   const allyHero = (showDuo && allySlug) ? getHero(allySlug) : null;
   if (allyHero && ((h.synergies || []).some(s => s.heroSlug === allyHero.slug) || (allyHero.synergies || []).some(s => s.heroSlug === h.slug))) {
-    score += 5.5; why.push({ text: `Duo Synergy w/ ${allyHero.name}`, w: 5.5 });
+    score += 2.5; why.push({ text: `Duo Synergy w/ ${allyHero.name}`, w: 2.5 });
   }
   if (safeLane1v2 && lane === 'Gold') {
-    if (SAFE_1V2_GOLD.has(h.slug)) { score += 7.5; why.push({ text: 'Strong 1v2 Safe', w: 99 }); }
-    else if (VULN_1V2_GOLD.has(h.slug)) { score -= 7.0; why.push({ text: 'Vulnerable 1v2', w: 7 }); }
+    if (SAFE_1V2_GOLD.has(h.slug)) { score += 5; why.push({ text: 'Strong 1v2 Safe', w: 99 }); }
+    else if (VULN_1V2_GOLD.has(h.slug)) { score -= 5; why.push({ text: 'Vulnerable 1v2', w: 5 }); }
   }
   why.sort((a, b) => b.w - a.w);
-  return { hero: h, wr, score: Math.round(score * 10) / 10, netAdv: Math.round(netAdv * 10) / 10, why: why.slice(0, 2).map(x => x.text).join(' • ') || `${useGloryMeta ? 'Glory+' : 'All'} ${wr.toFixed(1)}% WR • Tier ${h.tier}` };
+  return { hero: h, wr, score: Math.round(score * 10) / 10, netAdv: Math.round(netAdv * 10) / 10, why: why.slice(0, 2).map(x => x.text).join(' • ') || `${rankName} ${wr.toFixed(1)}% WR • Tier ${h.tier}` };
 }
 
 function recommendCounters(lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta, poolOnly, excludedArr) {
@@ -72,4 +80,14 @@ function computeBestDuoPartners(myLane, refHero) {
     })
     .sort((a, b) => b.sc - a.sc)
     .slice(0, 4);
+}
+
+// Chance (0 to 100) that the first team wins, from hero win rates and the edges between the two teams.
+// One point is worth 0.04 in log-odds, the size of one win-rate point near 50%.
+function getDraftWinChance(team, opponents) {
+  const heroes = list => (list || []).map(getHero).filter(Boolean);
+  const mine = heroes(team), theirs = heroes(opponents), sum = (list, f) => list.reduce((s, h) => s + f(h), 0);
+  const points = sum(mine, h => getTrustedWinPoints(h, true)) - sum(theirs, h => getTrustedWinPoints(h, true))
+    + sum(mine, h => sum(theirs, e => getMatchup(h, e.slug)?.pp || 0));
+  return 100 / (1 + Math.exp(-0.04 * points));
 }

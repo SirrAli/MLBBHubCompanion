@@ -316,7 +316,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     if (!es) return;
     const eh = getHero(es); if (!eh) return;
     const isMirror = LANES[slotIdx] === effLane;
-    const m = getMatchup(hero, es); if (!m) return;
+    const m = getMatchup(hero, es); if (!m || (m.src === 'est' && Math.abs(m.pp) < EST_SHOWN)) return;
     liveMatchups.push({ enemy: eh, enemyLane: LANES[slotIdx], isMirror, kind: m.pp < 0 ? 'weak' : 'strong', adv: Math.abs(m.pp), src: m.src, dur: m.dur, tip: m.tip || (m.src === 'est' ? `Estimated from both kits; no measured data for this pair.` : (m.pp < 0 ? `Play cautiously vs ${eh.name}.` : `Favorable trades vs ${eh.name}.`)) });
   });
   liveMatchups.sort((a, b) => (b.isMirror ? 1 : 0) - (a.isMirror ? 1 : 0));

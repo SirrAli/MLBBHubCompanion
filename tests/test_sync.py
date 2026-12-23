@@ -34,13 +34,13 @@ class ValidateBundle(unittest.TestCase):
 class MatchupModel(unittest.TestCase):
     def test_estimates_beat_chance_and_only_fill_gaps(self):
         edges, report = build_matchup_edges(DB["heroes"])
-        self.assertGreater(report["heldOutAccuracy"], 0.57)
+        self.assertGreater(report["heldOutAccuracy"], 0.65)
         measured, guide = collect_pairs(DB["heroes"])
         taken = {frozenset(p) for p in measured.keys() | guide}
         for a, row in edges.items():
             for b, v in row.items():
                 self.assertNotIn(frozenset((a, b)), taken)
-                self.assertTrue(0.5 <= abs(v) <= 1.5)
+                self.assertTrue(0.3 <= abs(v) <= 1.5)
 
     def test_too_little_data_publishes_nothing(self):
         self.assertEqual(build_matchup_edges(DB["heroes"][:10])[0], {})

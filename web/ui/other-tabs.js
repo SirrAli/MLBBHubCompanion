@@ -82,17 +82,7 @@ function renderPatchesTab() {
 function renderDraftSimTab() {
   if (!state.db) return;
   const s = state.sim;
-  const calcTeam = (picks, opp) => {
-    let sc = 0;
-    picks.filter(Boolean).forEach(slug => {
-      const h = getHero(slug); if (!h) return;
-      sc += (getGloryWR(h) - 50) * 1.2;
-      opp.filter(Boolean).forEach(os => { const m = getMatchup(h, os); if (m && m.pp > 0) sc += m.pp * (m.src === 'est' ? 0.9 : 1.8); });
-      picks.filter(Boolean).forEach(as => { if (as !== slug && (h.synergies || []).some(x => x.heroSlug === as)) sc += 2.5; });
-    });
-    return sc;
-  };
-  const bluePct = Math.max(15, Math.min(85, Math.round(50 + (calcTeam(s.bluePicks, s.redPicks) - calcTeam(s.redPicks, s.bluePicks)) * 1.6)));
+  const bluePct = Math.round(getDraftWinChance(s.bluePicks, s.redPicks));
   renderBars($('sim-advantage-bar'), `<div class="flex items-center justify-between text-[12px] font-black"><span class="text-sky-400">BLUE TEAM ${bluePct}%</span><span class="text-hexGold">LIVE DRAFT PREDICTOR</span><span class="text-rose-400">${100 - bluePct}% RED TEAM</span></div><div class="h-2.5 rounded-full bg-rose-500/70 overflow-hidden"><div class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-500" data-bar style="width:${bluePct}%"></div></div>`);
   const renderSide = (side, label, colorCls, bans, picks) => `<div class="hex-card rounded-2xl p-3 space-y-2.5"><div class="text-xs font-black uppercase ${colorCls}">${label}</div><div class="grid grid-cols-3 gap-1.5">${bans.map((slug, i) => { const h = slug ? getHero(slug) : null; return `<div data-action="open-sim-picker" data-side="${side}" data-kind="Bans" data-idx="${i}" class="cursor-pointer rounded-xl bg-obsidian border border-slate-800 p-1.5 flex items-center gap-1.5">${h ? imgTag(heroIcon(h), heroFb(h), 'w-7 h-7 rounded-lg object-cover grayscale', h.name) : `<div class="w-7 h-7 rounded-lg bg-cardLight grid place-items-center text-[11px] text-slate-500">✕</div>`}<span class="text-[11px] font-bold truncate">${h ? esc(h.name) : `Ban ${i+1}`}</span></div>`; }).join('')}</div><div class="space-y-1.5">${picks.map((slug, i) => { const h = slug ? getHero(slug) : null; return `<div data-action="open-sim-picker" data-side="${side}" data-kind="Picks" data-idx="${i}" class="cursor-pointer rounded-xl bg-obsidian/90 border border-slate-800 hover:border-hexGold p-2 flex items-center gap-2.5">${laneMedallion(LANES[i], !!h, 'w-6 h-6')}${h ? imgTag(heroIcon(h), heroFb(h), 'w-9 h-9 rounded-xl object-cover', h.name) : `<div class="w-9 h-9 rounded-xl bg-cardLight grid place-items-center text-slate-500 font-black">+</div>`}<div class="min-w-0 flex-1"><div class="text-xs font-black text-champagne truncate">${h ? esc(h.name) : `Pick ${LANES[i]}`}</div>${h ? `<div class="text-[11px] text-slate-400">Tier ${h.tier} • Glory+ ${getGloryWR(h).toFixed(1)}% WR</div>` : ''}</div></div>`; }).join('')}</div></div>`;
   $('sim-teams-grid').innerHTML = renderSide('blue', 'Blue Side', 'text-sky-400', s.blueBans, s.bluePicks) + renderSide('red', 'Red Side', 'text-rose-400', s.redBans, s.redPicks);
