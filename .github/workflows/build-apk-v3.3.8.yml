@@ -133,6 +133,18 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Test the floating window
+        if: ${{ github.event_name != 'schedule' }}
+        run: gradle :app:testDebugUnitTest --stacktrace
+
+      - name: Upload pictures of the floating window
+        if: ${{ !cancelled() && github.event_name != 'schedule' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: overlay-pictures
+          path: app/build/overlay-pictures
+          retention-days: 30
+
       # Exercises the same signing path as release.yml with a key made for this run only.
       - name: Build a test APK with a throwaway key
         if: ${{ github.event_name != 'schedule' }}
