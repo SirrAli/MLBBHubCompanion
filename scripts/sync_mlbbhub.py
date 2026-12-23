@@ -24,6 +24,10 @@ from mpl_games import count_items, load_games, update_games
 BASE_URL = "https://mlbbhub.com"
 SCHEMA_VERSION = "3.4.0"
 
+RANKS = ("epic", "legend", "mythic", "mythical_honor", "mythical_glory")
+RANK_METRICS = {"Win Rate": "winRate", "Pick Rate": "pickRate", "Ban Rate": "banRate"}
+RANK_STATS_DAYS = 30
+
 GOLD_NON_MM_ALLOW = {"harith", "lunox", "alice", "ruby", "bane", "freya"}
 
 def sanitize_hero_lanes(slug: str, roles: list, lanes: list, flex_lanes: list):
@@ -368,35 +372,6 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
 
     stats_history = tab.get("statsHistory") or []
 
-    rank_stats = {}
-    if fp.get("statsSeoSlot"):
-        try:
-            stats_tree = resolve(fp.get("statsSeoSlot"))
-            tables = find_all_tags(stats_tree, "table")
-            if tables:
-                tb = tables[0]
-                theads = find_all_tags(tb, "thead")
-                tbodies = find_all_tags(tb, "tbody")
-                rank_cols = []
-                if theads:
-                    ths = [flatten_text(x).strip() for x in find_all_tags(theads[0], "th")]
-                    rank_cols = [c for c in ths[1:] if c]
-                if tbodies:
-                    for tr in find_all_tags(tbodies[0], "tr"):
-                        rth = find_all_tags(tr, "th")
-                        metric = flatten_text(rth[0]).strip() if rth else ""
-                        tds = find_all_tags(tr, "td")
-                        vals = {}
-                        for i, td in enumerate(tds):
-                            key = td[2] if isinstance(td[2], str) and td[2] else (rank_cols[i] if i < len(rank_cols) else f"col{i}")
-                            txt = flatten_text(td).strip()
-                            m_num = re.search(r'(\d+(?:\.\d+)?)%', txt)
-                            vals[key] = float(m_num.group(1)) if m_num else txt
-                        if metric:
-                            rank_stats[metric] = vals
-        except Exception:
-            pass
-
     patches = []
     if fp.get("patchHistorySlot"):
         try:
@@ -475,7 +450,7 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
             "priorityTip": skills_block.get("skillPriorityTip", ""),
         },
         "combos": combos_list,
-        "rankStats": rank_stats,
+        "rankStats": {},  # filled for all heroes at once by fetch_rank_stats
         "statsHistory": stats_history[-12:],
         "patches": patches[:12],
         "skins": skins,
@@ -638,7 +613,41 @@ def validate_bundle(bundle: dict, previous: dict, failed: list):
             raise SyncRejected(f"{key} dropped from {old} to {now[key]}")
 
 
-def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12, strict_art: bool = False):
+def fetch_rank_stats(session) -> dict:
+    """Return {hero slug: {metric: {rank: percent}}}, or raise if any rank is incomplete.
+
+    Hero pages show the last 7 days. After a season reset those hold only the first players back in the top
+    ranks, and the picks got much worse with them (see eval/README.md), so ask for 30 days instead.
+    """
+    stats = {}
+    for rank in RANKS:
+        r = session.get(f"{BASE_URL}/api/stats", params={"rank": rank, "period": RANK_STATS_DAYS}, timeout=30)
+        r.raise_for_status()
+        data = r.json()
+        heroes = data.get("heroes") or []
+        # The site can answer with another period or an old copy when it lacks the one asked for.
+        if data.get("rank") != rank or str(data.get("period")) != str(RANK_STATS_DAYS) or data.get("stale") or len(heroes) < 100:
+            raise ValueError(f"no usable {RANK_STATS_DAYS}-day numbers for {rank}")
+        for h in heroes:
+            for metric, key in RANK_METRICS.items():
+                stats.setdefault(h["slug"], {}).setdefault(metric, {})[rank] = float(h[key])
+    return stats
+
+
+def set_rank_stats(session, heroes: list, previous_heroes: dict, keep: bool = False) -> bool:
+    """Give every hero its numbers by rank. Returns False when the published ones were kept instead."""
+    try:
+        stats = None if keep else fetch_rank_stats(session)
+    except Exception as e:
+        print(f"::warning::Numbers by rank could not be read, so the published ones stay: {e}")
+        stats = None
+    for h in heroes:
+        h["rankStats"] = (stats.get(h["slug"]) if stats else (previous_heroes.get(h["slug"]) or {}).get("rankStats")) or {}
+    return bool(stats)
+
+
+def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12, strict_art: bool = False,
+             keep_rank_stats: bool = False):
     t0 = time.time()
     session = make_session()
     previous = load_previous(out_json_paths)
@@ -738,6 +747,8 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12, str
                 print(f"      Progress: {done_cnt}/{len(heroes_meta)} heroes (failed={len(failed)})")
 
     detailed_heroes.sort(key=lambda x: x["name"].lower())
+    synced_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    fresh_ranks = set_rank_stats(session, detailed_heroes, previous_heroes, keep_rank_stats)
 
     emblems_map, talents_map, spells_map = {}, {}, {}
     patch_votes = collections.Counter(h["patch"] for h in detailed_heroes if h.get("patch"))
@@ -805,14 +816,15 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12, str
         "meta": {
             "schemaVersion": SCHEMA_VERSION,
             "patch": patch_ver or previous.get("patch") or "",
-            "syncedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "syncedAt": synced_at,
+            "rankStatsSyncedAt": synced_at if fresh_ranks else (previous.get("meta") or {}).get("rankStatsSyncedAt"),
             "source": "mlbbhub.com",
             "heroCount": len(detailed_heroes),
             "itemCount": len(items_list),
             "hdIcons": True,
         },
         "patch": patch_ver or previous.get("patch") or "",
-        "syncedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "syncedAt": synced_at,
         "heroCount": len(detailed_heroes),
         "itemCount": len(items_list),
         "heroes": detailed_heroes,
@@ -858,5 +870,7 @@ if __name__ == "__main__":
     ap.add_argument("--no-icons", action="store_true")
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--strict-art", action="store_true", help="fail if any large hero art is missing")
+    ap.add_argument("--keep-rank-stats", action="store_true", help="keep the published numbers by rank")
     args = ap.parse_args()
-    sync_all(args.out, icons_dir=None if args.no_icons else args.icons, workers=args.workers, strict_art=args.strict_art)
+    sync_all(args.out, icons_dir=None if args.no_icons else args.icons, workers=args.workers, strict_art=args.strict_art,
+             keep_rank_stats=args.keep_rank_stats)
