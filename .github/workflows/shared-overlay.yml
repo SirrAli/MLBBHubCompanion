@@ -1,0 +1,76 @@
+name: Shared floating window
+
+# The floating window is changed in WildRiftFireCompanion and copied here once a day,
+# if this app still builds and passes its tests with it. See overlay/README.md.
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths: [ 'overlay/**' ]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Check that overlay/ is the same as in WildRiftFireCompanion
+        run: scripts/update_shared_overlay.sh --check
+
+  update:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Copy the latest version
+        id: copy
+        run: |
+          scripts/update_shared_overlay.sh
+          git add -A overlay
+          if git diff --cached --quiet; then
+            echo "Already up to date."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up JDK 17
+        if: steps.copy.outputs.changed == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        if: steps.copy.outputs.changed == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build and test this app with it
+        if: steps.copy.outputs.changed == 'true'
+        run: gradle :app:testDebugUnitTest :app:assembleDebug --stacktrace
+
+      - name: Publish the copy
+        if: steps.copy.outputs.changed == 'true'
+        run: |
+          git config user.name "MLBBHub Bot"
+          git config user.email "bot@mlbbhub-companion.local"
+          git commit -m "Copy the latest floating window from WildRiftFireCompanion"
+          for attempt in 1 2 3; do
+            git push && exit 0
+            git pull --rebase
+          done
+          echo "::error::Could not publish the updated floating window."
+          exit 1

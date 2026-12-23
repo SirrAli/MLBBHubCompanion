@@ -1,11 +1,12 @@
 package com.mlbbhub.companion.overlay
 
+import com.companion.overlay.OverlayBehaviorTest
 import com.companion.overlay.OverlayPicturesTest
 
+class MlbbOverlayBehaviorTest : OverlayBehaviorTest(MlbbOverlay)
+
 class MlbbOverlayPicturesTest : OverlayPicturesTest(
-    serviceClass = MlbbOverlayService::class.java,
-    actionPrefix = "com.mlbbhub.companion",
-    runesOnLabel = "+Emblem",
+    app = MlbbOverlay,
     sampleBuild = """
         {
           "champion": "Sample", "champInitials": "SA", "tag": "Gold", "sustainShort": "Sustain 12%",

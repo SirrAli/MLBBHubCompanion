@@ -15,8 +15,8 @@ android {
         applicationId = "com.mlbbhub.companion"
         minSdk = 26
         targetSdk = 34
-        versionCode = 400
-        versionName = "3.10.0"
+        versionCode = 410
+        versionName = "3.11.0"
     }
 
     signingConfigs {
@@ -67,6 +67,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":overlay"))
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.webkit:webkit:1.11.0")

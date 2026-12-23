@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "MLBBHub"
 include(":app")
+include(":overlay")
