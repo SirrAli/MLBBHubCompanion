@@ -53,15 +53,18 @@ function animateModalClose(el, cb) {
 // HD PNG Offline Icons + Online CDN Fallback
 const heroIcon = h => h ? `icons/heroes/${h.slug}.png` : '';
 const heroFb = h => h ? (h.portrait || h.splashArt || '') : '';
-// Large art. The file is named after its address, so a hero whose art changes after the APK was built
-// is not found in the app and loads online. scripts/sync_mlbbhub.py (hero_art_url) must pick the same address.
+// Large art. Each file is named after its address, so art that is new or changed after the APK was built
+// is not found in the app and loads online. scripts/sync_mlbbhub.py (picture_urls) must pick the same addresses.
 const heroArtUrl = h => h ? ((h.skins || []).find(s => s.tier === 'Default' && s.hdUrl)?.hdUrl || h.splashArt || '') : '';
+const skinArtUrl = s => s ? (s.hdUrl || s.cardUrl || '') : '';
 const artFile = url => url ? `icons/art/${url.split('/').pop()}` : '';
-function heroArtTag(h, cls) {
-  const url = heroArtUrl(h); if (!url) return '';
-  const next = [url, h.splashArt].filter((u, i, a) => u && a.indexOf(u) === i).join(' ');
-  return `<img src="${esc(artFile(url))}" data-next="${esc(next)}" class="${cls}" style="--art-x:${ART_FOCUS[h.slug] ?? 50}%" alt="" onerror="window._artFallback(this)" />`;
+function artTag(url, spare, attrs) {
+  if (!url) return '';
+  const next = spare && spare !== url ? `${url} ${spare}` : url;
+  return `<img src="${esc(artFile(url))}" data-next="${esc(next)}" ${attrs} onerror="window._artFallback(this)" />`;
 }
+const heroArtTag = (h, cls) => artTag(heroArtUrl(h), h.splashArt, `class="${cls}" style="--art-x:${ART_FOCUS[h.slug] ?? 50}%" alt=""`);
+const skinArtTag = (s, cls) => artTag(skinArtUrl(s), s.cardUrl, `class="${cls}" style="object-position:50% 15%" alt="${esc(s.name)}" loading="lazy" decoding="async"`);
 window._artFallback = function (img) {
   const [url, ...rest] = (img.dataset.next || '').split(' ');
   if (!url) { img.remove(); return; }

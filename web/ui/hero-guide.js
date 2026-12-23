@@ -92,7 +92,7 @@ function renderGuideTabBody(h, tab) {
   }
   if (tab === 'skins') {
     const skins = h.skins || [];
-    return skins.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${skins.map((s, idx) => `<div data-action="preview-skin" data-idx="${idx}" class="cursor-pointer hex-card hex-card-hover rounded-xl overflow-hidden"><img src="${esc(s.cardUrl || s.hdUrl)}" alt="${esc(s.name)}" class="w-full aspect-[16/10] object-cover bg-obsidian" loading="lazy" /><div class="p-2"><div class="text-xs font-black text-champagne truncate">${esc(s.name)}</div><div class="text-[11px] text-hexGold font-bold truncate">${esc(s.tier || 'Skin')}${s.price ? ' • ' + esc(s.price) : ''}</div></div></div>`).join('')}</div>` : `<div class="hex-card rounded-2xl p-4 text-xs text-slate-400">No skins cached yet.</div>`;
+    return skins.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${skins.map((s, idx) => `<div data-action="preview-skin" data-idx="${idx}" class="cursor-pointer hex-card hex-card-hover rounded-xl overflow-hidden"><div class="w-full aspect-[16/10] bg-obsidian">${skinArtTag(s, 'w-full h-full object-cover')}</div><div class="p-2"><div class="text-xs font-black text-champagne truncate">${esc(s.name)}</div><div class="text-[11px] text-hexGold font-bold truncate">${esc(s.tier || 'Skin')}${s.price ? ' • ' + esc(s.price) : ''}</div></div></div>`).join('')}</div>` : `<div class="hex-card rounded-2xl p-4 text-xs text-slate-400">No skins cached yet.</div>`;
   }
   if (tab === 'lore') {
     const l = h.lore || {};

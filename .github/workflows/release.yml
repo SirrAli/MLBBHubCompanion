@@ -78,20 +78,24 @@ jobs:
             exit 1
           fi
 
+      # About 280 MB. Each file is named after its address, and changed art gets a new address.
+      - name: Reuse the large pictures of an earlier run
+        if: steps.plan.outputs.go == 'true'
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/assets/icons/art
+          key: art-${{ hashFiles('app/src/main/assets/master_mlbb.json') }}
+          restore-keys: art-
+
       # The hero, item and skill pictures are not in the repository.
       - name: Download the latest data and pictures from MLBBHub
         if: steps.plan.outputs.go == 'true'
         run: |
           pip install --quiet requests Pillow numpy
-          python3 scripts/sync_mlbbhub.py --workers 12
+          python3 scripts/sync_mlbbhub.py --workers 12 --strict-art
           heroes=$(find app/src/main/assets/icons/heroes -name '*.png' | wc -l)
           if [ "$heroes" -lt 100 ]; then
             echo "::error::Only $heroes hero pictures were downloaded. Run this workflow again later."
-            exit 1
-          fi
-          art=$(find app/src/main/assets/icons/art -type f | wc -l)
-          if [ "$art" -lt "$heroes" ]; then
-            echo "::error::Only $art of $heroes large hero pictures were downloaded. Run this workflow again later."
             exit 1
           fi
 
