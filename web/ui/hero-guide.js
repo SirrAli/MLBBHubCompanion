@@ -1,4 +1,4 @@
-// ==================== 8-TAB HERO GUIDE MODAL ====================
+// ==================== 7-TAB HERO GUIDE MODAL ====================
 function openHeroGuide(slug, tab) {
   const h = getHero(slug); if (!h) return;
   state.guide = { slug, tab: tab || 'overview', buildIdx: 0, showCompare: false };
@@ -12,7 +12,7 @@ function closeHeroGuide() { animateModalClose($('guide-modal'), () => { state.gu
 function renderHeroGuide(bodyOnly) {
   const h = getHero(state.guide.slug); if (!h) return;
   const fav = isFav(h.slug), diffLbl = h.difficulty <= 1 ? 'Easy' : h.difficulty === 2 ? 'Medium' : 'Hard';
-  const tabs = [['overview',ic('chart-column') + ' Overview'],['builds',ic('shield') + ' Builds'],['matchups',ic('swords') + ' Matchups'],['skills',ic('zap') + ' Skills'],['stats',ic('trending-up') + ' Stats'],['patches',ic('scroll-text') + ' Patches'],['skins',ic('sparkles') + ' Skins'],['lore',ic('book-open') + ' Lore']];
+  const tabs = [['overview',ic('chart-column') + ' Overview'],['builds',ic('shield') + ' Builds'],['matchups',ic('swords') + ' Matchups'],['skills',ic('zap') + ' Skills'],['stats',ic('trending-up') + ' Stats'],['patches',ic('scroll-text') + ' Patches'],['lore',ic('book-open') + ' Lore']];
 
   if (!bodyOnly) $('guide-modal-header').innerHTML = `
     <div class="champ-hero-stage p-3 sm:p-4 space-y-2.5">
@@ -89,10 +89,6 @@ function renderGuideTabBody(h, tab) {
   if (tab === 'patches') {
     const pBadge = t => t === 'BUFF' ? 'bg-emerald-500/20 text-emerald-300' : t === 'NERF' ? 'bg-rose-500/20 text-rose-300' : t === 'NEW' ? 'bg-sky-500/20 text-sky-300' : 'bg-amber-500/20 text-amber-300';
     return (h.patches || []).map(p => `<div class="hex-card rounded-2xl p-3 space-y-1.5"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="font-black text-xs text-champagne">Patch ${esc(p.version)}</span><span class="px-1.5 py-0.5 rounded text-[10.5px] font-black ${pBadge(p.type)}">${esc(p.type)}</span></div><span class="text-[11px] text-slate-400">${esc(p.date)}</span></div>${p.summary ? `<div class="text-xs text-slate-200 leading-relaxed">${esc(p.summary)}</div>` : ''}${(p.details || []).length ? `<ul class="list-disc pl-4 space-y-0.5 text-[12px] text-slate-400">${p.details.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}</div>`).join('') || `<div class="hex-card rounded-2xl p-4 text-xs text-slate-400">No patch history cached yet.</div>`;
-  }
-  if (tab === 'skins') {
-    const skins = h.skins || [];
-    return skins.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${skins.map((s, idx) => `<div data-action="preview-skin" data-idx="${idx}" class="cursor-pointer hex-card hex-card-hover rounded-xl overflow-hidden"><div class="w-full aspect-[16/10] bg-obsidian">${skinArtTag(s, 'w-full h-full object-cover')}</div><div class="p-2"><div class="text-xs font-black text-champagne truncate">${esc(s.name)}</div><div class="text-[11px] text-hexGold font-bold truncate">${esc(s.tier || 'Skin')}${s.price ? ' • ' + esc(s.price) : ''}</div></div></div>`).join('')}</div>` : `<div class="hex-card rounded-2xl p-4 text-xs text-slate-400">No skins cached yet.</div>`;
   }
   if (tab === 'lore') {
     const l = h.lore || {};

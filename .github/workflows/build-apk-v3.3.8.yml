@@ -73,7 +73,7 @@ jobs:
           python3 -m unittest discover -s tests -v
           node --test tests/*.test.js
 
-      # About 280 MB. Each file is named after its address, and changed art gets a new address.
+      # About 30 MB. Each file is named after its address, and changed art gets a new address.
       - name: Reuse the large pictures of an earlier run
         if: ${{ !inputs.skip_sync && github.event_name != 'schedule' }}
         uses: actions/cache@v4

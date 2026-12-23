@@ -18,17 +18,11 @@ function openCodexModal(kind, slug) {
   animateModalOpen($('item-modal'));
 }
 
-function openSkinPreview(idx) {
-  const h = getHero(state.guide.slug), s = h?.skins?.[idx]; if (!s) return;
-  $('item-modal-content').innerHTML = `<div class="flex items-center justify-between"><div><div class="font-black text-sm text-champagne">${esc(s.name)}</div><div class="text-[12px] text-hexGold font-bold">${esc(h.name)} • ${esc(s.tier || 'Skin')}</div></div><button type="button" data-action="close-item-modal" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-black">✕</button></div>${skinArtTag(s, 'w-full rounded-xl object-cover bg-obsidian')}${s.price ? `<div class="text-xs text-slate-300 font-semibold">Obtain: ${esc(s.price)}</div>` : ''}`;
-  animateModalOpen($('item-modal'));
-}
-
 function renderSyncModal() {
   const m = (state.db && state.db.meta) || {};
   const fullCnt = state.db ? state.db.heroes.filter(h => h.builds && h.builds.length > 0).length : 0;
   const laneSvgCnt = state.db?.laneSvgs ? Object.keys(state.db.laneSvgs).length : 0;
-  $('sync-status-box').innerHTML = `<div class="flex items-center justify-between"><span class="font-black text-champagne">MLBBHub v3.11.0 ULTIMATE</span><span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-black text-[11px]">Patch ${esc(m.patch || state.db?.patch || '2.2.38')}</span></div><div class="text-slate-400">Heroes: <strong class="text-champagne">${state.db?.heroCount || 0}</strong> (Full 8-Tab: ${fullCnt}) • Items: <strong class="text-champagne">${state.db?.itemCount || 0}</strong>${laneSvgCnt ? ` • ${laneSvgCnt} Official Lane SVGs` : ' • 192px HD Lane Emblems'}</div><div class="text-slate-500 text-[11px]">Last Synced: ${esc(m.syncedAt || state.db?.syncedAt || '-')}</div>`;
+  $('sync-status-box').innerHTML = `<div class="flex items-center justify-between"><span class="font-black text-champagne">MLBBHub v3.12.0 ULTIMATE</span><span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-black text-[11px]">Patch ${esc(m.patch || state.db?.patch || '2.2.38')}</span></div><div class="text-slate-400">Heroes: <strong class="text-champagne">${state.db?.heroCount || 0}</strong> (Full 7-Tab: ${fullCnt}) • Items: <strong class="text-champagne">${state.db?.itemCount || 0}</strong>${laneSvgCnt ? ` • ${laneSvgCnt} Official Lane SVGs` : ' • 192px HD Lane Emblems'}</div><div class="text-slate-500 text-[11px]">Last Synced: ${esc(m.syncedAt || state.db?.syncedAt || '-')}</div>`;
   $('ota-url-input').value = state.prefs.otaUrl || DEFAULT_OTA_URL;
   $('hud-opacity-slider').value = state.prefs.opacity || 92;
   $('hud-opacity-val').textContent = (state.prefs.opacity || 92) + '%';
