@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const { heroArtUrl, artFile, ART_FOCUS } = new Function('window', `${read('web/ui/art-focus.js')}\n${read('web/ui/dom.js')}\nreturn { heroArtUrl, artFile, ART_FOCUS };`)({});
+const { heroArtUrl, skinArtUrl, skinArtTag, artFile, ART_FOCUS } = new Function('window', `${read('web/ui/art-focus.js')}\n${read('web/ui/dom.js')}\nreturn { heroArtUrl, skinArtUrl, skinArtTag, artFile, ART_FOCUS };`)({});
 const { heroes } = JSON.parse(read('app/src/main/assets/master_mlbb.json'));
 
 test('every hero has large art with its own file name', () => {
@@ -16,6 +16,17 @@ test('the default look comes first, then the smaller art', () => {
   assert.equal(heroArtUrl({ skins: [event], splashArt: small }), small);
   assert.equal(heroArtUrl({ skins: [{ tier: 'Default', hdUrl: '' }], splashArt: small }), small);
   assert.equal(heroArtUrl({}), '');
+});
+
+test('every skin has a picture, and two different pictures never share a file name', () => {
+  const urls = new Set(heroes.flatMap(h => (h.skins || []).map(skinArtUrl)));
+  assert.ok(!urls.has(''));
+  assert.equal(new Set([...urls].map(artFile)).size, urls.size);
+});
+
+test('a skin tries the app, then its large picture online, then its card', () => {
+  const html = skinArtTag({ name: 'X', hdUrl: 'https://x/big.webp', cardUrl: 'https://x/card.webp' }, 'c');
+  assert.match(html, /src="icons\/art\/big\.webp" data-next="https:\/\/x\/big\.webp https:\/\/x\/card\.webp"/);
 });
 
 test('art positions belong to real heroes', () => {

@@ -526,6 +526,24 @@ def hero_art_url(hero: dict) -> str:
     return hero.get("splashArt") or ""
 
 
+def picture_urls(hero: dict) -> list:
+    """Every large picture the page shows for a hero: its art, then its skins (skinArtUrl in web/ui/dom.js)."""
+    skins = [s.get("hdUrl") or s.get("cardUrl") for s in hero.get("skins") or []]
+    return [u for u in dict.fromkeys([hero_art_url(hero), *skins]) if u]
+
+
+def download_all_art(session, heroes: list, art_dir: str):
+    """Make art_dir hold exactly the pictures the page uses. Returns (hero pictures missing, all missing, wanted)."""
+    wanted = list(dict.fromkeys(u for h in heroes for u in picture_urls(h)))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
+        missing = {u for u, ok in zip(wanted, ex.map(lambda u: download_art(session, u, art_dir), wanted)) if not ok}
+    names = {u.rsplit("/", 1)[-1] for u in wanted}
+    for name in os.listdir(art_dir) if os.path.isdir(art_dir) else []:
+        if name not in names:  # left over from an older run
+            os.remove(os.path.join(art_dir, name))
+    return len(missing & {hero_art_url(h) for h in heroes}), len(missing), len(wanted)
+
+
 def download_art(session, url: str, art_dir: str) -> bool:
     """Save the picture exactly as published. The page looks it up by the last part of its address."""
     from PIL import Image
@@ -634,7 +652,7 @@ def validate_bundle(bundle: dict, previous: dict, failed: list):
             raise SyncRejected(f"{key} dropped from {old} to {now[key]}")
 
 
-def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
+def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12, strict_art: bool = False):
     t0 = time.time()
     session = make_session()
     previous = load_previous(out_json_paths)
@@ -792,10 +810,10 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12):
                     ok_icons += 1
         print(f"      Downloaded/cached {ok_icons}/{len(jobs)} HD PNG icons (including all Hero Skills!)")
 
-        art_urls = sorted({u for u in map(hero_art_url, detailed_heroes) if u})
-        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
-            ok_art = sum(ex.map(lambda u: download_art(session, u, os.path.join(icons_dir, "art")), art_urls))
-        print(f"      Large hero art: {ok_art}/{len(art_urls)}")
+        hero_missing, missing, total = download_all_art(session, detailed_heroes, os.path.join(icons_dir, "art"))
+        print(f"      Large hero and skin pictures: {total - missing}/{total}")
+        if strict_art and (hero_missing or missing > 0.01 * total):
+            raise SyncRejected(f"{missing} of {total} large pictures are missing, {hero_missing} of them hero art. Run again later.")
 
     bundle = {
         "meta": {
@@ -853,5 +871,6 @@ if __name__ == "__main__":
     ap.add_argument("--icons", default="app/src/main/assets/icons")
     ap.add_argument("--no-icons", action="store_true")
     ap.add_argument("--workers", type=int, default=12)
+    ap.add_argument("--strict-art", action="store_true", help="fail if hero art, or over 1%% of the skins, is missing")
     args = ap.parse_args()
-    sync_all(args.out, icons_dir=None if args.no_icons else args.icons, workers=args.workers)
+    sync_all(args.out, icons_dir=None if args.no_icons else args.icons, workers=args.workers, strict_art=args.strict_art)
