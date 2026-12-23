@@ -57,15 +57,16 @@ test('suppression comes from skill text, not from "interrupted by Suppression"',
 });
 
 test('a failed update is retried after 30 minutes, not the next day', () => {
-  const e = load(), p = e.state.prefs;
+  const bridge = { calls: 0, syncOtaDatabase() { this.calls++; } };
+  const e = load({ ui: ['ui/env.js', 'ui/storage.js'], names: 'silentDailyOtaCheck', globals: { window: { AndroidBridge: bridge }, location: { search: '' }, URLSearchParams, localStorage: { getItem: () => null, setItem() {} } } }), p = e.state.prefs;
   e.silentDailyOtaCheck(); e.silentDailyOtaCheck();
-  assert.equal(e.bridge.calls, 1);
+  assert.equal(bridge.calls, 1);
   p.lastOtaTry -= 31 * 60 * 1000;
   e.silentDailyOtaCheck();
-  assert.equal(e.bridge.calls, 2);
+  assert.equal(bridge.calls, 2);
   p.lastOtaTry = 0; p.lastSilentOta = Date.now();
   e.silentDailyOtaCheck();
-  assert.equal(e.bridge.calls, 2);
+  assert.equal(bridge.calls, 2);
 });
 
 test('4,000 drafts with real data give legal builds for the right lane', () => {

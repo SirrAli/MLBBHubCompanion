@@ -539,65 +539,39 @@
   (function () {
     'use strict';
 
-    /* @include ui/env.js */
+    // Counter engine: plain data in, answers out. No access to the page, so tests load these files alone.
     /* @include engine/constants.js */
-
     /* @include engine/state.js */
-
-    /* @include ui/dom.js */
-
     /* @include engine/lookup.js */
-
-    /* @include ui/favorites.js */
-
     /* @include engine/heroes.js */
-
-    /* @include ui/storage.js */
-
-    /* @include ui/cards.js */
-
     /* @include engine/stats.js */
-
-    /* @include ui/charts.js */
-
     /* @include engine/threats.js */
-
     /* @include engine/matchups.js */
-
     /* @include engine/build.js */
-
     /* @include engine/picks.js */
 
+    // Everything that draws, listens or talks to Android.
+    /* @include ui/env.js */
+    /* @include ui/dom.js */
+    /* @include ui/favorites.js */
+    /* @include ui/storage.js */
+    /* @include ui/cards.js */
+    /* @include ui/charts.js */
     /* @include ui/hud.js */
-
     /* @include ui/analysis.js */
-
     /* @include ui/navigation.js */
-
     /* @include ui/guides-tab.js */
-
     /* @include ui/draft-tab.js */
-
     /* @include ui/draft-result.js */
-
     /* @include ui/drag-drop.js */
-
     /* @include ui/hero-guide.js */
-
     /* @include ui/other-tabs.js */
-
     /* @include ui/picker.js */
-
     /* @include ui/editor.js */
-
     /* @include ui/dialogs.js */
-
     /* @include ui/quick-nav.js */
-
     /* @include ui/events.js */
-
     /* @include ui/android.js */
-
     /* @include ui/start.js */
   })();
   </script>

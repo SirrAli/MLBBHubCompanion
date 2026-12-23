@@ -1,9 +1,3 @@
-const STORE_DRAFT_KEY = 'mlbbhub_draft_v3';
-const STORE_CUSTOM_KEY = 'mlbbhub_custom_v3';
-const STORE_FAVS_KEY = 'mlbbhub_favs_v3';
-const STORE_RECENT_KEY = 'mlbbhub_recent_v3';
-const STORE_PREFS_KEY = 'mlbbhub_prefs_v3';
-
 const state = {
   db: null,
   heroMap: new Map(),
@@ -12,7 +6,7 @@ const state = {
   emblemUsageMap: new Map(),
   talentUsageMap: new Map(),
   spellUsageMap: new Map(),
-  tab: IS_OVERLAY ? 'draft' : 'builds',
+  tab: 'builds',
   buildsFilter: { q: '', lane: 'All', sort: 'tier', glory: false, favsOnly: false },
   tierFilter: { lane: 'All', glory: true },
   itemFilter: { q: '', cat: 'All', tierView: false },
@@ -35,7 +29,7 @@ const state = {
   customBuilds: {},
   favorites: [],
   recentPicks: [],
-  prefs: { otaUrl: DEFAULT_OTA_URL, opacity: 92, lastSilentOta: 0 },
+  prefs: { opacity: 92, lastSilentOta: 0 },
   sim: { blueBans:[null,null,null], redBans:[null,null,null], bluePicks:[null,null,null,null,null], redPicks:[null,null,null,null,null] },
   guide: { slug: null, tab: 'overview', buildIdx: 0, showCompare: false },
   picker: { mode: 'draft', slot: 'you', lane: 'All', q: '', searchOpen: true, sort: 'smart', simTarget: null },

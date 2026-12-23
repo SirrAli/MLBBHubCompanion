@@ -890,17 +890,9 @@
   (function () {
     'use strict';
 
-    const IS_OVERLAY = new URLSearchParams(location.search).get('mode') === 'overlay';
-    const HAS_BRIDGE = typeof window.AndroidBridge !== 'undefined';
-    const DEFAULT_OTA_URL = 'https://raw.githubusercontent.com/SirrAli/MLBBHubCompanion/main/app/src/main/assets/master_mlbb.json';
+    // Counter engine: plain data in, answers out. No access to the page, so tests load these files alone.
     const LANES = ['EXP', 'Jungle', 'Mid', 'Gold', 'Roam'];
     const LANE_SHORT = ['EXP', 'JGL', 'MID', 'GOLD', 'ROAM'];
-    const LANE_IMG = {
-      All: 'icons/lanes/lane_all.png', EXP: 'icons/lanes/lane_exp.png',
-      Jungle: 'icons/lanes/lane_jungle.png', Mid: 'icons/lanes/lane_mid.png',
-      Gold: 'icons/lanes/lane_gold.png', Roam: 'icons/lanes/lane_roam.png'
-    };
-    const CHART_COLORS = ['#56B4FF', '#F2C14E', '#F43F5E', '#A855F7', '#38BDF8', '#10B981'];
     const RANK_BRACKETS = [
       { key: 'epic', label: 'Epic' },
       { key: 'legend', label: 'Legend' },
@@ -934,20 +926,6 @@
       { slug: 'favor', name: 'Favor', desc: 'Empowers your healing/shielding skills every 15s for the lowest-HP ally.' },
       { slug: 'dire-hit', name: 'Dire Hit', desc: 'Stacking movement speed burst + bonus True Damage on next hit.' }
     ];
-    const SPELL_DESCS = {
-      flicker: 'Instant blink in target direction + brief Hybrid Defense boost. Universal playmaker & escape.',
-      retribution: 'Required for Junglers — deals True Damage to creeps/objectives and unlocks Jungle Blessing.',
-      inspire: 'Massive Attack Speed boost, ignores Physical Defense & heals per basic attack for 8 hits.',
-      purify: 'Cleanses all debuffs (except Suppression) and grants 1.2s CC immunity + Movement Speed.',
-      vengeance: '35% Damage Reduction for 3s while reflecting 35% of incoming damage back as Magic Damage.',
-      flameshot: 'Long-range magic snipe that knocks back nearby enemies and deals scaling damage at distance.',
-      execute: 'True Damage finisher scaling with enemy lost HP; resets 40% CD on kill.',
-      sprint: 'Removes slows, grants slow immunity & massive decaying Movement Speed for 6s.',
-      aegis: 'Grants an instant protective shield absorbing burst damage.',
-      revitalize: 'Summons a Healing Spring restoring ally HP and boosting shield/regen effects.',
-      petrify: 'Petrifies nearby enemies for 0.8s and slows them afterward — great for combo setups.',
-      arrival: 'Teleports to an allied turret or minion with a burst of Movement Speed for split-pushing.'
-    };
 
     const SAFE_1V2_GOLD = new Set(['brody','clint','beatrix','claude','melissa','harith','granger','moskov','karrie','bruno','wanwan','ixia','lunox','obsidia']);
     const VULN_1V2_GOLD = new Set(['layla','miya','hanabi','lesley','popol-and-kupa']);
@@ -984,13 +962,6 @@
     const MAGIC_BURST_HEROES = new Set(['eudora','kagura','kadita','aurora','pharsa','vale','vexana','novaria','xavier','cecilion','gusion','karina','selena','harley','joy','valentina','luo-yi','guinevere','silvanna']);
     const GOLD_NON_MM_ALLOW = new Set(['harith','lunox','alice','ruby','bane','freya']);
     const AS_BASIC_HEROES = new Set(['miya','moskov','claude','karrie','wanwan','melissa','hanabi','layla','bruno','natan','irithel','sun','argus','zilong','freya','masha','roger','aulus','ling','obsidia']);
-
-    const STORE_DRAFT_KEY = 'mlbbhub_draft_v3';
-    const STORE_CUSTOM_KEY = 'mlbbhub_custom_v3';
-    const STORE_FAVS_KEY = 'mlbbhub_favs_v3';
-    const STORE_RECENT_KEY = 'mlbbhub_recent_v3';
-    const STORE_PREFS_KEY = 'mlbbhub_prefs_v3';
-
     const state = {
       db: null,
       heroMap: new Map(),
@@ -999,7 +970,7 @@
       emblemUsageMap: new Map(),
       talentUsageMap: new Map(),
       spellUsageMap: new Map(),
-      tab: IS_OVERLAY ? 'draft' : 'builds',
+      tab: 'builds',
       buildsFilter: { q: '', lane: 'All', sort: 'tier', glory: false, favsOnly: false },
       tierFilter: { lane: 'All', glory: true },
       itemFilter: { q: '', cat: 'All', tierView: false },
@@ -1022,7 +993,7 @@
       customBuilds: {},
       favorites: [],
       recentPicks: [],
-      prefs: { otaUrl: DEFAULT_OTA_URL, opacity: 92, lastSilentOta: 0 },
+      prefs: { opacity: 92, lastSilentOta: 0 },
       sim: { blueBans:[null,null,null], redBans:[null,null,null], bluePicks:[null,null,null,null,null], redPicks:[null,null,null,null,null] },
       guide: { slug: null, tab: 'overview', buildIdx: 0, showCompare: false },
       picker: { mode: 'draft', slot: 'you', lane: 'All', q: '', searchOpen: true, sort: 'smart', simTarget: null },
@@ -1031,120 +1002,9 @@
       lastAnalysis: null,
       lastFedFlashSlug: null,
     };
-
-    const $ = id => document.getElementById(id);
-    const esc = s => String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-    const ic = name => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
-
-    function haptic(style) {
-      try { if (HAS_BRIDGE && window.AndroidBridge.haptic) window.AndroidBridge.haptic(style || 'light'); } catch (_) {}
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const el = $('app-toast');
-      if (!el) return;
-      el.textContent = msg;
-      el.classList.remove('toast-animate-in');
-      void el.offsetWidth;
-      el.classList.add('show', 'toast-animate-in');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show', 'toast-animate-in'), 2600);
-    }
-
-    function copyTextToClipboard(text, label) {
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(() => showToast(label || 'Copied!'));
-          return;
-        }
-      } catch (_) {}
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); showToast(label || 'Copied!'); } catch (_) { showToast('Copy not supported'); }
-      ta.remove();
-    }
-
-    function animateModalOpen(el) {
-      if (!el) return;
-      el.classList.remove('hidden', 'modal-backdrop-closing');
-      el.classList.add('modal-backdrop-open');
-    }
-    function animateModalClose(el, cb) {
-      if (!el || el.classList.contains('hidden')) { if (cb) cb(); return; }
-      el.classList.remove('modal-backdrop-open');
-      el.classList.add('modal-backdrop-closing');
-      setTimeout(() => {
-        el.classList.add('hidden');
-        el.classList.remove('modal-backdrop-closing');
-        if (cb) cb();
-      }, 190);
-    }
-
-    // HD PNG Offline Icons + Online CDN Fallback
-    const heroIcon = h => h ? `icons/heroes/${h.slug}.png` : '';
-    const heroFb = h => h ? (h.portrait || h.splashArt || '') : '';
-    const itemIcon = slug => slug ? `icons/items/${slug}.png` : '';
-    const itemFb = slug => slug ? `https://mlbbhub.com/images/items/${slug}.webp` : '';
-    const emblemIcon = slug => slug ? `icons/emblems/${slug}.png` : '';
-    const emblemFb = slug => slug ? `https://mlbbhub.com/images/emblems/${slug}.webp` : '';
-    const talentIcon = slug => slug ? `icons/talents/${slug}.png` : '';
-    const talentFb = slug => slug ? `https://mlbbhub.com/images/talents/${slug}.webp` : '';
-    const spellIcon = slug => slug ? `icons/spells/${slug}.png` : '';
-    const spellFb = slug => slug ? `https://mlbbhub.com/images/spells/${slug}.webp` : '';
-    const skillIcon = sk => sk ? (sk.localIcon || sk.icon || '') : '';
-    const skillFb = sk => sk ? (sk.icon || '') : '';
-
-    window._imgFallback = function (img, fb) {
-      if (!img.dataset.fb && fb) { img.dataset.fb = '1'; img.src = fb; }
-      else if (img.dataset.fb !== '2') {
-        img.dataset.fb = '2';
-        const letters = (img.alt || '?').replace(/[^A-Za-z0-9 -]/g, '').split(/[ -]+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
-        img.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#1B2A4A"/><path d="M0 48 48 0v48z" fill="#22365E"/><text x="24" y="31" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="19" fill="#8FA9D6">${letters}</text></svg>`);
-      }
-    };
-    function imgTag(primary, fallback, cls, alt) {
-      const safeFb = (fallback || '').replace(/'/g, "\\'");
-      return `<img src="${esc(primary)}" class="${cls || ''}" alt="${esc(alt || '')}" loading="lazy" onerror="window._imgFallback(this,'${safeFb}')" />`;
-    }
-
-    // Official MLBB Lane Icon Renderer: uses exact official MLBB in-game 192px HD PNG emblems!
-    function renderLaneGraphic(lane, szCls) {
-      return `<img src="${LANE_IMG[lane] || LANE_IMG.All}" class="${szCls || 'w-4 h-4'} object-contain shrink-0" alt="${esc(lane)}" />`;
-    }
-
-    function laneMedallion(lane, active, sz) {
-      const boxSz = sz || 'w-6 h-6';
-      const innerSz = sz === 'w-4 h-4' ? 'w-3 h-3' : (sz === 'w-5 h-5' ? 'w-3.5 h-3.5' : 'w-4 h-4');
-      return `<span class="lane-medallion ${active ? 'lane-medallion-active' : ''} ${boxSz} shrink-0">${renderLaneGraphic(lane, innerSz)}</span>`;
-    }
-
     const getHero = slug => state.heroMap.get(slug) || null;
     const getItem = slug => state.itemMap.get(slug) || null;
     const isFav = slug => state.favorites.includes(slug);
-
-    function toggleFav(slug) {
-      const i = state.favorites.indexOf(slug);
-      if (i >= 0) {
-        state.favorites.splice(i, 1);
-        showToast(`Removed ${getHero(slug)?.name || slug} from ★ Favorites`);
-      } else {
-        state.favorites.unshift(slug);
-        showToast(`Added ${getHero(slug)?.name || slug} to ★ Favorites (Pinned First!)`);
-      }
-      try { localStorage.setItem(STORE_FAVS_KEY, JSON.stringify(state.favorites)); } catch (_) {}
-      haptic('medium');
-    }
-
-    function recordChampPick(slug) {
-      if (!slug) return;
-      state.recentPicks = [slug, ...state.recentPicks.filter(x => x !== slug)].slice(0, 8);
-      try { localStorage.setItem(STORE_RECENT_KEY, JSON.stringify(state.recentPicks)); } catch (_) {}
-    }
-
     function getCustomSlots(heroSlug) {
       const raw = state.customBuilds[heroSlug];
       if (!raw) return [null, null, null];
@@ -1190,97 +1050,6 @@
     const getGloryWR = h => getRankStat(h, 'Win Rate', 'mythical_glory');
     const isMagicHero = h => h && ((h.role || []).includes('Mage') || (h.specialty || []).join(' ').toLowerCase().includes('magic') || MAGIC_DPS_HEROES.has(h.slug) || MAGIC_BURST_HEROES.has(h.slug));
     const isTankSup = h => h && ((h.role || [])[0] === 'Tank' || (h.role || [])[0] === 'Support');
-
-    // ==================== PERSISTENCE ====================
-    function loadStorage() {
-      try {
-        const d = JSON.parse(localStorage.getItem(STORE_DRAFT_KEY) || localStorage.getItem('mlbbhub_draft_v2') || '{}');
-        if (d && typeof d === 'object') {
-          Object.assign(state.draft, d);
-          if (!Array.isArray(state.draft.enemies) || state.draft.enemies.length !== 5) state.draft.enemies = [null,null,null,null,null];
-          if (!Array.isArray(state.draft.manualThreats)) state.draft.manualThreats = [];
-          if (!Array.isArray(state.draft.excludedCounters)) state.draft.excludedCounters = [];
-          state.draft.fed = state.draft.fed || {};
-        }
-      } catch (_) {}
-      try { const c = JSON.parse(localStorage.getItem(STORE_CUSTOM_KEY) || localStorage.getItem('mlbbhub_custom_v2') || '{}'); if (c && typeof c === 'object') state.customBuilds = c; } catch (_) {}
-      try { const fv = JSON.parse(localStorage.getItem(STORE_FAVS_KEY) || localStorage.getItem('mlbbhub_favs_v2') || '[]'); if (Array.isArray(fv)) state.favorites = fv; } catch (_) {}
-      try { const rc = JSON.parse(localStorage.getItem(STORE_RECENT_KEY) || '[]'); if (Array.isArray(rc)) state.recentPicks = rc; } catch (_) {}
-      try { const p = JSON.parse(localStorage.getItem(STORE_PREFS_KEY) || '{}'); if (p && typeof p === 'object') Object.assign(state.prefs, p); } catch (_) {}
-    }
-    const saveDraftStorage = () => { try { localStorage.setItem(STORE_DRAFT_KEY, JSON.stringify(state.draft)); } catch (_) {} };
-    const saveCustomStorage = () => { try { localStorage.setItem(STORE_CUSTOM_KEY, JSON.stringify(state.customBuilds)); } catch (_) {} };
-    const savePrefsStorage = () => { try { localStorage.setItem(STORE_PREFS_KEY, JSON.stringify(state.prefs)); } catch (_) {} };
-
-    let otaCheckSilent = false;
-    function silentDailyOtaCheck() {
-      if (IS_OVERLAY || !HAS_BRIDGE || !window.AndroidBridge.syncOtaDatabase) return;
-      const now = Date.now();
-      if (now - (state.prefs.lastSilentOta || 0) < 12 * 3600 * 1000) return;
-      // A failed download (no signal, for example) is tried again after 30 minutes instead of being skipped for the day.
-      if (now - (state.prefs.lastOtaTry || 0) < 30 * 60 * 1000) return;
-      state.prefs.lastOtaTry = now;
-      savePrefsStorage();
-      otaCheckSilent = true;
-      try { window.AndroidBridge.syncOtaDatabase(state.prefs.otaUrl || DEFAULT_OTA_URL); } catch (_) { otaCheckSilent = false; }
-    }
-
-    // ==================== SVG RATING RINGS + SKILL MATRIX + GAMEPLAN ====================
-    function renderRatingRingCard(label, rawVal, strokeCol, emoji) {
-      const val = Math.max(0, Math.min(100, Number(rawVal || 0)));
-      const r = 30, circ = 2 * Math.PI * r, offset = (circ * (1 - val / 100)).toFixed(2);
-      return `<div class="flex flex-col items-center gap-1"><div class="relative w-[70px] h-[70px] sm:w-[78px] sm:h-[78px] flex items-center justify-center"><svg viewBox="0 0 76 76" class="w-full h-full -rotate-90"><circle cx="38" cy="38" r="${r}" fill="none" stroke="rgba(242, 193, 78,0.14)" stroke-width="5.5" /><circle cx="38" cy="38" r="${r}" fill="none" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset}" class="ring-sweep" style="--circ:${circ.toFixed(2)}" /></svg><span class="absolute inset-0 flex items-center justify-center text-xs sm:text-sm font-black text-champagne pb-1">${val}</span><span class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-obsidian border border-hexGold/55 flex items-center justify-center text-[11px] shadow">${ic(emoji)}</span></div><span class="text-[11px] font-bold text-slate-300 mt-0.5">${esc(label)}</span></div>`;
-    }
-
-    function renderSkillOrderCard(hero) {
-      const sk = hero.skills || {}, activeSkills = (sk.list || []).filter(s => s.type !== 'Passive').slice(0, 3);
-      if (activeSkills.length < 3) return '';
-      const prioStr = String(sk.upgradePriority || '');
-      let primaryIdx = 0, secondaryIdx = 1;
-      if (prioStr.startsWith('2') || (sk.priorityTip || '').toLowerCase().includes('second skill, then first')) { primaryIdx = 1; secondaryIdx = 0; }
-      const seq = [primaryIdx, secondaryIdx, primaryIdx, 2, primaryIdx, primaryIdx, primaryIdx, 2, primaryIdx, secondaryIdx, secondaryIdx, 2, secondaryIdx, secondaryIdx, secondaryIdx];
-      const rowColors = ['bg-hexGold text-obsidian', 'bg-hexCyan text-obsidian', 'bg-hexFire text-obsidian'];
-      const rowLabels = ['S1', 'S2', 'ULT'];
-      return `<div class="hex-card rounded-2xl p-3 space-y-2"><div class="flex items-center justify-between flex-wrap gap-2"><span class="text-[12px] font-black uppercase text-hexGold">${ic('zap')} Level 1–15 Skill Upgrade Matrix</span><span class="text-[11px] font-black text-hexCyan">Priority: ULT → ${rowLabels[primaryIdx]} → ${rowLabels[secondaryIdx]}</span></div>${sk.priorityTip ? `<div class="text-[12px] text-slate-300 leading-snug">${esc(sk.priorityTip)}</div>` : ''}<div class="overflow-x-auto no-scrollbar pb-1"><div class="min-w-[340px] space-y-1"><div class="skill-matrix-grid text-[10px] font-black text-slate-500 text-center"><span></span>${Array.from({length:15},(_,i)=>`<span>${i+1}</span>`).join('')}</div>${activeSkills.map((s, rIdx) => `<div class="skill-matrix-grid"><div class="flex items-center gap-1">${imgTag(skillIcon(s), skillFb(s), 'w-6 h-6 rounded-md border border-slate-700 object-cover', s.name)}</div>${seq.map((picked, lv) => picked === rIdx ? `<div class="h-5 rounded ${rowColors[rIdx]} text-[10px] font-black grid place-items-center shadow">${lv+1}</div>` : `<div class="h-5 rounded bg-obsidian/80 border border-slate-800/80"></div>`).join('')}</div>`).join('')}</div></div></div>`;
-    }
-
-    function buildOfflineGameplan(analysis) {
-      const h = analysis.hero, lane = analysis.lane, act = analysis.threat.active, gp = h.counterData?.gamePhase || {};
-      const early = lane === 'Gold'
-        ? (state.draft.safeLane1v2 ? `1v2 Safe Mode active: freeze wave just outside turret range, concede risky Gold Crab contests, and rush ${getItem(analysis.items[0])?.name || 'Tough Boots'} before trading.` : `Last-hit Siege Minions for bonus gold and trade around ${getItem(analysis.items[1])?.name || 'your first core item'} power spike.`)
-        : lane === 'Jungle' ? `Full-clear toward the Turtle side by 2:00, save ${analysis.spell?.name || 'Retribution'} for Turtle secure, and punish overextended lanes.`
-        : lane === 'Mid' ? `Fast-clear Wave 1 and rotate immediately with your Roam/Jungle to contest Lithowanderer and pressure side lanes.`
-        : lane === 'Roam' ? `Provide river vision before 1:45 Turtle spawn, track enemy Jungler buff start, and unlock ${analysis.blessing?.name || 'your Roam Blessing'} swiftly.`
-        : `Hit Level 4 before the first Turtle fight at 2:00 and zone the enemy Jungler from the pit.`;
-      const mid = act.has('antiHeal') ? `Prioritize your Lifebane anti-heal timing (${analysis.items.find(s => LIFEBANE_SLUGS.has(s)) ? getItem(analysis.items.find(s => LIFEBANE_SLUGS.has(s)))?.name : 'Anti-Heal'}) before major Turtle/Lord skirmishes.`
-        : act.has('tanks') ? `Group for mid outer turret push and kite front-to-back once your penetration/shred core comes online.`
-        : `Play around vision and pick off isolated targets between waves; respect enemy engage when ${analysis.spell?.name || 'your Battle Spell'} is down.`;
-      const late = gp.strongestPhase === 'late' ? `${h.name} peaks in Late Game — protect your positioning around Lord dances, hold defensive actives (${analysis.items.includes('wind-of-nature') ? 'Wind of Nature' : analysis.items.includes('winter-crown') ? 'Winter Crown' : 'Immortality/Flicker'}), and melt whoever steps up.`
-        : gp.strongestPhase === 'early' ? `${h.name} spikes Early/Mid — force Enhanced Lord before 16 minutes to close before enemy hyper-carries outscale.`
-        : `Control Lord bushes first, bait key enemy ultimates${act.has('suppress') ? ' (especially Suppression!)' : ''}, and end cleanly off a pick.`;
-      let duoTip = '';
-      if ((lane === 'Gold' || lane === 'Roam') && state.draft.ally) {
-        const allyH = getHero(state.draft.ally);
-        const asp = state.draft.allySpell || '';
-        if (allyH) {
-          if (lane === 'Gold') {
-            if (asp === 'Conceal') duoTip = ` Sync with ${allyH.name}'s Conceal engage for surprise backline picks.`;
-            else if (asp === 'Favor') duoTip = ` Take extended trades around ${allyH.name}'s Favor heal procs.`;
-            else if (asp === 'Encourage') duoTip = ` Stay inside ${allyH.name}'s Encourage aura during skirmishes for bonus defense.`;
-            else if (asp === 'Dire Hit') duoTip = ` Follow up immediately on ${allyH.name}'s CC to proc Dire Hit burst.`;
-            else duoTip = ` Play around ${allyH.name}'s engage/peel timings in lane and Turtle fights.`;
-          } else {
-            if (asp === 'Inspire') duoTip = ` Peel & lock targets during ${allyH.name}'s Inspire 8-hit burst window.`;
-            else if (asp === 'Purify') duoTip = ` ${allyH.name} brings Purify — you can engage aggressively without babysitting every CC.`;
-            else if (asp === 'Flicker') duoTip = ` Track ${allyH.name}'s Flicker cooldown before forcing deep tower dives.`;
-            else if (asp === 'Aegis') duoTip = ` Bait enemy dive onto ${allyH.name}'s Aegis shield then counter-engage.`;
-            else duoTip = ` Anchor bush vision for ${allyH.name} and peel dive threats off Gold Lane.`;
-          }
-        }
-      }
-      return { early: early + duoTip, mid, late };
-    }
-
     function aggregateBuildStats(itemSlugs) {
       const totals = { cost:0, physatk:0, magicpower:0, attackspeed:0, critchance:0, hp:0, physdefense:0, magicdefense:0, cdreduction:0, lifesteal:0 };
       (itemSlugs || []).forEach(s => {
@@ -1299,34 +1068,6 @@
       });
       return totals;
     }
-
-    function renderBuildComparisonTable(pathsList) {
-      if (!pathsList || pathsList.length < 2) return '';
-      const cols = pathsList.map(p => ({ name: p.name || p.label || 'Build', stats: aggregateBuildStats(p.items) }));
-      const rows = [['Gold Cost','cost','g',false],['Phys Attack','physatk','',true],['Magic Power','magicpower','',true],['Atk Speed','attackspeed','%',true],['Crit Chance','critchance','%',true],['Max HP','hp','',true],['Phys Def','physdefense','',true],['Magic Def','magicdefense','',true],['CD Reduction','cdreduction','%',true],['Lifesteal/Vamp','lifesteal','%',true]].filter(([, key]) => cols.some(c => c.stats[key] > 0));
-      return `<div class="overflow-x-auto rounded-xl bg-obsidian/85 border border-slate-800"><table class="w-full text-[12px] border-collapse"><thead><tr class="border-b border-slate-800 text-[10.5px] uppercase text-slate-400"><th class="py-2 px-2.5 text-left">Stat</th>${cols.map(c => `<th class="py-2 px-2 text-right text-hexGold font-black">${esc(c.name.slice(0,16))}</th>`).join('')}</tr></thead><tbody class="divide-y divide-slate-800/60">${rows.map(([lbl, key, suf, highBest]) => { const vals = cols.map(c => c.stats[key]), best = highBest ? Math.max(...vals) : Math.min(...vals); return `<tr><td class="py-1.5 px-2.5 text-slate-300 font-bold">${lbl}</td>${vals.map(v => `<td class="py-1.5 px-2 text-right font-black ${v === best && v > 0 ? 'text-emerald-400' : 'text-slate-400'}">${v > 0 ? v.toLocaleString() + suf : '-'}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
-    }
-
-    function buildSvgLineChart(xLabels, series) {
-      const vals = series.flatMap(s => s.pts).filter(v => v != null && !isNaN(v));
-      if (!vals.length) return `<div class="py-6 text-center text-xs text-slate-500">No stat points available yet.</div>`;
-      const W = 520, H = 185, padL = 38, padR = 14, padT = 16, padB = 26;
-      const rawMin = Math.min(...vals), rawMax = Math.max(...vals), pad = Math.max((rawMax - rawMin) * 0.22, 1.5);
-      const minV = Math.max(0, rawMin - pad), maxV = rawMax + pad, span = (maxV - minV) || 1;
-      const plotW = W - padL - padR, plotH = H - padT - padB;
-      const xAt = i => padL + (xLabels.length > 1 ? (i / (xLabels.length - 1)) * plotW : plotW / 2);
-      const yAt = v => padT + plotH - ((v - minV) / span) * plotH;
-      let grid = '';
-      for (let g = 0; g <= 3; g++) { const yv = minV + (span * g) / 3, y = yAt(yv).toFixed(1); grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3 3" /><text x="${padL - 5}" y="${Number(y)+3}" fill="#94A3B8" font-size="9" text-anchor="end">${yv.toFixed(1)}%</text>`; }
-      const xTicks = xLabels.map((lbl, i) => `<text x="${xAt(i).toFixed(1)}" y="${H - 7}" fill="#94A3B8" font-size="9" text-anchor="middle">${esc(lbl)}</text>`).join('');
-      const lines = series.map(s => {
-        const coords = []; s.pts.forEach((v, i) => { if (v != null && !isNaN(v)) coords.push([xAt(i), yAt(v), v]); });
-        if (!coords.length) return '';
-        return `<polyline class="chart-draw" pathLength="1" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${coords.map(c => `${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(' ')}" />${coords.map(c => `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="3.4" fill="${s.color}" stroke="#0B1120" stroke-width="1.2" class="chart-dot"><title>${esc(s.label)}: ${c[2].toFixed(2)}%</title></circle>`).join('')}`;
-      }).join('');
-      return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block">${grid}${xTicks}${lines}</svg>`;
-    }
-
     // ==================== ENEMY PROFILER & SMART COUNTER ENGINE ====================
     const heroTraitCache = new Map();
     // Traits read from each hero's own skill text, so new and reworked heroes need no manual list.
@@ -1384,7 +1125,6 @@
       info.severity = sev;
       return info;
     }
-
     // One source of truth for "how does h do into this enemy". pp > 0 favours h.
     // data = measured win-rate edge, guide = written guide only, est = predicted from both heroes' kits.
     function getMatchup(h, enemySlug) {
@@ -1402,7 +1142,6 @@
       const est = typeof fwd === 'number' ? fwd : (typeof rev === 'number' ? -rev : 0);
       return est ? { pp: est, src:'est', dur:null, tip:'' } : null;
     }
-
     // Draft paths for this lane first: a Jungle path must never win for an EXP pick when an EXP path exists.
     function buildsForLane(hero, lane) {
       const all = (hero.builds || []);
@@ -1734,7 +1473,6 @@
         emblem, spell, blessing, threat, reasons, liveMatchups
       };
     }
-
     // Smart counter scoring: measured matchups first, then written guides, then kit estimates.
     function getPickerSmartScore(h, lane, enemies, fedMap, allySlug, safeLane1v2, useGloryMeta) {
       const wr = useGloryMeta ? getGloryWR(h) : Number(h.winRate || 50);
@@ -1811,6 +1549,259 @@
         .slice(0, 4);
     }
 
+    // Everything that draws, listens or talks to Android.
+    const IS_OVERLAY = new URLSearchParams(location.search).get('mode') === 'overlay';
+    const HAS_BRIDGE = typeof window.AndroidBridge !== 'undefined';
+    const DEFAULT_OTA_URL = 'https://raw.githubusercontent.com/SirrAli/MLBBHubCompanion/main/app/src/main/assets/master_mlbb.json';
+    const LANE_IMG = {
+      All: 'icons/lanes/lane_all.png', EXP: 'icons/lanes/lane_exp.png',
+      Jungle: 'icons/lanes/lane_jungle.png', Mid: 'icons/lanes/lane_mid.png',
+      Gold: 'icons/lanes/lane_gold.png', Roam: 'icons/lanes/lane_roam.png'
+    };
+    const CHART_COLORS = ['#56B4FF', '#F2C14E', '#F43F5E', '#A855F7', '#38BDF8', '#10B981'];
+    const SPELL_DESCS = {
+      flicker: 'Instant blink in target direction + brief Hybrid Defense boost. Universal playmaker & escape.',
+      retribution: 'Required for Junglers — deals True Damage to creeps/objectives and unlocks Jungle Blessing.',
+      inspire: 'Massive Attack Speed boost, ignores Physical Defense & heals per basic attack for 8 hits.',
+      purify: 'Cleanses all debuffs (except Suppression) and grants 1.2s CC immunity + Movement Speed.',
+      vengeance: '35% Damage Reduction for 3s while reflecting 35% of incoming damage back as Magic Damage.',
+      flameshot: 'Long-range magic snipe that knocks back nearby enemies and deals scaling damage at distance.',
+      execute: 'True Damage finisher scaling with enemy lost HP; resets 40% CD on kill.',
+      sprint: 'Removes slows, grants slow immunity & massive decaying Movement Speed for 6s.',
+      aegis: 'Grants an instant protective shield absorbing burst damage.',
+      revitalize: 'Summons a Healing Spring restoring ally HP and boosting shield/regen effects.',
+      petrify: 'Petrifies nearby enemies for 0.8s and slows them afterward — great for combo setups.',
+      arrival: 'Teleports to an allied turret or minion with a burst of Movement Speed for split-pushing.'
+    };
+    const STORE_DRAFT_KEY = 'mlbbhub_draft_v3';
+    const STORE_CUSTOM_KEY = 'mlbbhub_custom_v3';
+    const STORE_FAVS_KEY = 'mlbbhub_favs_v3';
+    const STORE_RECENT_KEY = 'mlbbhub_recent_v3';
+    const STORE_PREFS_KEY = 'mlbbhub_prefs_v3';
+
+    if (IS_OVERLAY) state.tab = 'draft';
+    state.prefs.otaUrl = DEFAULT_OTA_URL;
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const ic = name => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+    function haptic(style) {
+      try { if (HAS_BRIDGE && window.AndroidBridge.haptic) window.AndroidBridge.haptic(style || 'light'); } catch (_) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('app-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('toast-animate-in');
+      void el.offsetWidth;
+      el.classList.add('show', 'toast-animate-in');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show', 'toast-animate-in'), 2600);
+    }
+
+    function copyTextToClipboard(text, label) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(label || 'Copied!'));
+          return;
+        }
+      } catch (_) {}
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(label || 'Copied!'); } catch (_) { showToast('Copy not supported'); }
+      ta.remove();
+    }
+
+    function animateModalOpen(el) {
+      if (!el) return;
+      el.classList.remove('hidden', 'modal-backdrop-closing');
+      el.classList.add('modal-backdrop-open');
+    }
+    function animateModalClose(el, cb) {
+      if (!el || el.classList.contains('hidden')) { if (cb) cb(); return; }
+      el.classList.remove('modal-backdrop-open');
+      el.classList.add('modal-backdrop-closing');
+      setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('modal-backdrop-closing');
+        if (cb) cb();
+      }, 190);
+    }
+
+    // HD PNG Offline Icons + Online CDN Fallback
+    const heroIcon = h => h ? `icons/heroes/${h.slug}.png` : '';
+    const heroFb = h => h ? (h.portrait || h.splashArt || '') : '';
+    const itemIcon = slug => slug ? `icons/items/${slug}.png` : '';
+    const itemFb = slug => slug ? `https://mlbbhub.com/images/items/${slug}.webp` : '';
+    const emblemIcon = slug => slug ? `icons/emblems/${slug}.png` : '';
+    const emblemFb = slug => slug ? `https://mlbbhub.com/images/emblems/${slug}.webp` : '';
+    const talentIcon = slug => slug ? `icons/talents/${slug}.png` : '';
+    const talentFb = slug => slug ? `https://mlbbhub.com/images/talents/${slug}.webp` : '';
+    const spellIcon = slug => slug ? `icons/spells/${slug}.png` : '';
+    const spellFb = slug => slug ? `https://mlbbhub.com/images/spells/${slug}.webp` : '';
+    const skillIcon = sk => sk ? (sk.localIcon || sk.icon || '') : '';
+    const skillFb = sk => sk ? (sk.icon || '') : '';
+
+    window._imgFallback = function (img, fb) {
+      if (!img.dataset.fb && fb) { img.dataset.fb = '1'; img.src = fb; }
+      else if (img.dataset.fb !== '2') {
+        img.dataset.fb = '2';
+        const letters = (img.alt || '?').replace(/[^A-Za-z0-9 -]/g, '').split(/[ -]+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
+        img.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#1B2A4A"/><path d="M0 48 48 0v48z" fill="#22365E"/><text x="24" y="31" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="19" fill="#8FA9D6">${letters}</text></svg>`);
+      }
+    };
+    function imgTag(primary, fallback, cls, alt) {
+      const safeFb = (fallback || '').replace(/'/g, "\\'");
+      return `<img src="${esc(primary)}" class="${cls || ''}" alt="${esc(alt || '')}" loading="lazy" onerror="window._imgFallback(this,'${safeFb}')" />`;
+    }
+
+    // Official MLBB Lane Icon Renderer: uses exact official MLBB in-game 192px HD PNG emblems!
+    function renderLaneGraphic(lane, szCls) {
+      return `<img src="${LANE_IMG[lane] || LANE_IMG.All}" class="${szCls || 'w-4 h-4'} object-contain shrink-0" alt="${esc(lane)}" />`;
+    }
+
+    function laneMedallion(lane, active, sz) {
+      const boxSz = sz || 'w-6 h-6';
+      const innerSz = sz === 'w-4 h-4' ? 'w-3 h-3' : (sz === 'w-5 h-5' ? 'w-3.5 h-3.5' : 'w-4 h-4');
+      return `<span class="lane-medallion ${active ? 'lane-medallion-active' : ''} ${boxSz} shrink-0">${renderLaneGraphic(lane, innerSz)}</span>`;
+    }
+    function toggleFav(slug) {
+      const i = state.favorites.indexOf(slug);
+      if (i >= 0) {
+        state.favorites.splice(i, 1);
+        showToast(`Removed ${getHero(slug)?.name || slug} from ★ Favorites`);
+      } else {
+        state.favorites.unshift(slug);
+        showToast(`Added ${getHero(slug)?.name || slug} to ★ Favorites (Pinned First!)`);
+      }
+      try { localStorage.setItem(STORE_FAVS_KEY, JSON.stringify(state.favorites)); } catch (_) {}
+      haptic('medium');
+    }
+
+    function recordChampPick(slug) {
+      if (!slug) return;
+      state.recentPicks = [slug, ...state.recentPicks.filter(x => x !== slug)].slice(0, 8);
+      try { localStorage.setItem(STORE_RECENT_KEY, JSON.stringify(state.recentPicks)); } catch (_) {}
+    }
+    // ==================== PERSISTENCE ====================
+    function loadStorage() {
+      try {
+        const d = JSON.parse(localStorage.getItem(STORE_DRAFT_KEY) || localStorage.getItem('mlbbhub_draft_v2') || '{}');
+        if (d && typeof d === 'object') {
+          Object.assign(state.draft, d);
+          if (!Array.isArray(state.draft.enemies) || state.draft.enemies.length !== 5) state.draft.enemies = [null,null,null,null,null];
+          if (!Array.isArray(state.draft.manualThreats)) state.draft.manualThreats = [];
+          if (!Array.isArray(state.draft.excludedCounters)) state.draft.excludedCounters = [];
+          state.draft.fed = state.draft.fed || {};
+        }
+      } catch (_) {}
+      try { const c = JSON.parse(localStorage.getItem(STORE_CUSTOM_KEY) || localStorage.getItem('mlbbhub_custom_v2') || '{}'); if (c && typeof c === 'object') state.customBuilds = c; } catch (_) {}
+      try { const fv = JSON.parse(localStorage.getItem(STORE_FAVS_KEY) || localStorage.getItem('mlbbhub_favs_v2') || '[]'); if (Array.isArray(fv)) state.favorites = fv; } catch (_) {}
+      try { const rc = JSON.parse(localStorage.getItem(STORE_RECENT_KEY) || '[]'); if (Array.isArray(rc)) state.recentPicks = rc; } catch (_) {}
+      try { const p = JSON.parse(localStorage.getItem(STORE_PREFS_KEY) || '{}'); if (p && typeof p === 'object') Object.assign(state.prefs, p); } catch (_) {}
+    }
+    const saveDraftStorage = () => { try { localStorage.setItem(STORE_DRAFT_KEY, JSON.stringify(state.draft)); } catch (_) {} };
+    const saveCustomStorage = () => { try { localStorage.setItem(STORE_CUSTOM_KEY, JSON.stringify(state.customBuilds)); } catch (_) {} };
+    const savePrefsStorage = () => { try { localStorage.setItem(STORE_PREFS_KEY, JSON.stringify(state.prefs)); } catch (_) {} };
+
+    let otaCheckSilent = false;
+    function silentDailyOtaCheck() {
+      if (IS_OVERLAY || !HAS_BRIDGE || !window.AndroidBridge.syncOtaDatabase) return;
+      const now = Date.now();
+      if (now - (state.prefs.lastSilentOta || 0) < 12 * 3600 * 1000) return;
+      // A failed download (no signal, for example) is tried again after 30 minutes instead of being skipped for the day.
+      if (now - (state.prefs.lastOtaTry || 0) < 30 * 60 * 1000) return;
+      state.prefs.lastOtaTry = now;
+      savePrefsStorage();
+      otaCheckSilent = true;
+      try { window.AndroidBridge.syncOtaDatabase(state.prefs.otaUrl || DEFAULT_OTA_URL); } catch (_) { otaCheckSilent = false; }
+    }
+    // ==================== SVG RATING RINGS + SKILL MATRIX + GAMEPLAN ====================
+    function renderRatingRingCard(label, rawVal, strokeCol, emoji) {
+      const val = Math.max(0, Math.min(100, Number(rawVal || 0)));
+      const r = 30, circ = 2 * Math.PI * r, offset = (circ * (1 - val / 100)).toFixed(2);
+      return `<div class="flex flex-col items-center gap-1"><div class="relative w-[70px] h-[70px] sm:w-[78px] sm:h-[78px] flex items-center justify-center"><svg viewBox="0 0 76 76" class="w-full h-full -rotate-90"><circle cx="38" cy="38" r="${r}" fill="none" stroke="rgba(242, 193, 78,0.14)" stroke-width="5.5" /><circle cx="38" cy="38" r="${r}" fill="none" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset}" class="ring-sweep" style="--circ:${circ.toFixed(2)}" /></svg><span class="absolute inset-0 flex items-center justify-center text-xs sm:text-sm font-black text-champagne pb-1">${val}</span><span class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-obsidian border border-hexGold/55 flex items-center justify-center text-[11px] shadow">${ic(emoji)}</span></div><span class="text-[11px] font-bold text-slate-300 mt-0.5">${esc(label)}</span></div>`;
+    }
+
+    function renderSkillOrderCard(hero) {
+      const sk = hero.skills || {}, activeSkills = (sk.list || []).filter(s => s.type !== 'Passive').slice(0, 3);
+      if (activeSkills.length < 3) return '';
+      const prioStr = String(sk.upgradePriority || '');
+      let primaryIdx = 0, secondaryIdx = 1;
+      if (prioStr.startsWith('2') || (sk.priorityTip || '').toLowerCase().includes('second skill, then first')) { primaryIdx = 1; secondaryIdx = 0; }
+      const seq = [primaryIdx, secondaryIdx, primaryIdx, 2, primaryIdx, primaryIdx, primaryIdx, 2, primaryIdx, secondaryIdx, secondaryIdx, 2, secondaryIdx, secondaryIdx, secondaryIdx];
+      const rowColors = ['bg-hexGold text-obsidian', 'bg-hexCyan text-obsidian', 'bg-hexFire text-obsidian'];
+      const rowLabels = ['S1', 'S2', 'ULT'];
+      return `<div class="hex-card rounded-2xl p-3 space-y-2"><div class="flex items-center justify-between flex-wrap gap-2"><span class="text-[12px] font-black uppercase text-hexGold">${ic('zap')} Level 1–15 Skill Upgrade Matrix</span><span class="text-[11px] font-black text-hexCyan">Priority: ULT → ${rowLabels[primaryIdx]} → ${rowLabels[secondaryIdx]}</span></div>${sk.priorityTip ? `<div class="text-[12px] text-slate-300 leading-snug">${esc(sk.priorityTip)}</div>` : ''}<div class="overflow-x-auto no-scrollbar pb-1"><div class="min-w-[340px] space-y-1"><div class="skill-matrix-grid text-[10px] font-black text-slate-500 text-center"><span></span>${Array.from({length:15},(_,i)=>`<span>${i+1}</span>`).join('')}</div>${activeSkills.map((s, rIdx) => `<div class="skill-matrix-grid"><div class="flex items-center gap-1">${imgTag(skillIcon(s), skillFb(s), 'w-6 h-6 rounded-md border border-slate-700 object-cover', s.name)}</div>${seq.map((picked, lv) => picked === rIdx ? `<div class="h-5 rounded ${rowColors[rIdx]} text-[10px] font-black grid place-items-center shadow">${lv+1}</div>` : `<div class="h-5 rounded bg-obsidian/80 border border-slate-800/80"></div>`).join('')}</div>`).join('')}</div></div></div>`;
+    }
+
+    function buildOfflineGameplan(analysis) {
+      const h = analysis.hero, lane = analysis.lane, act = analysis.threat.active, gp = h.counterData?.gamePhase || {};
+      const early = lane === 'Gold'
+        ? (state.draft.safeLane1v2 ? `1v2 Safe Mode active: freeze wave just outside turret range, concede risky Gold Crab contests, and rush ${getItem(analysis.items[0])?.name || 'Tough Boots'} before trading.` : `Last-hit Siege Minions for bonus gold and trade around ${getItem(analysis.items[1])?.name || 'your first core item'} power spike.`)
+        : lane === 'Jungle' ? `Full-clear toward the Turtle side by 2:00, save ${analysis.spell?.name || 'Retribution'} for Turtle secure, and punish overextended lanes.`
+        : lane === 'Mid' ? `Fast-clear Wave 1 and rotate immediately with your Roam/Jungle to contest Lithowanderer and pressure side lanes.`
+        : lane === 'Roam' ? `Provide river vision before 1:45 Turtle spawn, track enemy Jungler buff start, and unlock ${analysis.blessing?.name || 'your Roam Blessing'} swiftly.`
+        : `Hit Level 4 before the first Turtle fight at 2:00 and zone the enemy Jungler from the pit.`;
+      const mid = act.has('antiHeal') ? `Prioritize your Lifebane anti-heal timing (${analysis.items.find(s => LIFEBANE_SLUGS.has(s)) ? getItem(analysis.items.find(s => LIFEBANE_SLUGS.has(s)))?.name : 'Anti-Heal'}) before major Turtle/Lord skirmishes.`
+        : act.has('tanks') ? `Group for mid outer turret push and kite front-to-back once your penetration/shred core comes online.`
+        : `Play around vision and pick off isolated targets between waves; respect enemy engage when ${analysis.spell?.name || 'your Battle Spell'} is down.`;
+      const late = gp.strongestPhase === 'late' ? `${h.name} peaks in Late Game — protect your positioning around Lord dances, hold defensive actives (${analysis.items.includes('wind-of-nature') ? 'Wind of Nature' : analysis.items.includes('winter-crown') ? 'Winter Crown' : 'Immortality/Flicker'}), and melt whoever steps up.`
+        : gp.strongestPhase === 'early' ? `${h.name} spikes Early/Mid — force Enhanced Lord before 16 minutes to close before enemy hyper-carries outscale.`
+        : `Control Lord bushes first, bait key enemy ultimates${act.has('suppress') ? ' (especially Suppression!)' : ''}, and end cleanly off a pick.`;
+      let duoTip = '';
+      if ((lane === 'Gold' || lane === 'Roam') && state.draft.ally) {
+        const allyH = getHero(state.draft.ally);
+        const asp = state.draft.allySpell || '';
+        if (allyH) {
+          if (lane === 'Gold') {
+            if (asp === 'Conceal') duoTip = ` Sync with ${allyH.name}'s Conceal engage for surprise backline picks.`;
+            else if (asp === 'Favor') duoTip = ` Take extended trades around ${allyH.name}'s Favor heal procs.`;
+            else if (asp === 'Encourage') duoTip = ` Stay inside ${allyH.name}'s Encourage aura during skirmishes for bonus defense.`;
+            else if (asp === 'Dire Hit') duoTip = ` Follow up immediately on ${allyH.name}'s CC to proc Dire Hit burst.`;
+            else duoTip = ` Play around ${allyH.name}'s engage/peel timings in lane and Turtle fights.`;
+          } else {
+            if (asp === 'Inspire') duoTip = ` Peel & lock targets during ${allyH.name}'s Inspire 8-hit burst window.`;
+            else if (asp === 'Purify') duoTip = ` ${allyH.name} brings Purify — you can engage aggressively without babysitting every CC.`;
+            else if (asp === 'Flicker') duoTip = ` Track ${allyH.name}'s Flicker cooldown before forcing deep tower dives.`;
+            else if (asp === 'Aegis') duoTip = ` Bait enemy dive onto ${allyH.name}'s Aegis shield then counter-engage.`;
+            else duoTip = ` Anchor bush vision for ${allyH.name} and peel dive threats off Gold Lane.`;
+          }
+        }
+      }
+      return { early: early + duoTip, mid, late };
+    }
+    function renderBuildComparisonTable(pathsList) {
+      if (!pathsList || pathsList.length < 2) return '';
+      const cols = pathsList.map(p => ({ name: p.name || p.label || 'Build', stats: aggregateBuildStats(p.items) }));
+      const rows = [['Gold Cost','cost','g',false],['Phys Attack','physatk','',true],['Magic Power','magicpower','',true],['Atk Speed','attackspeed','%',true],['Crit Chance','critchance','%',true],['Max HP','hp','',true],['Phys Def','physdefense','',true],['Magic Def','magicdefense','',true],['CD Reduction','cdreduction','%',true],['Lifesteal/Vamp','lifesteal','%',true]].filter(([, key]) => cols.some(c => c.stats[key] > 0));
+      return `<div class="overflow-x-auto rounded-xl bg-obsidian/85 border border-slate-800"><table class="w-full text-[12px] border-collapse"><thead><tr class="border-b border-slate-800 text-[10.5px] uppercase text-slate-400"><th class="py-2 px-2.5 text-left">Stat</th>${cols.map(c => `<th class="py-2 px-2 text-right text-hexGold font-black">${esc(c.name.slice(0,16))}</th>`).join('')}</tr></thead><tbody class="divide-y divide-slate-800/60">${rows.map(([lbl, key, suf, highBest]) => { const vals = cols.map(c => c.stats[key]), best = highBest ? Math.max(...vals) : Math.min(...vals); return `<tr><td class="py-1.5 px-2.5 text-slate-300 font-bold">${lbl}</td>${vals.map(v => `<td class="py-1.5 px-2 text-right font-black ${v === best && v > 0 ? 'text-emerald-400' : 'text-slate-400'}">${v > 0 ? v.toLocaleString() + suf : '-'}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
+    }
+
+    function buildSvgLineChart(xLabels, series) {
+      const vals = series.flatMap(s => s.pts).filter(v => v != null && !isNaN(v));
+      if (!vals.length) return `<div class="py-6 text-center text-xs text-slate-500">No stat points available yet.</div>`;
+      const W = 520, H = 185, padL = 38, padR = 14, padT = 16, padB = 26;
+      const rawMin = Math.min(...vals), rawMax = Math.max(...vals), pad = Math.max((rawMax - rawMin) * 0.22, 1.5);
+      const minV = Math.max(0, rawMin - pad), maxV = rawMax + pad, span = (maxV - minV) || 1;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const xAt = i => padL + (xLabels.length > 1 ? (i / (xLabels.length - 1)) * plotW : plotW / 2);
+      const yAt = v => padT + plotH - ((v - minV) / span) * plotH;
+      let grid = '';
+      for (let g = 0; g <= 3; g++) { const yv = minV + (span * g) / 3, y = yAt(yv).toFixed(1); grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3 3" /><text x="${padL - 5}" y="${Number(y)+3}" fill="#94A3B8" font-size="9" text-anchor="end">${yv.toFixed(1)}%</text>`; }
+      const xTicks = xLabels.map((lbl, i) => `<text x="${xAt(i).toFixed(1)}" y="${H - 7}" fill="#94A3B8" font-size="9" text-anchor="middle">${esc(lbl)}</text>`).join('');
+      const lines = series.map(s => {
+        const coords = []; s.pts.forEach((v, i) => { if (v != null && !isNaN(v)) coords.push([xAt(i), yAt(v), v]); });
+        if (!coords.length) return '';
+        return `<polyline class="chart-draw" pathLength="1" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${coords.map(c => `${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(' ')}" />${coords.map(c => `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="3.4" fill="${s.color}" stroke="#0B1120" stroke-width="1.2" class="chart-dot"><title>${esc(s.label)}: ${c[2].toFixed(2)}%</title></circle>`).join('')}`;
+      }).join('');
+      return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block">${grid}${xTicks}${lines}</svg>`;
+    }
     // ==================== NATIVE HUD PAYLOAD BUILDER ====================
     function buildHudPayload(analysis, preferFull) {
       if (!analysis || !analysis.hero) return '';
@@ -1856,7 +1847,6 @@
       if (!IS_OVERLAY || !HAS_BRIDGE || !state.lastAnalysis) return;
       try { if (window.AndroidBridge.updateOverlayPayload) window.AndroidBridge.updateOverlayPayload(buildHudPayload(state.lastAnalysis, false)); } catch (_) {}
     }
-
     // ==================== RUN ANALYSIS (AUTO-CALLED ON ✓ DONE OR ⚡ COMPUTE!) ====================
     function runAnalysis(opts) {
       if (!state.db) return null;
@@ -1899,7 +1889,6 @@
     function refreshAnalysisIfOpen() {
       if (state.lastAnalysis) runAnalysis({ scroll: false, quiet: true });
     }
-
     // ==================== TAB NAVIGATION ====================
     const TAB_ORDER = ['builds','draft','hero-tiers','stats','item-tiers','emblems','patches','draft-sim'];
     const MORE_TABS = ['item-tiers','emblems','patches','draft-sim'];
@@ -1948,7 +1937,6 @@
       void el.offsetWidth;
       bars.forEach((b, i) => { b.style.width = target[i]; });
     }
-
     // ==================== TAB 1: GUIDES (PROMINENT ★ FAVORITE BUTTON + ALWAYS PINNED TOP!) ====================
     function renderBuildsTab() {
       if (!state.db) return;
@@ -2037,7 +2025,6 @@
         `;
       }).join('') || `<div class="col-span-full text-center py-10 text-slate-400 text-xs">${f.favsOnly ? 'No ★ Favorites yet — tap the ☆ star button on any hero card to pin your Mains!' : 'No heroes match your filter.'}</div>`;
     }
-
     // ==================== TAB 2: DRAFT COACH (EXACT WRF WORKFLOW) ====================
     let shownEnemies = [], shownResult = '';
     function renderDraftTab() {
@@ -2319,7 +2306,6 @@
       }
       updateDraftQuickNavVisibility();
     }
-
     // ==================== RENDER COMPUTED OUTPUT (TOP 4 COUNTER-PICKS + SMART BUILD + GAMEPLAN) ====================
     function renderDraftOutput(res) {
       const out = $('draft-output');
@@ -2560,7 +2546,6 @@
 
       updateDraftQuickNavVisibility();
     }
-
     // ==================== DRAG & DROP REORDER ====================
     let _suppressDragClickUntil = 0;
     function wireEnemyDragDrop(selector, dataAttr, onSwapped) {
@@ -2634,7 +2619,6 @@
         });
       });
     }
-
     // ==================== 8-TAB HERO GUIDE MODAL ====================
     function openHeroGuide(slug, tab) {
       const h = getHero(slug); if (!h) return;
@@ -2745,7 +2729,6 @@
       hybridsteal:'% Hybrid Lifesteal', movespeedPct:'% Movement Speed', adaptiveatkPct:'% Adaptive Attack'
     };
     const statText = ([k, v]) => { const l = STAT_LABEL[k] || k; return `+${v}${l[0] === '%' ? '' : ' '}${l}`; };
-
     // ==================== TABS 3–8 RENDERERS ====================
     function renderHeroTiersTab() {
       if (!state.db) return;
@@ -2845,7 +2828,6 @@
       const renderSide = (side, label, colorCls, bans, picks) => `<div class="hex-card rounded-2xl p-3 space-y-2.5"><div class="text-xs font-black uppercase ${colorCls}">${label}</div><div class="grid grid-cols-3 gap-1.5">${bans.map((slug, i) => { const h = slug ? getHero(slug) : null; return `<div data-action="open-sim-picker" data-side="${side}" data-kind="Bans" data-idx="${i}" class="cursor-pointer rounded-xl bg-obsidian border border-slate-800 p-1.5 flex items-center gap-1.5">${h ? imgTag(heroIcon(h), heroFb(h), 'w-7 h-7 rounded-lg object-cover grayscale', h.name) : `<div class="w-7 h-7 rounded-lg bg-cardLight grid place-items-center text-[11px] text-slate-500">✕</div>`}<span class="text-[11px] font-bold truncate">${h ? esc(h.name) : `Ban ${i+1}`}</span></div>`; }).join('')}</div><div class="space-y-1.5">${picks.map((slug, i) => { const h = slug ? getHero(slug) : null; return `<div data-action="open-sim-picker" data-side="${side}" data-kind="Picks" data-idx="${i}" class="cursor-pointer rounded-xl bg-obsidian/90 border border-slate-800 hover:border-hexGold p-2 flex items-center gap-2.5">${laneMedallion(LANES[i], !!h, 'w-6 h-6')}${h ? imgTag(heroIcon(h), heroFb(h), 'w-9 h-9 rounded-xl object-cover', h.name) : `<div class="w-9 h-9 rounded-xl bg-cardLight grid place-items-center text-slate-500 font-black">+</div>`}<div class="min-w-0 flex-1"><div class="text-xs font-black text-champagne truncate">${h ? esc(h.name) : `Pick ${LANES[i]}`}</div>${h ? `<div class="text-[11px] text-slate-400">Tier ${h.tier} • Glory+ ${getGloryWR(h).toFixed(1)}% WR</div>` : ''}</div></div>`; }).join('')}</div></div>`;
       $('sim-teams-grid').innerHTML = renderSide('blue', 'Blue Side', 'text-sky-400', s.blueBans, s.bluePicks) + renderSide('red', 'Red Side', 'text-rose-400', s.redBans, s.redPicks);
     }
-
     // ==================== CHAIN PICKER MODAL (5 REAL LANES + ✓ DONE AUTO-COMPUTE + ★ STAR!) ====================
     function openPicker(opts) {
       const slot = (opts && opts.slot) || 'you';
@@ -3021,7 +3003,6 @@
         `;
       }).join('') || `<div class="col-span-full text-center py-8 text-xs text-slate-400">${pk.lane === '★ Favorites' ? 'No ★ Favorites yet — tap ☆ on any hero to pin them to the top!' : 'No heroes match.'}</div>`;
     }
-
     // ==================== 3-SLOT CUSTOM LOADOUT EDITOR ====================
     function loadEditorSlot(heroSlug, slotNum) {
       const slots = getCustomSlots(heroSlug), saved = slots[slotNum];
@@ -3068,7 +3049,6 @@
         $('editor-body').innerHTML = `<div class="space-y-1.5"><div class="text-[11px] font-black uppercase text-hexGold">Battle Spell</div><div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">${(state.db.spells || []).map(sp => `<button type="button" data-action="editor-pick-spell" data-slug="${sp.slug}" data-name="${esc(sp.name)}" class="rounded-xl bg-obsidian border ${ed.spell?.slug === sp.slug ? 'active-gold-pulse' : 'border-slate-800'} p-2 flex items-center gap-2">${imgTag(spellIcon(sp.slug), spellFb(sp.slug), 'w-8 h-8 rounded-lg shrink-0', sp.name)}<span class="text-[11.5px] font-black truncate">${esc(sp.name)}</span></button>`).join('')}</div></div><div class="space-y-1.5"><div class="text-[11px] font-black uppercase text-hexCyan">Jungle / Roam Boots Blessing</div><div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">${blessings.map(bl => `<button type="button" data-action="editor-pick-blessing" data-slug="${bl.slug}" data-name="${esc(bl.name)}" class="rounded-xl bg-obsidian border ${(ed.blessing?.slug || '') === bl.slug ? 'active-gold-pulse' : 'border-slate-800'} p-2 flex items-center gap-2">${bl.slug ? imgTag(itemIcon(bl.slug), itemFb(bl.slug), 'w-7 h-7 rounded-full shrink-0', bl.name) : ''}<span class="text-[11.5px] font-black truncate">${esc(bl.name)}</span></button>`).join('')}</div></div>`;
       }
     }
-
     // ==================== INSPECTOR & SYNC MODALS ====================
     function openItemModal(slug) {
       const it = getItem(slug); if (!it) return;
@@ -3105,7 +3085,6 @@
       $('hud-opacity-val').textContent = (state.prefs.opacity || 92) + '%';
       $('custom-builds-summary').textContent = `${countAllCustomSlots()} custom slots • ${state.favorites.length} ★ favorites`;
     }
-
     // ==================== EXACT WRF v4.7.0 QUICK-NAV STEPPER + HOLD TOP/BOTTOM ====================
     function getDraftHeaderOffset() {
       const hdr = $('app-header');
@@ -3272,7 +3251,6 @@
       }, { passive: true });
       window.addEventListener('resize', () => { updateDraftQuickNavVisibility(); }, { passive: true });
     }
-
     // ==================== GLOBAL EVENT DELEGATION ====================
     document.addEventListener('click', ev => {
       if (Date.now() < _suppressDragClickUntil) { ev.preventDefault(); ev.stopPropagation(); return; }
@@ -3769,7 +3747,6 @@
     ['guide-modal','picker-modal','editor-modal','item-modal','sync-modal','more-sheet'].forEach(id => {
       $(id).addEventListener('click', ev => { if (ev.target.id === id) { if (id === 'picker-modal') closePicker(); else animateModalClose($(id)); } });
     });
-
     // ==================== ANDROID & OVERLAY HOOKS ====================
     window.onAndroidOverlayStatus = msg => showToast(msg);
     window.onOtaSyncComplete = (ok, msg) => { if ($('ota-result-msg')) $('ota-result-msg').textContent = (ok ? '✅ ' : '⚠️ ') + msg; 
@@ -3807,7 +3784,6 @@
       if (state.tab !== 'builds') { switchTab('builds'); return 'handled'; }
       return 'exit';
     };
-
     async function loadDatabase() {
       try {
         const r = await fetch('master_mlbb.json?t=' + Date.now());
