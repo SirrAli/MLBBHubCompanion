@@ -225,3 +225,13 @@ test('a pinned base build stays on the bar until the draft changes or its build 
   e.pushLiveOverlayUpdate(false);
   assert.equal(pinned.join(), 'Base Gold,Gold,Base Gold,Gold');
 });
+
+test('the bar gets every emblem and talent by name, with no label to print over the icon', () => {
+  const icon = () => '', icons = Object.fromEntries(['item', 'emblem', 'talent', 'spell', 'skill', 'hero'].flatMap(k => [[`${k}Icon`, icon], [`${k}Fb`, icon]]));
+  const e = load({ ui: ['ui/reasons.js', 'ui/hud.js'], names: 'getBaseBuild,buildHudPayload', globals: icons });
+  for (const hero of e.state.db.heroes) {
+    const base = e.getBaseBuild(hero.slug), { runes } = JSON.parse(e.buildHudPayload(base, true));
+    assert.equal(runes.map(r => r.name).join(), [base.emblem, ...base.emblem.talents].map(r => r.name).join(), hero.name);
+    assert.ok(runes.every(r => r.tier === ''), hero.name);
+  }
+});
