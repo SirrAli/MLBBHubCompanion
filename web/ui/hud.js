@@ -13,10 +13,11 @@ function buildHudPayload(analysis, preferFull) {
     const it = getItem(fx.item);
     return { name: fx.itemName || (it ? it.name : fx.item), url: itemIcon(fx.item), fallbackUrl: itemFb(fx.item), initials: String(fx.itemName || fx.item).slice(0,2).toUpperCase(), tier:'FX', isWr:false, isBoot:false, isSwapped:false, rushTip:`Flex ⇄ ${fx.replaceName || fx.replace}: ${fx.trigger}` };
   });
+  // No tier here: the bar would print it over the icon and hide the emblem.
   const runes = [];
   if (analysis.emblem?.slug) {
-    runes.push({ name: analysis.emblem.name, url: emblemIcon(analysis.emblem.slug), fallbackUrl: emblemFb(analysis.emblem.slug), initials: analysis.emblem.name.slice(0,2).toUpperCase(), tier:'Emblem', isWr:false, isBoot:false, isSwapped:false, rushTip:'' });
-    (analysis.emblem.talents || []).forEach((t, ti) => runes.push({ name: t.name, url: talentIcon(t.slug), fallbackUrl: talentFb(t.slug), initials:`T${ti+1}`, tier: t.bucket === 'core' ? 'Core' : `T${ti+1}`, isWr:false, isBoot:false, isSwapped:false, rushTip:'' }));
+    runes.push({ name: analysis.emblem.name, url: emblemIcon(analysis.emblem.slug), fallbackUrl: emblemFb(analysis.emblem.slug), initials: analysis.emblem.name.slice(0,2).toUpperCase(), tier:'', isWr:false, isBoot:false, isSwapped:false, rushTip:'' });
+    (analysis.emblem.talents || []).forEach((t, ti) => runes.push({ name: t.name, url: talentIcon(t.slug), fallbackUrl: talentFb(t.slug), initials:`T${ti+1}`, tier:'', isWr:false, isBoot:false, isSwapped:false, rushTip:'' }));
   }
   const spells = [];
   if (analysis.spell?.slug) spells.push({ name: analysis.spell.name, url: spellIcon(analysis.spell.slug), fallbackUrl: spellFb(analysis.spell.slug), initials: analysis.spell.name.slice(0,2).toUpperCase(), tier:'Spell', isWr:false, isBoot:false, isSwapped:false, rushTip:'' });
