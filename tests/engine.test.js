@@ -103,6 +103,15 @@ test('a failed update is retried after 30 minutes, not the next day', () => {
   assert.equal(bridge.calls, 3);
 });
 
+test('a phone that cannot reach the update server is told what to do', () => {
+  const shown = [], window = {};
+  load({ ui: ['ui/env.js', 'ui/storage.js', 'ui/android.js'], names: 'silentDailyOtaCheck', globals: { window, $: () => null, showToast: m => shown.push(m), loadDatabase() {}, location: { search: '' }, URLSearchParams, localStorage: { getItem: () => null, setItem() {} } } });
+  window.onOtaSyncComplete(false, 'OTA sync error: Unable to resolve host "raw.githubusercontent.com": No address associated with hostname');
+  assert.match(shown.at(-1), /Try mobile data or another Wi-Fi/);
+  window.onOtaSyncComplete(false, 'OTA sync error: HTTP 404');
+  assert.equal(shown.at(-1), 'OTA sync error: HTTP 404');
+});
+
 test('4,000 drafts with real data give legal builds for the right lane', () => {
   const e = load(), H = e.state.db.heroes;
   let s = 7; const rnd = n => (s = (s * 16807) % 2147483647) % n;

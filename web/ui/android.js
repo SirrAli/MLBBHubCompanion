@@ -1,6 +1,11 @@
 // ==================== ANDROID & OVERLAY HOOKS ====================
 window.onAndroidOverlayStatus = msg => showToast(msg);
-window.onOtaSyncComplete = (ok, msg) => { if ($('ota-result-msg')) $('ota-result-msg').textContent = (ok ? '✅ ' : '⚠️ ') + msg; 
+// Android's own wording ("Unable to resolve host ...") says nothing about what to do.
+const CONNECTION_ERROR = /unable to resolve host|failed to connect|timed? ?out|connection (reset|refused|closed)|software caused connection abort/i;
+const readableOtaMessage = msg => CONNECTION_ERROR.test(msg)
+  ? "Can't reach the update server on this network. The app still works with the data it has. Try mobile data or another Wi-Fi, then sync again."
+  : msg;
+window.onOtaSyncComplete = (ok, rawMsg) => { const msg = ok ? rawMsg : readableOtaMessage(rawMsg); if ($('ota-result-msg')) $('ota-result-msg').textContent = (ok ? '✅ ' : '⚠️ ') + msg; 
   const silent = otaCheckSilent; otaCheckSilent = false;
   if (ok || /already up to date/i.test(msg)) { state.prefs.lastSilentOta = Date.now(); savePrefsStorage(); }
   if (ok || !silent) showToast(msg);
