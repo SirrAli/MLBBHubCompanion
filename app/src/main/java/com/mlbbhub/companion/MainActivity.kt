@@ -34,7 +34,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -355,95 +354,75 @@ class MainActivity : AppCompatActivity() {
                         notifyOtaResult(false, "OTA URL must start with https://")
                         return@launch
                     }
-                    val req = Request.Builder()
-                        .url(targetUrl)
-                        .header("User-Agent", "MLBBHubCompanion/3.5.0")
-                        .get()
-                        .build()
-                    httpClient.newCall(req).execute().use { resp ->
-                        if (!resp.isSuccessful) {
-                            notifyOtaResult(false, "OTA download failed (HTTP ${resp.code}).")
-                            return@launch
+                    val body = OtaFetch.text(httpClient, targetUrl, "MLBBHubCompanion/3.5.0")
+                    if (body.length > 12 * 1024 * 1024) {
+                        notifyOtaResult(false, "OTA file exceeds 12MB safety limit.")
+                        return@launch
+                    }
+                    val parsed = JSONObject(body)
+                    val items = parsed.optJSONArray("items")
+                    val heroes = parsed.optJSONArray("heroes")
+                    val metaObj = parsed.optJSONObject("meta")
+                    val patch = metaObj?.optString("patch", parsed.optString("patch", "MLBB")).orEmpty()
+                    val remoteSchema = metaObj?.optString("schemaVersion", "").orEmpty()
+                    val bundledSchema = OtaDbHelper.readAssetSchemaVersion(this@MainActivity)
+                    if (items == null || heroes == null || items.length() < 40 || heroes.length() < 50) {
+                        notifyOtaResult(false, "Invalid OTA JSON schema (missing items/heroes).")
+                        return@launch
+                    }
+                    var jsonUpdated = false
+                    if (bundledSchema.isEmpty() || remoteSchema.isEmpty() ||
+                        OtaDbHelper.compareSemver(remoteSchema, bundledSchema) >= 0
+                    ) {
+                        val tmp = File(filesDir, "master_mlbb_live.tmp")
+                        val dst = File(filesDir, "master_mlbb_live.json")
+                        tmp.writeText(body, Charsets.UTF_8)
+                        if (!tmp.renameTo(dst)) {
+                            dst.delete()
+                            tmp.renameTo(dst)
                         }
-                        val body = resp.body?.string().orEmpty()
-                        if (body.length > 12 * 1024 * 1024) {
-                            notifyOtaResult(false, "OTA file exceeds 12MB safety limit.")
-                            return@launch
+                        jsonUpdated = true
+                    }
+
+                    var engineUpdVer = ""
+                    try {
+                        val htmlUrl = if (targetUrl.endsWith("master_mlbb.json")) {
+                            targetUrl.substring(0, targetUrl.length - "master_mlbb.json".length) + "mlbb_companion.html"
+                        } else {
+                            DEFAULT_OTA_HTML_URL
                         }
-                        val parsed = JSONObject(body)
-                        val items = parsed.optJSONArray("items")
-                        val heroes = parsed.optJSONArray("heroes")
-                        val metaObj = parsed.optJSONObject("meta")
-                        val patch = metaObj?.optString("patch", parsed.optString("patch", "MLBB")).orEmpty()
-                        val remoteSchema = metaObj?.optString("schemaVersion", "").orEmpty()
-                        val bundledSchema = OtaDbHelper.readAssetSchemaVersion(this@MainActivity)
-                        if (items == null || heroes == null || items.length() < 40 || heroes.length() < 50) {
-                            notifyOtaResult(false, "Invalid OTA JSON schema (missing items/heroes).")
-                            return@launch
-                        }
-                        var jsonUpdated = false
-                        if (bundledSchema.isEmpty() || remoteSchema.isEmpty() ||
-                            OtaDbHelper.compareSemver(remoteSchema, bundledSchema) >= 0
+                        val hBody = OtaFetch.text(httpClient, htmlUrl, "MLBBHubCompanion/3.5.0")
+                        if (hBody.length in 40_000..4_000_000 &&
+                            hBody.trimStart().startsWith("<!DOCTYPE html>", ignoreCase = true) &&
+                            hBody.contains("</html>", ignoreCase = true) &&
+                            hBody.contains("computeCounterBuild")
                         ) {
-                            val tmp = File(filesDir, "master_mlbb_live.tmp")
-                            val dst = File(filesDir, "master_mlbb_live.json")
-                            tmp.writeText(body, Charsets.UTF_8)
-                            if (!tmp.renameTo(dst)) {
-                                dst.delete()
-                                tmp.renameTo(dst)
-                            }
-                            jsonUpdated = true
-                        }
-
-                        var engineUpdVer = ""
-                        try {
-                            val htmlUrl = if (targetUrl.endsWith("master_mlbb.json")) {
-                                targetUrl.substring(0, targetUrl.length - "master_mlbb.json".length) + "mlbb_companion.html"
-                            } else {
-                                DEFAULT_OTA_HTML_URL
-                            }
-                            val hReq = Request.Builder()
-                                .url(htmlUrl)
-                                .header("User-Agent", "MLBBHubCompanion/3.5.0")
-                                .get()
-                                .build()
-                            httpClient.newCall(hReq).execute().use { hResp ->
-                                if (hResp.isSuccessful) {
-                                    val hBody = hResp.body?.string().orEmpty()
-                                    if (hBody.length in 40_000..4_000_000 &&
-                                        hBody.trimStart().startsWith("<!DOCTYPE html>", ignoreCase = true) &&
-                                        hBody.contains("</html>", ignoreCase = true) &&
-                                        hBody.contains("computeCounterBuild")
-                                    ) {
-                                        val remVer = OtaDbHelper.extractHtmlEngineVersion(hBody.take(1024))
-                                        val curVer = OtaDbHelper.getEffectiveHtmlEngineVersion(this@MainActivity)
-                                        if (remVer.isNotEmpty() && (curVer.isEmpty() || OtaDbHelper.compareSemver(remVer, curVer) > 0)) {
-                                            val hTmp = File(filesDir, "mlbb_companion_live.tmp")
-                                            val hDst = File(filesDir, "mlbb_companion_live.html")
-                                            hTmp.writeText(hBody, Charsets.UTF_8)
-                                            if (!hTmp.renameTo(hDst)) {
-                                                hDst.delete()
-                                                hTmp.renameTo(hDst)
-                                            }
-                                            engineUpdVer = remVer
-                                        }
-                                    }
+                            val remVer = OtaDbHelper.extractHtmlEngineVersion(hBody.take(1024))
+                            val curVer = OtaDbHelper.getEffectiveHtmlEngineVersion(this@MainActivity)
+                            if (remVer.isNotEmpty() && (curVer.isEmpty() || OtaDbHelper.compareSemver(remVer, curVer) > 0)) {
+                                val hTmp = File(filesDir, "mlbb_companion_live.tmp")
+                                val hDst = File(filesDir, "mlbb_companion_live.html")
+                                hTmp.writeText(hBody, Charsets.UTF_8)
+                                if (!hTmp.renameTo(hDst)) {
+                                    hDst.delete()
+                                    hTmp.renameTo(hDst)
                                 }
+                                engineUpdVer = remVer
                             }
-                        } catch (_: Exception) {
                         }
+                    } catch (_: Exception) {
+                    }
 
-                        if (!jsonUpdated && engineUpdVer.isEmpty()) {
-                            notifyOtaResult(false, "Bundled DB (v$bundledSchema) is already up to date.")
-                            return@launch
-                        }
-                        val engSuffix = if (engineUpdVer.isNotEmpty()) " + Hot-OTA Engine v$engineUpdVer (reloading)!" else "!"
-                        notifyRunningOverlayRefresh(fullReload = true)
-                        notifyOtaResult(true, "Synced Patch $patch (${heroes.length()} heroes, ${items.length()} items)$engSuffix")
-                        if (engineUpdVer.isNotEmpty()) {
-                            runOnUiThread {
-                                webView.postDelayed({ webView.reload() }, 700L)
-                            }
+                    if (!jsonUpdated && engineUpdVer.isEmpty()) {
+                        notifyOtaResult(false, "Bundled DB (v$bundledSchema) is already up to date.")
+                        return@launch
+                    }
+                    val engSuffix = if (engineUpdVer.isNotEmpty()) " + Hot-OTA Engine v$engineUpdVer (reloading)!" else "!"
+                    notifyRunningOverlayRefresh(fullReload = true)
+                    notifyOtaResult(true, "Synced Patch $patch (${heroes.length()} heroes, ${items.length()} items)$engSuffix")
+                    if (engineUpdVer.isNotEmpty()) {
+                        runOnUiThread {
+                            webView.postDelayed({ webView.reload() }, 700L)
                         }
                     }
                 } catch (e: Exception) {
