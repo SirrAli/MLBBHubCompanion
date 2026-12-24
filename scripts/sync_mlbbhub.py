@@ -16,6 +16,9 @@ import json
 import os
 import re
 import time
+from html import unescape
+from urllib.parse import parse_qsl
+
 import requests
 
 from matchup_model import build_matchup_edges
@@ -457,6 +460,29 @@ def parse_hero_page_html(html: str, fallback_meta: dict = None) -> dict:
         "lore": lore,
     }
 
+def builds_match_page(html: str, builds: list) -> bool:
+    """Compare the builds read from the page's hidden data with the ones its visitors see.
+
+    Each build card links to the simulator with its whole setup. A page without such links is not judged.
+    """
+    page = re.sub(r"<script.*?</script>", "", html, flags=re.S)
+    start = page.find("Best Builds, Emblems")
+    links = re.findall(r'href="/build-simulator\?([^"]+)"', page[start:]) if start != -1 else []
+    shown = [dict(parse_qsl(unescape(link))) for link in links[:len(builds)]]
+    for card, b in zip(shown, builds):
+        emblem = b.get("emblem") or {}
+        ours = {
+            "items": ",".join(it["slug"] for it in b["items"]),
+            "emblem": emblem.get("slug", ""),
+            "talents": ",".join(t["slug"] for t in emblem.get("talents") or []),
+            "spell": (b.get("spell") or {}).get("slug", ""),
+            "blessing": (b.get("blessing") or {}).get("slug", ""),
+        }
+        if any(card.get(key, "") != value for key, value in ours.items()):
+            return False
+    return True
+
+
 def download_hd_png(session, url: str, dest: str, max_px: int = 192, overwrite: bool = False):
     if not overwrite and os.path.exists(dest) and os.path.getsize(dest) > 200:
         return True
@@ -689,6 +715,9 @@ def sync_all(out_json_paths: list, icons_dir: str = None, workers: int = 12, str
                     old = previous_heroes.get(slug) or {}
                     if (old.get("skills") or {}).get("list") and not parsed["skills"]["list"]:
                         raise ValueError(f"{slug}: page loaded without its hero data")
+                    if not builds_match_page(r.text, parsed["builds"]):
+                        print(f"::warning::{slug}: the builds read from the page are not the ones it shows")
+                        raise ValueError(f"{slug}: builds do not match the page")
                     if not parsed.get("portrait") and slug in tl_portraits:
                         parsed["portrait"] = tl_portraits[slug]
                     if not parsed.get("slug"):

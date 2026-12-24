@@ -4,11 +4,11 @@ Built on the exact **WRF v4.7.0 / HOKFIRE v2.6.6** flagship Android architecture
 
 ## How it updates itself
 
-- `.github/workflows/` runs every day at 04:00 UTC, reads MLBBHub, checks the result and commits `master_mlbb.json`. If pages are missing or a section disappears, the run fails and phones keep the last good data.
-- Phones download that file, and a newer `mlbb_companion.html` when its `OTA_ENGINE_VER` is higher, when the app is opened or returned to (at most every 12 hours, retried after 30 minutes if it fails).
+- `.github/workflows/` runs every 6 hours, from 04:00 UTC, reads MLBBHub, checks the result and commits `master_mlbb.json`. If pages are missing or a section disappears, the run fails and phones keep the last good data.
+- Phones download that file, and a newer `mlbb_companion.html` when its `OTA_ENGINE_VER` is higher, when the app is opened or returned to (at most every 3 hours, retried after 30 minutes if it fails).
 - `scripts/matchup_model.py` estimates the hero pairs MLBBHub has no measured data for. Its accuracy on pairs it was not trained on is stored in `meta.matchupModel`.
 
-- The same daily run adds new pro games from the MPL pages of MLBBHub to `data/mpl_games.json` and puts what the pros buy into the database.
+- The same run adds new pro games from the MPL pages of MLBBHub to `data/mpl_games.json` and puts what the pros buy into the database.
 
 ## Changing the app's page
 

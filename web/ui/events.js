@@ -32,7 +32,7 @@ document.addEventListener('click', ev => {
   if (act === 'toggle-guide-compare') { haptic('light'); state.guide.showCompare = !state.guide.showCompare; renderHeroGuide(); return; }
 
   if (act === 'quick-draft-hero') { ev.stopPropagation(); const h = getHero(el.dataset.slug); if (!h) return; const nxtLane = getHeroLanes(h)[0] || state.draft.lane; state.draft.you = h.slug; state.draft.lane = nxtLane; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.excludedCounters = []; if (nxtLane !== 'Gold') state.draft.safeLane1v2 = false; if (nxtLane !== 'Gold' && nxtLane !== 'Roam') { state.draft.ally = null; state.draft.allySpell = ''; } else if (state.draft.ally === h.slug) { state.draft.ally = null; state.draft.allySpell = ''; } recordChampPick(h.slug); saveDraftStorage(); closeHeroGuide(); switchTab('draft'); runAnalysis({ scroll: true }); haptic('medium'); return; }
-  if (act === 'pin-guide-base-hud') { ev.stopPropagation(); const h = getHero(el.dataset.slug); if (!h) return; if (!pinBaseBuild(h.slug)) showToast(`Pinned ${h.name} to Floating HUD`); haptic('heavy'); return; }
+  if (act === 'pin-guide-base-hud') { ev.stopPropagation(); const h = getHero(el.dataset.slug); if (!h) return; const viewed = el.dataset.viewed && state.guide.tab === 'builds' ? h.builds?.[state.guide.buildIdx]?.id : ''; if (!pinBaseBuild(h.slug, viewed)) showToast(`Pinned ${h.name} to Floating HUD`); haptic('heavy'); return; }
 
   // Draft Setup & Enemy Actions
   if (act === 'set-draft-lane') {
@@ -300,7 +300,7 @@ document.addEventListener('click', ev => {
   if (act === 'editor-copy-base') {
     haptic('medium');
     const h = getHero(state.editor.heroSlug); if (!h) return;
-    const base = computeCounterBuild(h.slug, state.draft.lane, [], {}, false, 'auto', []);
+    const base = getBaseBuild(h.slug, state.draft.lane);
     if (!base) return;
     state.editor.items = base.items.slice();
     state.editor.emblem = base.emblem ? JSON.parse(JSON.stringify(base.emblem)) : state.editor.emblem;

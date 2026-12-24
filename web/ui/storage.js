@@ -23,7 +23,7 @@ let otaCheckSilent = false;
 function silentDailyOtaCheck() {
   if (IS_OVERLAY || !HAS_BRIDGE || !window.AndroidBridge.syncOtaDatabase) return;
   const now = Date.now();
-  if (now - (state.prefs.lastSilentOta || 0) < 12 * 3600 * 1000) return;
+  if (now - (state.prefs.lastSilentOta || 0) < 3 * 3600 * 1000) return;
   // A failed download (no signal, for example) is tried again after 30 minutes instead of being skipped for the day.
   if (now - (state.prefs.lastOtaTry || 0) < 30 * 60 * 1000) return;
   state.prefs.lastOtaTry = now;
