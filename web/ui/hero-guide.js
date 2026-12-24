@@ -40,7 +40,7 @@ function renderHeroGuide(bodyOnly) {
       </div>
       <div class="relative z-10 grid grid-cols-2 gap-2">
         <button type="button" data-action="quick-draft-hero" data-slug="${h.slug}" class="btn-gold py-2 rounded-xl text-obsidian text-xs font-black">${ic('swords')} Use in Draft</button>
-        <button type="button" data-action="pin-guide-base-hud" data-slug="${h.slug}" class="py-2 rounded-xl bg-obsidian/80 border border-hexCyan/60 text-hexCyan text-xs font-black">${ic('pin')} Pin to HUD</button>
+        <button type="button" data-action="pin-guide-base-hud" data-viewed="1" data-slug="${h.slug}" class="py-2 rounded-xl bg-obsidian/80 border border-hexCyan/60 text-hexCyan text-xs font-black">${ic('pin')} Pin to HUD</button>
       </div>
       <div class="relative z-10 grid grid-cols-3 gap-2">
         <div class="rounded-xl bg-obsidian/80 border border-slate-800 px-2.5 py-1.5 text-center"><div class="text-sm font-black ${(h.winRate || 50) >= 50 ? 'text-emerald-400' : 'text-rose-400'}">${(h.winRate || 50).toFixed(2)}%</div><div class="text-[10px] uppercase font-bold text-slate-400">Win Rate ${h.wrDelta ? `(${h.wrDelta > 0 ? '+' : ''}${h.wrDelta})` : ''}</div></div>

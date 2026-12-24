@@ -1,7 +1,7 @@
 // ==================== 3-SLOT CUSTOM LOADOUT EDITOR ====================
 function loadEditorSlot(heroSlug, slotNum) {
   const slots = getCustomSlots(heroSlug), saved = slots[slotNum];
-  const base = computeCounterBuild(heroSlug, state.draft.lane, [], {}, false, 'auto', []);
+  const base = getBaseBuild(heroSlug, state.draft.lane);
   state.editor = {
     heroSlug, slotNum, label: saved?.label || `Custom #${slotNum + 1}`, tab: state.editor.tab || 'items',
     items: saved?.items ? saved.items.slice() : base.items.slice(),

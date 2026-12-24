@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from matchup_model import build_matchup_edges, collect_pairs  # noqa: E402
 from mpl_games import count_items, fill_lanes, load_games, parse_match  # noqa: E402
-from sync_mlbbhub import SyncRejected, download_all_art, download_art, hero_art_url, set_rank_stats, validate_bundle  # noqa: E402
+from sync_mlbbhub import SyncRejected, builds_match_page, download_all_art, download_art, hero_art_url, set_rank_stats, validate_bundle  # noqa: E402
 
 DB = json.loads((ROOT / "app/src/main/assets/master_mlbb.json").read_text(encoding="utf-8"))
 
@@ -32,6 +32,22 @@ class ValidateBundle(unittest.TestCase):
                 h[key] = empty
             with self.subTest(key), self.assertRaises(SyncRejected):
                 validate_bundle(broken, DB, [])
+
+
+class BuildsMatchPage(unittest.TestCase):
+    BUILDS = [{"items": [{"slug": "swift-boots"}, {"slug": "windtalker"}], "emblem": {"slug": "marksman", "talents": [{"slug": "thrill"}]},
+               "spell": {"slug": "flicker"}, "blessing": None}]
+    PAGE = ('<a href="/build-simulator?items=other">x</a><h2>Best Builds, Emblems</h2><script>"href="/build-simulator?items=hidden"</script>'
+            '<a href="/build-simulator?hero=x&amp;items=swift-boots%2Cwindtalker&amp;spell=flicker&amp;emblem=marksman&amp;talents=thrill">')
+
+    def test_the_visible_builds_are_compared(self):
+        self.assertTrue(builds_match_page(self.PAGE, self.BUILDS))
+        for part in ("windtalker", "flicker", "emblem=marksman", "thrill"):
+            with self.subTest(part):
+                self.assertFalse(builds_match_page(self.PAGE.replace(part, "emblem=tank" if "=" in part else "other"), self.BUILDS))
+
+    def test_a_page_without_build_links_is_not_judged(self):
+        self.assertTrue(builds_match_page("<h2>Best Builds, Emblems</h2>", self.BUILDS))
 
 
 class RankStats(unittest.TestCase):

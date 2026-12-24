@@ -8,7 +8,8 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '0 4 * * *'
+    # Every 6 hours: the guide can rewrite many builds in one day.
+    - cron: '0 4,10,16,22 * * *'
   pull_request:
   push:
     branches: [ main, master ]

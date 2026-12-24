@@ -1,4 +1,4 @@
-const test = require('node:test'), assert = require('node:assert');
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const load = require('./load_engine');
 
 const build = (items, extra) => Object.assign({ slot: 1, id: 'b1', name: 'B', roleContext: 'EXP', items: items.map(slug => ({ slug })), coreItems: [], flexItems: [], spell: { slug: 'flicker', name: 'Flicker' } }, extra);
@@ -98,6 +98,9 @@ test('a failed update is retried after 30 minutes, not the next day', () => {
   p.lastOtaTry = 0; p.lastSilentOta = Date.now();
   e.silentDailyOtaCheck();
   assert.equal(bridge.calls, 2);
+  p.lastSilentOta -= 3.1 * 3600 * 1000;
+  e.silentDailyOtaCheck();
+  assert.equal(bridge.calls, 3);
 });
 
 test('4,000 drafts with real data give legal builds for the right lane', () => {
@@ -181,6 +184,18 @@ test('every base build is the guide\'s, item for item, with its own emblem and s
       assert.deepEqual([base.emblem, base.spell, base.blessing, base.swaps.length], [guide.emblem, guide.spell, guide.blessing, 0]);
     }
   }
+});
+
+test('the guide can pin the build on screen, and the editor copies the base build, not the counter build', () => {
+  const e = load({ names: 'getBaseBuild' });
+  for (const hero of e.state.db.heroes) for (const guide of hero.builds) {
+    const pinned = e.getBaseBuild(hero.slug, guide.id);
+    assert.equal(pinned.pathId, guide.id, hero.name);
+    assert.equal(pinned.items.join(), guide.items.map(it => it.slug).join(), hero.name);
+    assert.ok(pinned.labels.length && pinned.lane === guide.roleContext, hero.name);
+  }
+  assert.equal(e.getBaseBuild('moskov', 'no-such-build').pathId, e.getBaseBuild('moskov').pathId);
+  for (const file of ['editor.js', 'events.js']) assert.ok(!fs.readFileSync(path.join(__dirname, '../web/ui', file), 'utf8').includes('computeCounterBuild'), file);
 });
 
 test('the base build switches between lanes, and between crit and on-hit where the guide has both', () => {
