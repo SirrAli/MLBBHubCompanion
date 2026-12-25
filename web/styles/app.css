@@ -290,6 +290,7 @@ button[data-action]:active { transform: scale(0.955); }
   0% { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.9), 0 0 18px rgba(245, 158, 11, 0.45); }
   100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
 }
+.hit-larger::after { content: ''; position: absolute; inset: -6px; }
 .section-focus-flash { animation: sectionFocusFlash 0.42s ease-out; border-radius: 0.85rem; }
 
 /* Tier crests: solid, with clipped corners */
@@ -333,7 +334,27 @@ body.overlay-compact #draft-top-grid { gap: 8px !important; }
 }
 body.overlay-compact .hex-card, body.overlay-compact .hex-card-cyan { padding: 8px !important; border-radius: 12px !important; }
 body.overlay-compact .overlay-hide { display: none !important; }
-body.overlay-compact #draft-quick-nav { bottom: 0.65rem; right: 0.6rem; }
+body.overlay-compact #draft-quick-nav { bottom: 0.65rem; right: 0.3rem; }
+/* A free strip for the round buttons, so they never cover a hero's X or a Hide button */
+body.overlay-compact.has-draft-nav #app-main { padding-right: 48px !important; }
+/* Three ban names do not fit beside their pictures in half a window */
+body.overlay-compact .ban-tile { flex-direction: column; gap: 3px; text-align: center; }
+body.overlay-compact .ban-tile > div { width: 100%; }
+
+/* Picking enemies in a low window: two slim bars, the rest is heroes */
+.picker-slim-only { display: none; }
+@media (max-height: 480px) {
+  body.overlay-compact #picker-modal { padding: 3px; }
+  body.overlay-compact #picker-modal > div { max-height: 100%; border-radius: 12px; }
+  body.overlay-compact #picker-modal.enemy-mode .picker-hdr { display: none; }
+  body.overlay-compact #picker-modal.enemy-mode .picker-slim-only { display: block; }
+  body.overlay-compact #picker-enemy-chain { padding: 3px 6px; }
+  body.overlay-compact .picker-filter-bar { padding: 4px 6px; }
+  body.overlay-compact #picker-role-filters button { height: 34px; padding: 0 10px; }
+  body.overlay-compact #picker-role-filters button[aria-pressed="false"] .picker-lane-name { display: none; }
+  body.overlay-compact #picker-grid { gap: 4px !important; padding: 5px 6px !important; }
+  body.overlay-compact #picker-grid > [data-slug] { padding: 3px; gap: 2px; }
+}
 body.overlay-compact.ingame-focus #draft-left-col { display: none !important; }
 body.overlay-compact.ingame-focus #draft-top-grid { grid-template-columns: 1fr !important; }
 

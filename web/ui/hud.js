@@ -28,8 +28,7 @@ function buildHudPayload(analysis, preferFull) {
   if (analysis.blessing?.slug) spells.push({ name: analysis.blessing.name, url: itemIcon(analysis.blessing.slug), fallbackUrl: itemFb(analysis.blessing.slug), initials:'BL', tier:'Blessing', isWr:false, isBoot:false, isSwapped:false, rushTip:'' });
 
   const rawActSkills = (h.skills?.list || []).filter(s => s.type !== 'Passive').slice(0, 3);
-  const prioRaw = String(h.skills?.upgradePriority || '');
-  const s2First = prioRaw.startsWith('2') || String(h.skills?.priorityTip || '').toLowerCase().includes('second skill, then first');
+  const s2First = maxesSecondSkillFirst(h.skills);
   const orderedSk = rawActSkills.length === 3 ? (s2First ? [rawActSkills[1], rawActSkills[0], rawActSkills[2]] : [rawActSkills[0], rawActSkills[1], rawActSkills[2]]) : rawActSkills;
   const skills = orderedSk.map((s, idx) => {
     const isUlt = String(s.type || '').toLowerCase().includes('ult');

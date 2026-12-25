@@ -169,7 +169,7 @@ function renderDraftTab() {
   });
   $('smart-bans-title').innerHTML = yh ? `${ic('ban')} Top 3 Bans for ${esc(yh.name)}` : `${ic('ban')} Top 3 Glory+ Bans (${d.lane})`;
   $('draft-smart-bans').innerHTML = banCandidates.slice(0, 3).map(h => `
-    <button type="button" data-action="open-guide" data-slug="${h.slug}" class="p-1.5 rounded-xl bg-obsidian/90 border border-threatRed/35 hover:border-threatRed flex items-center gap-1.5 min-w-0 text-left transition">
+    <button type="button" data-action="open-guide" data-slug="${h.slug}" class="ban-tile p-1.5 rounded-xl bg-obsidian/90 border border-threatRed/35 hover:border-threatRed flex items-center gap-1.5 min-w-0 text-left transition">
       ${imgTag(heroIcon(h), heroFb(h), 'w-7 h-7 rounded-lg object-cover border border-threatRed/50 shrink-0', h.name)}
       <div class="min-w-0">
         <div class="text-[11px] font-black text-champagne truncate">${esc(h.name)}</div>
@@ -219,8 +219,8 @@ function renderDraftTab() {
       <div class="flex flex-col gap-1 min-w-0">
         <div class="enemy-drag-card ${flash} relative rounded-xl border ${borderCls} p-1.5 flex flex-col items-center gap-1 cursor-pointer transition" data-action="${actAttr}" data-slot="e${idx}" data-enemy-idx="${idx}">
           ${isMirror ? `<span class="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 rounded-full bg-hexCyan text-obsidian text-[9px] font-black uppercase tracking-tight whitespace-nowrap shadow z-10">YOUR LANE</span>` : ''}
-          ${eh && !state.swapEnemyMode ? `<button type="button" data-action="clear-draft-slot" data-slot="e${idx}" class="absolute top-1 left-1 w-4 h-4 rounded-full bg-card/95 border border-slate-700 text-[10px] text-rose-300 font-black grid place-items-center z-10">✕</button>` : ''}
-          ${eh && !state.swapEnemyMode ? `<button type="button" data-action="toggle-enemy-fed" data-slug="${eh.slug}" title="Mark Enemy Fed" class="absolute top-1 right-1 w-5 h-5 rounded-full border text-[10.5px] grid place-items-center z-10 ${isFed ? 'bg-rose-500 border-rose-200 shadow-fireGlow' : 'bg-card/90 border-slate-700 opacity-80'}">${ic('flame')}</button>` : ''}
+          ${eh && !state.swapEnemyMode ? `<button type="button" data-action="clear-draft-slot" data-slot="e${idx}" class="hit-larger absolute top-1 left-1 w-4 h-4 rounded-full bg-card/95 border border-slate-700 text-[10px] text-rose-300 font-black grid place-items-center z-10">✕</button>` : ''}
+          ${eh && !state.swapEnemyMode ? `<button type="button" data-action="toggle-enemy-fed" data-slug="${eh.slug}" title="Mark Enemy Fed" class="hit-larger absolute top-1 right-1 w-5 h-5 rounded-full border text-[10.5px] grid place-items-center z-10 ${isFed ? 'bg-rose-500 border-rose-200 shadow-fireGlow' : 'bg-card/90 border-slate-700 opacity-80'}">${ic('flame')}</button>` : ''}
           <div class="mt-1">${eh ? imgTag(heroIcon(eh), heroFb(eh), 'w-11 h-11 rounded-xl object-cover bg-cardLight', eh.name) : `<div class="w-11 h-11 rounded-xl bg-cardLight/60 grid place-items-center">${renderLaneGraphic(slotLane, 'w-6 h-6 opacity-80')}</div>`}</div>
           <div class="text-[10.5px] font-extrabold ${eh ? 'text-champagne' : (isMirror ? 'text-hexCyan' : 'text-slate-400')} truncate w-full text-center">${eh ? esc(eh.name) : '+ Pick'}</div>
         </div>

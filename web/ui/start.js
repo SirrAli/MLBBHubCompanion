@@ -1,4 +1,5 @@
 async function loadDatabase() {
+  const firstLoad = !state.db;
   try {
     const r = await fetch('master_mlbb.json?t=' + Date.now());
     const data = await r.json();
@@ -35,6 +36,7 @@ async function loadDatabase() {
       document.body.classList.add('overlay-compact');
       switchTab('draft');
       if (HAS_BRIDGE && window.AndroidBridge.onOverlayWebReady) window.AndroidBridge.onOverlayWebReady();
+      if (firstLoad) offerFirstEnemy();
     } else {
       switchTab(state.tab);
       silentDailyOtaCheck();

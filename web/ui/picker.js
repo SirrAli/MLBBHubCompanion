@@ -1,4 +1,6 @@
 // ==================== CHAIN PICKER MODAL (5 REAL LANES + ✓ DONE AUTO-COMPUTE + ★ STAR!) ====================
+// A floating window in landscape is too low for a title bar and a search box above the heroes.
+const isSlimPicker = () => IS_OVERLAY && window.matchMedia('(max-height: 480px)').matches;
 function openPicker(opts) {
   const slot = (opts && opts.slot) || 'you';
   let defaultLane = 'All';
@@ -9,7 +11,7 @@ function openPicker(opts) {
   }
   loadPickHistory();
   const sort = ['smart', 'az', 'wr'].includes(state.prefs.pickerSort) ? state.prefs.pickerSort : 'smart';
-  state.picker = Object.assign({ mode:'draft', slot, lane:defaultLane, q:'', searchOpen:true, sort, simTarget:null }, opts || {});
+  state.picker = Object.assign({ mode:'draft', slot, lane:defaultLane, q:'', searchOpen:!isSlimPicker(), sort, simTarget:null }, opts || {});
   if (!opts || !opts.lane) state.picker.lane = defaultLane;
   $('picker-search').value = '';
   renderPickerModal();
@@ -34,6 +36,18 @@ function nextEmptyEnemySlot(curIdx) {
   return null;
 }
 
+function openNextEnemyPicker() {
+  const idx = nextEmptyEnemySlot(4);
+  if (idx !== null) openPicker({ mode:'draft', slot:'e' + idx });
+}
+
+// The first thing a new draft needs is the enemies, so the floating window starts there.
+function offerFirstEnemy() {
+  if (!IS_OVERLAY || !state.db || state.lastAnalysis || state.draft.enemies.some(Boolean)) return;
+  if (state.tab !== 'draft' || document.querySelector('[id$="-modal"]:not(.hidden)')) return;
+  openNextEnemyPicker();
+}
+
 function renderPickerModal() {
   if (!state.db) return;
   const pk = state.picker;
@@ -48,8 +62,10 @@ function renderPickerModal() {
     : isAllyMode ? partnerTitle
     : `${ic('flame')} Pick Enemy ${LANES[parseInt(pk.slot.slice(1), 10)]}`;
 
+  $('picker-modal').classList.toggle('enemy-mode', isEnemyMode);
   $('btn-picker-auto').classList.toggle('hidden', !isYouMode);
-  $('btn-picker-sort').textContent = ({ smart:'⇅ Smart', az:'⇅ A-Z', wr:'⇅ WR' })[pk.sort] || '⇅ Smart';
+  const sortLabel = ({ smart:'⇅ Smart', az:'⇅ A-Z', wr:'⇅ WR' })[pk.sort] || '⇅ Smart';
+  document.querySelectorAll('[data-picker-sort]').forEach(b => { b.textContent = sortLabel; });
   $('picker-search-wrap').classList.toggle('hidden', !pk.searchOpen);
 
   // 5 REAL MLBB LANE CHAIN BAR + INLINE ✕ CLEAR + CLEAR ALL + ⇄ SWAP + PINNED ✓ DONE X/5 (EXACT WRF STYLE!)
@@ -110,6 +126,7 @@ function renderPickerModal() {
       : '';
 
     chainBar.innerHTML = `
+      <button type="button" data-action="close-picker" title="Back to the draft" aria-label="Back to the draft" class="picker-slim-only shrink-0 h-[40px] w-[34px] rounded-xl border border-slate-700 bg-obsidian text-slate-300 text-[14px] font-black">←</button>
       <div class="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto no-scrollbar py-0.5 px-0.5">${chipsHtml}</div>
       ${clearAllBtn}
       ${swapBtn}
@@ -126,7 +143,7 @@ function renderPickerModal() {
 
   // Role / Lane / ★ Favorites Filter Pills
   $('picker-role-filters').innerHTML = ['All', '★ Favorites', ...LANES].map(l => `
-    <button type="button" data-action="picker-set-lane" data-lane="${l}" class="px-2.5 py-1 rounded-xl border text-[11.5px] font-black whitespace-nowrap flex items-center gap-1 ${pk.lane === l ? 'active-gold-pulse bg-hexGold/20 text-hexGold' : 'bg-obsidian border-slate-800 text-slate-400'}">${l === '★ Favorites' ? `★ Favorites (${state.favorites.length})` : `${laneMedallion(l, pk.lane === l, 'w-4 h-4')}<span>${l}</span>`}</button>
+    <button type="button" data-action="picker-set-lane" data-lane="${l}" title="${l}" aria-pressed="${pk.lane === l}" class="px-2.5 py-1 rounded-xl border text-[11.5px] font-black whitespace-nowrap shrink-0 flex items-center gap-1 ${pk.lane === l ? 'active-gold-pulse bg-hexGold/20 text-hexGold' : 'bg-obsidian border-slate-800 text-slate-400'}">${l === '★ Favorites' ? `★<span class="picker-lane-name">Favorites</span>(${state.favorites.length})` : `${laneMedallion(l, pk.lane === l, 'w-4 h-4')}<span class="picker-lane-name">${l}</span>`}</button>
   `).join('');
 
   const d = state.draft;
@@ -179,7 +196,7 @@ function renderPickerModal() {
     return `
       <div class="relative rounded-xl bg-obsidian/90 border ${fav ? 'border-hexGold shadow-goldGlow' : pickedTag ? 'border-rose-500/70' : recent ? 'border-hexCyan/75' : 'border-slate-800'} hover:border-hexGold p-1.5 flex flex-col items-center gap-1 transition cursor-pointer" data-action="picker-choose-hero" data-slug="${h.slug}">
         ${badge}
-        <button type="button" data-action="toggle-fav" data-slug="${h.slug}" title="Favorite ★" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-md border flex items-center justify-center text-[11px] font-black z-10 ${fav ? 'bg-hexGold/30 border-hexGold text-hexGold' : 'bg-card/85 border-slate-700 text-slate-400'}">${fav ? '★' : '☆'}</button>
+        ${isEnemyMode ? '' : `<button type="button" data-action="toggle-fav" data-slug="${h.slug}" title="Favorite ★" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-md border flex items-center justify-center text-[11px] font-black z-10 ${fav ? 'bg-hexGold/30 border-hexGold text-hexGold' : 'bg-card/85 border-slate-700 text-slate-400'}">${fav ? '★' : '☆'}</button>`}
         ${imgTag(heroIcon(h), heroFb(h), 'w-12 h-12 rounded-xl object-cover bg-cardLight', h.name)}
         <span class="text-[11px] font-extrabold text-champagne truncate w-full text-center">${esc(h.name)}</span>
       </div>

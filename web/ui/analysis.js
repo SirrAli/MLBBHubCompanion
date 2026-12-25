@@ -30,7 +30,8 @@ function runAnalysis(opts) {
       if (targetEl && !targetEl.classList.contains('hidden')) scrollToDraftElement(targetEl);
     }, 60);
   }
-  if (!opts || !opts.quiet) {
+  // In the floating window the message would cover the counter picks it announces.
+  if (!IS_OVERLAY && (!opts || !opts.quiet)) {
     const eCnt = d.enemies.filter(Boolean).length;
     showToast(`⚡ Computed ${res.hero.name} (${d.lane})${eCnt ? ` vs ${eCnt}/5 Enemies` : ''}!`);
   }
