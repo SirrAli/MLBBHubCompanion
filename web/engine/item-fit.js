@@ -3,8 +3,19 @@
 const GUIDE_SHARE = { path: 0.55, otherPath: 0.22, flex: 0.15 };
 const GUIDE_BUILDS = 5;    // the guide counts as much as this many pro builds
 const CLASS_TRUST = 0.5;   // items other heroes of the same role buy in this lane
-// How much more often pros buy an answer when its threat is really there. Tanks are in nearly every draft, so they change nothing.
-const THREAT_LIFT = { antiHeal: 1.3, tanks: 1, magicBurst: 1.4, magicDps: 1.15, physBurst: 1.2, asBasic: 1.4, heavyCC: 1.1 };
+// How the enemy team changes what pros buy: log-odds for each enemy more than usual with that trait.
+// Fitted by eval/fit_threat_weights.js on the games before 3 October 2026. Only pairs of item and trait that
+// make sense in the game and also held in the later games are here; the numbers are in eval/README.md.
+const THREAT_WEIGHTS = {
+  'sea-halberd': { healers: 0.35 }, 'dominance-ice': { healers: 0.24, magic: 0.18 },
+  'malefic-roar': { tanks: 0.17 },
+  'athenas-shield': { magicBurst: 1.05 }, 'radiant-armor': { magic: 0.29 }, 'rose-gold-meteor': { magicBurst: 0.47 },
+  'wind-of-nature': { magic: -0.09 }, 'antique-cuirass': { magic: -0.53 }, 'brute-force-breastplate': { magic: -0.25 },
+  'chastise-pauldron': { asBasic: 0.64 }, 'blade-armor': { asBasic: 0.75 },
+  'tough-boots': { magicBurst: 0.52, heavyCC: 0.12 }, 'warrior-boots': { magic: -0.32 }
+};
+// What a usual team of five has of each trait, on the scale of analyzeEnemies.
+const USUAL_TEAM = { magic: 2.51, healers: 1.66, magicBurst: 0.73, asBasic: 1.05, heavyCC: 2.08, tanks: 2.04 };
 const SWAP_MARGIN = 1.15;  // a swap must be clearly better, or the guide's item stays
 
 const classItems = new Map();
@@ -24,6 +35,15 @@ function getClassItems(role, lane) {
 
 const getProItems = (hero, lane) => state.db?.proItems?.heroes?.[hero.slug]?.[lane] || [0, {}];
 
+/** An item's share of builds, moved by how this enemy team differs from a usual one. Unknown enemies count as usual. */
+function withThreats(slug, share, threat) {
+  const weights = THREAT_WEIGHTS[slug];
+  if (!weights || !threat.count || !(share > 0)) return share;
+  const shift = Object.keys(weights).reduce((sum, k) => sum + weights[k] * (threat[k] - USUAL_TEAM[k] * threat.count / 5), 0);
+  const p = Math.min(0.98, share);
+  return 1 / (1 + (1 - p) / p * Math.exp(-shift));
+}
+
 // Returns a function from item to fit. Pass the chosen path, or null to judge all of the hero's paths alike.
 function getItemFit(hero, lane, path, threat) {
   const [builds, bought] = getProItems(hero, lane), peers = getClassItems((hero.role || [])[0], lane), guide = {};
@@ -36,8 +56,6 @@ function getItemFit(hero, lane, path, threat) {
   return slug => {
     const expected = Math.max(guide[slug] || 0, CLASS_TRUST * (peers.items[slug] || 0) / (peers.builds + 5));
     const share = ((bought[slug] || 0) + GUIDE_BUILDS * expected) / (builds + GUIDE_BUILDS);
-    const lift = (ITEM_ANSWERS[slug] || []).reduce((best, k) => threat.active.has(k)
-      ? Math.max(best, 1 + (THREAT_LIFT[k] - 1) * Math.min(2, threat.severity[k] || 1)) : best, 1);
-    return share * lift;
+    return withThreats(slug, share, threat);
   };
 }

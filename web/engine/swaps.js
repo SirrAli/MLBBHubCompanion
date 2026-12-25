@@ -7,12 +7,9 @@ function swapItems({ hero, lane, enemies, path, items, threat, manual, pathByHan
   const answers = s => (ITEM_ANSWERS[s] || []).filter(k => act.has(k));
   const locked = new Set();
 
-  // Items that cannot be worn together. Whatever the new one clashes with is what has to go.
-  const clash = (s, o) => [BOOTS_SLUGS, LIFEBANE_SLUGS, ARMOR_BUSTER_SLUGS].some(set => set.has(s) && set.has(o))
-    || (s === 'golden-staff' && CRIT_CORE_SLUGS.has(o)) || (o === 'golden-staff' && CRIT_CORE_SLUGS.has(s));
   const onlyAnswer = (o, s) => answers(o).some(k => manual.has(k) && !answers(s).includes(k) && !items.some(x => x !== o && answers(x).includes(k)));
   const placeFor = s => {
-    const clashing = items.filter(o => clash(s, o));
+    const clashing = items.filter(o => clashes(s, o));
     if (clashing.length > 1) return -1;
     const options = (clashing.length ? clashing : items.filter(o => !BOOTS_SLUGS.has(o))).filter(o => !locked.has(o) && !onlyAnswer(o, s));
     return options.length && !(BOOTS_SLUGS.has(s) && !clashing.length) ? items.indexOf(options.sort((a, b) => fit(a) - fit(b))[0]) : -1;
@@ -53,7 +50,7 @@ function swapItems({ hero, lane, enemies, path, items, threat, manual, pathByHan
     if (items.includes(s)) continue;
     const idx = placeFor(s);
     if (idx === -1 || fit(s) <= fit(items[idx]) * SWAP_MARGIN) continue;
-    const best = answers(s).filter(k => THREAT_LIFT[k] > 1).sort((a, b) => threat.severity[b] - threat.severity[a])[0];
+    const best = answers(s).filter(k => k !== 'tanks').sort((a, b) => threat.severity[b] - threat.severity[a])[0];
     const basis = itemBasis(hero, lane, path, s).text;
     swap(idx, s, best ? `${ANSWER_REASON[best]}; ${basis}` : basis, false, ANSWER_SHORT[best]);
   }

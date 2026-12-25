@@ -25,13 +25,13 @@ function itemBasis(hero, lane, path, slug) {
 }
 
 /** Per item: what it answers in this draft, if anything, and what it rests on. */
-function explainItems({ hero, lane, path, isCustom, items, swaps, appliedSpareSlug, threat, manual }) {
+function explainItems({ hero, lane, path, isCustom, items, swaps, appliedSpares, threat, manual }) {
   const answered = slug => (ITEM_ANSWERS[slug] || [])
-    .filter(k => threat.active.has(k) && (THREAT_LIFT[k] > 1 || manual.has(k)))
+    .filter(k => threat.active.has(k) && (k !== 'tanks' || manual.has(k)))
     .sort((a, b) => threat.severity[b] - threat.severity[a])[0];
   return items.map(slug => {
     const short = swaps.filter(s => s.item === slug).pop()?.short || ANSWER_SHORT[answered(slug)] || '';
-    if (slug === appliedSpareSlug) return { answers: short, basis: { source: 'player', text: 'you swapped it in', short: 'Your swap' } };
+    if (appliedSpares.has(slug)) return { answers: short, basis: { source: 'player', text: 'you swapped it in', short: 'Your swap' } };
     if (isCustom) return { answers: short, basis: { source: 'player', text: 'from your saved build', short: 'Your build' } };
     return { answers: short, basis: itemBasis(hero, lane, path, slug) };
   });

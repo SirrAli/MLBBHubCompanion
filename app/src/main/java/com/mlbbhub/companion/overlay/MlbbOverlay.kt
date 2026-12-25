@@ -71,6 +71,8 @@ object MlbbOverlay : OverlayApp {
         badge = rune.tier.ifBlank { null }
     )
 
+    override val sparesShown = 4
+
     override val page = "mlbb_companion.html"
 
     override fun openLiveFile(context: Context, path: String): WebResourceResponse? = when {

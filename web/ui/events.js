@@ -432,11 +432,10 @@ document.addEventListener('click', ev => {
   if (act === 'apply-spare-swap') {
     haptic('medium');
     if (!state.lastAnalysis) return;
+    const heroSlug = state.lastAnalysis.hero.slug, before = state.draft.activeSpareSwap;
     state.draft.activeSpareSwap = {
-      heroSlug: state.lastAnalysis.hero.slug,
-      item: el.dataset.slug,
-      replace: el.dataset.replace || '',
-      trigger: el.dataset.trigger || ''
+      heroSlug,
+      items: [...(before?.heroSlug === heroSlug && before.items || []), { item: el.dataset.slug, replace: el.dataset.replace }]
     };
     saveDraftStorage();
     runAnalysis({ scroll: false, quiet: true });
@@ -445,10 +444,12 @@ document.addEventListener('click', ev => {
   }
   if (act === 'clear-spare-swap') {
     haptic('light');
-    state.draft.activeSpareSwap = null;
+    // One spare, or all of them when the button names none.
+    const swap = state.draft.activeSpareSwap, left = el.dataset.slug ? (swap?.items || []).filter(step => step.item !== el.dataset.slug) : [];
+    state.draft.activeSpareSwap = left.length ? { ...swap, items: left } : null;
     saveDraftStorage();
     runAnalysis({ scroll: false, quiet: true });
-    showToast('↺ Reverted flex swap');
+    showToast('↺ Swap undone');
     return;
   }
   if (act === 'restore-counter-pick') {

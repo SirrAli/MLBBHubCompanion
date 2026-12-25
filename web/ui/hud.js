@@ -1,17 +1,19 @@
 // ==================== NATIVE HUD PAYLOAD BUILDER ====================
-const itemTip = why => (why ? [why.answers, reasonLine(why.basis)].filter(Boolean).join(' • ') : '');
+const itemTip = (why, from) => [from && `instead of ${from}`, why?.answers, reasonLine(why?.basis)].filter(Boolean).join(' • ');
+const HUD_SPARES = 4; // as many as fit next to six items; app versions before 3.17.0 show only the first
 
 function buildHudPayload(analysis, preferFull) {
   if (!analysis || !analysis.hero) return '';
   const h = analysis.hero;
-  const swapBySlot = new Map((analysis.swaps || []).map(s => [s.slot, s]));
+  // The item the guide had in each changed slot, even when the slot changed more than once.
+  const swapBySlot = new Map((analysis.swaps || []).slice().reverse().map(s => [s.slot, s]));
   const slots = analysis.items.slice(0, 6).map((slug, idx) => {
     const it = getItem(slug), sw = swapBySlot.get(idx);
-    return { name: it ? it.name : slug, url: itemIcon(slug), fallbackUrl: itemFb(slug), initials: String(it ? it.name : slug).slice(0,2).toUpperCase(), tier: it ? `T${it.tier}` : '', isWr:false, isBoot: BOOTS_SLUGS.has(slug), isSwapped: Boolean(sw), rushTip: itemTip(analysis.itemReasons[idx]) || it?.shortTag || '' };
+    return { name: it ? it.name : slug, url: itemIcon(slug), fallbackUrl: itemFb(slug), initials: String(it ? it.name : slug).slice(0,2).toUpperCase(), tier: it ? `T${it.tier}` : '', isWr:false, isBoot: BOOTS_SLUGS.has(slug), isSwapped: Boolean(sw), rushTip: itemTip(analysis.itemReasons[idx], sw?.from) || it?.shortTag || '' };
   });
-  const spareSlots = (analysis.spareItems || []).slice(0, 2).map(fx => {
+  const spareSlots = (analysis.spareItems || []).slice(0, HUD_SPARES).map(fx => {
     const it = getItem(fx.item);
-    return { name: fx.itemName || (it ? it.name : fx.item), url: itemIcon(fx.item), fallbackUrl: itemFb(fx.item), initials: String(fx.itemName || fx.item).slice(0,2).toUpperCase(), tier:'FX', isWr:false, isBoot:false, isSwapped:false, rushTip:`Flex ⇄ ${fx.replaceName || fx.replace}: ${fx.trigger}` };
+    return { name: fx.itemName || (it ? it.name : fx.item), url: itemIcon(fx.item), fallbackUrl: itemFb(fx.item), initials: String(fx.itemName || fx.item).slice(0,2).toUpperCase(), tier:'FX', isWr:false, isBoot:false, isSwapped:false, badge: fx.tag, swapSlot: analysis.items.indexOf(fx.replace), rushTip:`Swap out ${fx.replaceName || fx.replace}: ${fx.trigger}` };
   });
   // No tier here: the bar would print it over the icon and hide the emblem.
   const runes = [];

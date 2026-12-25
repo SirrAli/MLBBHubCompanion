@@ -1,4 +1,6 @@
 // ==================== RENDER COMPUTED OUTPUT (TOP 4 COUNTER-PICKS + SMART BUILD + GAMEPLAN) ====================
+const SPARE_TAG_LABELS = { HEAL: 'Anti-heal', MAGIC: 'Magic defense', TANKS: 'Vs tanks', PHYS: 'Vs physical', BOOTS: 'Boots', FLEX: 'Flex' };
+
 function renderDraftOutput(res) {
   const out = $('draft-output');
   const d = state.draft;
@@ -183,26 +185,26 @@ function renderDraftOutput(res) {
     }
   }
 
-  // 5) SITUATIONAL / FLEX SWAPS SECTION (1-TAP APPLY / UNDO INTO 6-ITEM BUILD!)
-  const spareHtml = res.spareItems.length ? `
-    <div id="draft-spare-section" class="hex-card rounded-2xl p-3 space-y-2">
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-[11.5px] font-black uppercase tracking-wider text-hexCyan">${ic('refresh-cw')} Situational / Flex Swaps (1-Tap Apply)</span>
-        ${res.appliedSpareSlug ? `<button type="button" data-action="clear-spare-swap" class="px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-500/45 text-rose-300 text-[10.5px] font-black">↺ Undo Swap</button>` : ''}
-      </div>
-      <div id="draft-spare-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        ${res.spareItems.map(fx => {
-          const isApplied = res.appliedSpareSlug === fx.item;
-          return `
-            <div class="rounded-xl bg-obsidian/85 border ${isApplied ? 'border-hexGold bg-hexGold/10 shadow-goldGlow' : 'border-slate-800 hover:border-hexCyan'} p-2 flex items-start gap-2 transition">
-              <button type="button" data-action="inspect-item" data-slug="${fx.item}" class="shrink-0">${imgTag(itemIcon(fx.item), itemFb(fx.item), 'w-9 h-9 rounded-full object-cover bg-cardLight', fx.itemName || fx.item)}</button>
+  // 5) SPARE ITEMS: what to swap in when the match asks for it, and which item of the build above goes
+  const spareCard = (slug, name, tag, title, text, applied, replace = '') => `
+            <div class="rounded-xl bg-obsidian/85 border ${applied ? 'border-hexGold bg-hexGold/10 shadow-goldGlow' : 'border-slate-800 hover:border-hexCyan'} p-2 flex items-start gap-2 transition">
+              <button type="button" data-action="inspect-item" data-slug="${slug}" class="shrink-0">${imgTag(itemIcon(slug), itemFb(slug), 'w-9 h-9 rounded-full object-cover bg-cardLight', name)}</button>
               <div class="min-w-0 flex-1 space-y-1">
-                <div class="text-[12px] font-black text-champagne truncate">${esc(fx.itemName || fx.item)} <span class="text-[10.5px] text-slate-400">⇄ ${esc(fx.replaceName || fx.replace)}</span></div>
-                <div class="text-[11px] text-slate-400 leading-snug line-clamp-2">${esc(fx.trigger)}</div>
-                <button type="button" data-action="${isApplied ? 'clear-spare-swap' : 'apply-spare-swap'}" data-slug="${fx.item}" data-replace="${esc(fx.replace || '')}" data-trigger="${esc(fx.trigger || '')}" class="px-2 py-0.5 rounded-lg text-[10.5px] font-black transition ${isApplied ? 'bg-hexGold text-obsidian' : 'bg-hexCyan/15 border border-hexCyan/50 text-hexCyan hover:bg-hexCyan hover:text-obsidian'}">${isApplied ? '✓ Applied (Undo)' : '⇄ Apply Swap'}</button>
+                <div class="flex items-center gap-1.5"><span class="text-[12px] font-black text-champagne truncate">${esc(name)}</span><span class="spare-tag spare-${tag}">${SPARE_TAG_LABELS[tag]}</span></div>
+                <div class="text-[11px] font-extrabold text-hexCyan leading-snug">${esc(title)}</div>
+                ${text ? `<div class="text-[11px] text-slate-300 leading-snug">${esc(text)}</div>` : ''}
+                <button type="button" data-action="${applied ? 'clear-spare-swap' : 'apply-spare-swap'}" data-slug="${slug}" data-replace="${replace}" class="px-2 py-0.5 rounded-lg text-[10.5px] font-black transition ${applied ? 'bg-hexGold text-obsidian' : 'bg-hexCyan/15 border border-hexCyan/50 text-hexCyan hover:bg-hexCyan hover:text-obsidian'}">${applied ? '✓ Applied (Undo)' : '⇄ Apply Swap'}</button>
               </div>
             </div>`;
-        }).join('')}
+  const spareHtml = res.spareItems.length || res.appliedSpares.length ? `
+    <div id="draft-spare-section" class="hex-card rounded-2xl p-3 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11.5px] font-black uppercase tracking-wider text-hexCyan">${ic('refresh-cw')} Spare Items (1-Tap Apply)</span>
+        ${res.appliedSpares.length ? `<button type="button" data-action="clear-spare-swap" class="px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-500/45 text-rose-300 text-[10.5px] font-black">↺ Undo Swap</button>` : ''}
+      </div>
+      <div id="draft-spare-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        ${res.appliedSpares.map(slug => spareCard(slug, getItem(slug).name, spareTag(slug), 'You swapped it in', '', true)).join('')}
+        ${res.spareItems.map(fx => spareCard(fx.item, fx.itemName, fx.tag, `Swap out ${fx.replaceName}`, fx.trigger, false, fx.replace)).join('')}
       </div>
     </div>
   ` : '';
