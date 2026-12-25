@@ -1,7 +1,7 @@
 // The spare items: what to swap in when the match asks for it, and which item of the build on screen goes.
 // A need is offered unless the build has an item in `met`. `usual` is for heroes whose guide and pros buy none of `items`.
 const SPARE_NEEDS = [
-  { tag: 'HEAL', threats: ['antiHeal'], traits: ['healers'], items: [...LIFEBANE_SLUGS], met: [...LIFEBANE_SLUGS],
+  { tag: 'HEAL', threats: ['antiHeal'], traits: ['healing'], items: [...LIFEBANE_SLUGS], met: [...LIFEBANE_SLUGS],
     usual: { tank: ['dominance-ice'], magic: ['glowing-wand'], physical: ['sea-halberd'] }, when: 'Use when their healing, lifesteal or shields undo your damage' },
   // Rose Gold Meteor helps against magic, but it is no magic defense item, so the real one is still offered next to it.
   { tag: 'MAGIC', threats: ['magicBurst', 'magicDps'], traits: ['magicBurst', 'magicDps'], items: ['athenas-shield', 'radiant-armor', 'rose-gold-meteor', 'winter-crown'], met: ['athenas-shield', 'radiant-armor', 'winter-crown'],
@@ -68,11 +68,14 @@ function pickSpares({ hero, lane, enemies, path, items, coreSet, appliedSpares, 
   // Winter Crown saves its wearer from burst, but gives no Magic Defense against damage that keeps coming.
   const meets = (n, s) => n.met.includes(s) && !(n.tag === 'MAGIC' && s === 'winter-crown' && threat.active.has('magicDps'));
   SPARE_NEEDS.filter(n => n.usual[type].length && !items.some(s => meets(n, s))).forEach(n => {
-    const who = (enemies || []).filter(s => { const t = getHero(s) && analyzeEnemies([s], {}, []); return t && n.traits.some(k => t[k] >= 1) && !(n.tag === 'TANKS' && getHero(s).role?.[0] === 'Support'); }).map(s => getHero(s).name);
+    const who = (enemies || []).filter(s => { const t = getHero(s) && analyzeEnemies([s], {}, []); return t && n.traits.some(k => t[k] >= (k === 'healing' ? 0.5 : 1)) && !(n.tag === 'TANKS' && getHero(s).role?.[0] === 'Support'); }).map(s => getHero(s).name);
     const when = `${n.when}${who.length ? ` (${who.join(', ')})` : ''}.`;
     const bought = n.items.filter(s => fit(s) >= 0.02).sort((a, b) => fit(b) - fit(a));
     [...bought, ...n.usual[type]].some(s => add(s, n.tag, urgency(n.threats), when));
   });
+  if (manyTanks(threat, threat.manual) && !items.includes(TANK_SHREDDER) && suitsShredder(hero, lane, magic)) {
+    add(TANK_SHREDDER, 'TANKS', urgency(['tanks']), `Use when basic attacks have to bring down high HP${threat.who.tanks.length ? ` (${threat.who.tanks.join(', ')})` : ''}.`);
+  }
   // Boots: the guide's pair if this build moved away from it, and Tough Boots against a team that locks heroes down.
   const worn = items.find(s => BOOTS_SLUGS.has(s)), when = s => `${BOOTS_WHEN[s]}.`;
   if (worn) {

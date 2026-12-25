@@ -247,7 +247,7 @@ function renderDraftTab() {
     const total = (threat.physical + threat.magic) || 1;
     const physPct = Math.round((threat.physical / total) * 100), magPct = 100 - physPct;
     const lbl = physPct >= 65 ? `HEAVY PHYS (${threat.count}/5)` : (magPct >= 65 ? `HEAVY MAGIC (${threat.count}/5)` : `MIXED DMG (${threat.count}/5)`);
-    const tankBar = Math.min(100, Math.round((threat.tanks / 3.5) * 100)), healBar = Math.min(100, Math.round((threat.healers / 3.0) * 100));
+    const tankBar = Math.min(100, Math.round((threat.tanks / 3.5) * 100)), healBar = Math.min(100, Math.round((threat.healing / 5) * 100));
     const ccBar = Math.min(100, Math.round((threat.heavyCC / 3.5) * 100)), burstBar = Math.min(100, Math.round(((threat.physBurst + threat.magicBurst) / 4.0) * 100));
     dmgEl.classList.remove('hidden');
     renderBars(dmgEl, `

@@ -5,7 +5,7 @@ const load = require('../tests/load_engine');
 const e = load({ names: 'defenseOnly,isTankSup,clashes' }), heroes = [...e.state.heroMap.values()];
 const alone = new Map(heroes.map(h => [h.slug, e.analyzeEnemies([h.slug], {}, [])]));
 const TEAMS = {
-  any: () => true, physical: t => t.physical, magic: t => t.magic, tanks: t => t.tanks >= 1, healing: t => t.healers >= 1,
+  any: () => true, physical: t => t.physical, magic: t => t.magic, tanks: t => t.tanks >= 1, healing: t => t.healing >= 1,
   control: t => t.heavyCC, burst: t => t.physBurst + t.magicBurst >= 1, basicAttacks: t => t.asBasic, squishy: t => !t.tanks
 };
 const DRAFTS = 4; // for each hero, lane and kind of team; one enemy is fed in the last
