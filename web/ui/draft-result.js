@@ -150,7 +150,7 @@ function renderDraftOutput(res) {
       ${d.compareOpen && comparePaths.length > 1 ? renderBuildComparisonTable(comparePaths) : ''}
       <div id="draft-build-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
         ${res.items.map((slug, idx) => {
-          const it = getItem(slug), isSw = res.swappedIdx.has(idx), isPro = res.proPicks.some(p => p.item === slug), isCore = res.coreSet.has(slug);
+          const it = getItem(slug), isSw = res.swappedIdx.has(idx), isPro = res.proPicks.some(p => p.item === slug), isCore = res.fixed.includes(slug);
           return `
             <div data-action="inspect-item" data-slug="${slug}" data-slot="${idx}" style="--slot-i:${idx}" class="slot-pop-in cursor-pointer relative rounded-xl bg-obsidian/90 border ${isSw ? 'border-hexGold bg-hexGold/10 shadow-goldGlow' : isCore ? 'border-hexCyan/45' : 'border-slate-800'} p-2 flex flex-col items-center text-center gap-1 hover:border-hexFire transition">
               ${isSw ? `<span class="absolute top-1 right-1 px-1 rounded bg-hexGold text-obsidian text-[9.5px] font-black">SWAP</span>` : isPro ? `<span class="absolute top-1 right-1 px-1 rounded bg-slate-700 text-slate-200 text-[9.5px] font-black">PRO</span>` : isCore ? `<span class="absolute top-1 right-1 px-1 rounded bg-hexCyan/25 text-hexCyan text-[9.5px] font-black">CORE</span>` : ''}

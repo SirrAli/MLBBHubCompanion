@@ -1,3 +1,12 @@
+const FILLER_ITEMS = ['immortality','rose-gold-meteor','athenas-shield','antique-cuirass','queens-wings','winter-crown'];
+
+/** The six items of a guide path, filled up where the guide lists fewer. */
+function pathItemsOf(path) {
+  const items = Array.from(new Set((path.items || []).map(it => typeof it === 'string' ? it : it.slug).filter(Boolean)));
+  FILLER_ITEMS.forEach(s => { if (items.length < 6 && !items.includes(s)) items.push(s); });
+  return items;
+}
+
 function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selectedBuildId, manualThreats) {
   const hero = getHero(heroSlug);
   if (!hero) return null;
@@ -22,10 +31,10 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
   } else if (curated.length > 1) {
     const lanePaths = buildsForLane(hero, effLane).length ? buildsForLane(hero, effLane) : curated;
     const laneDefault = lanePaths[0];
-    const bestPath = against => {
+    const bestPath = (against, paths) => {
       const fit = getItemFit(hero, effLane, null, against);
-      let best = laneDefault, bestSc = -999;
-      for (const b of lanePaths) {
+      let best = paths[0], bestSc = -999;
+      for (const b of paths) {
         const pathItems = (b.items || []).map(it => typeof it === 'string' ? it : it.slug);
         let sc = (b === laneDefault ? 0.3 : 0) + pathItems.reduce((sum, slug) => sum + fit(slug), 0);
         if (effSafe1v2 && /safe|defens|sustain|surviv/.test(`${b.name} ${b.notes || ''}`.toLowerCase())) sc += 1.5;
@@ -35,17 +44,14 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
       }
       return best;
     };
-    const usualPath = bestPath(NO_THREAT);
-    chosen = bestPath(threat);
+    const usualPath = bestPath(NO_THREAT, lanePaths);
+    // Another path may suit this team better, but only one with the same fixed items in the same slots.
+    const baseOf = b => { const list = pathItemsOf(b); tuneToPros({ hero, lane: effLane, path: b, items: list, proPicks: [] }); return fixedItems(list).map(s => list.indexOf(s) + s).join(); };
+    chosen = bestPath(threat, lanePaths.filter(b => b === usualPath || baseOf(b) === baseOf(usualPath)));
     if (chosen !== usualPath) reasons.push({ text: `Path: ${usualPath.name} → ${chosen.name}, which suits this enemy team better`, safe: effSafe1v2 });
   }
 
-  let items = Array.from(new Set((chosen.items || []).map(it => typeof it === 'string' ? it : it.slug).filter(Boolean)));
-  const fillerPool = ['immortality','rose-gold-meteor','athenas-shield','antique-cuirass','queens-wings','winter-crown'];
-  for (const fl of fillerPool) {
-    if (items.length >= 6) break;
-    if (!items.includes(fl)) items.push(fl);
-  }
+  let items = pathItemsOf(chosen);
   let usualItems = items.slice();
   const coreSet = new Set(chosen.coreItems || []);
   let emblem = chosen.emblem ? JSON.parse(JSON.stringify(chosen.emblem)) : null;
@@ -68,6 +74,9 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     usualItems = items.slice();
     if (proPicks.length) reasons.push({ text: `Usual build: ${proPicks.map(p => `${getItem(p.item).name} instead of the guide's ${getItem(p.from)?.name || p.from}`).join(', ')}, because pros buy that more. Not a swap against this team.`, safe: true });
     counterEnemies({ hero, lane: effLane, enemies, path: chosen, items, threat, manual, safe1v2: effSafe1v2, magic, isFrontline, swaps, swappedIdx, reasons });
+    const movedTo = orderForEnemies({ items, coreSet, threat, manual, reasons });
+    swaps.forEach(x => { x.slot = movedTo[x.slot]; });
+    const swapped = [...swappedIdx]; swappedIdx.clear(); swapped.forEach(i => swappedIdx.add(movedTo[i]));
 
     if (act.has('suppress')) {
       reasons.push({ text: `⛔ Suppression Warning: Purify cannot cleanse suppression${threat.suppressNames.length ? ` (${threat.suppressNames.join(', ')})` : ''}. Keep your distance and hold Flicker.`, safe: true });
@@ -104,7 +113,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
 
   const keepLegal = () => {
     items = enforceMlbbRules(items, new Set([...coreSet, ...appliedSpares]), reasons);
-    for (const fl of fillerPool) {
+    for (const fl of FILLER_ITEMS) {
       if (items.length >= 6) break;
       if (!items.includes(fl)) items.push(fl);
     }
@@ -127,7 +136,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
   });
   keepLegal();
   // A slot that ended up with its usual item again is not a swap.
-  [...swappedIdx].filter(i => items[i] === usualItems[i]).forEach(i => swappedIdx.delete(i));
+  [...swappedIdx].filter(i => usualItems.includes(items[i])).forEach(i => swappedIdx.delete(i));
   swaps.splice(0, swaps.length, ...swaps.filter(s => swappedIdx.has(s.slot)));
 
   const totalCost = items.reduce((sum, s) => sum + (getItem(s)?.cost || 0), 0);
@@ -147,7 +156,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     hero, lane: effLane,
     pathId: chosen.id, pathName: chosen.name, notes: chosen.notes || '',
     availablePaths: curated, customSlots,
-    items, coreSet, swappedIdx, swaps, proPicks: proPicks.filter(p => items.includes(p.item)), spareItems, appliedSpares: [...appliedSpares], totalCost,
+    items, coreSet, fixed: isCustomSelected ? [] : fixedItems(items), swappedIdx, swaps, proPicks: proPicks.filter(p => items.includes(p.item)), spareItems, appliedSpares: [...appliedSpares], totalCost,
     emblem, spell, blessing, loadoutSwaps, threat, reasons, liveMatchups,
     itemReasons, buildConfidence: rateBuild(itemReasons)
   };

@@ -5,8 +5,6 @@ const ENEMY_NAMES = {
   physBurst: ['physical burst hero', 'physical burst heroes'], asBasic: ['basic-attack hero', 'basic-attack heroes'], physical: ['physical hero', 'physical heroes'],
   tanks: ['tanky hero', 'tanky heroes'], heavyCC: ['crowd control hero', 'crowd control heroes']
 };
-// How many of the most bought items a counter never touches: a marksman's damage needs two of them together.
-const CORE_KEPT = { Marksman: 2 }, CORE_KEPT_OTHERS = 1;
 const MOST_COUNTERS = 2;   // more than this and the build stops being the hero's own
 const COUNTER_MIN_FIT = 0.02; // an item bought less than this on the hero gives way to the usual answer for its type
 const ALWAYS_BOUGHT = 0.35; // an item this many of the hero's pro builds have stays too; the answer is offered as a spare instead
@@ -21,7 +19,7 @@ function countEnemies(threat, trait) {
 /** What this hero is normally built with in this lane, whoever the enemy is. Changes items in place. */
 function tuneToPros({ hero, lane, path, items, proPicks }) {
   const fit = getItemFit(hero, lane, path, NO_THREAT);
-  const pool = [...state.itemMap.keys()].filter(s => fit(s) > 0.1).sort((a, b) => fit(b) - fit(a)), taken = new Set();
+  const pool = [...state.itemMap.keys()].filter(s => fit(s) > 0.1).sort((a, b) => fit(b) - fit(a)), taken = new Set(fixedItems(items));
   for (const s of pool) {
     if (items.includes(s)) continue;
     const clashing = items.filter(o => clashes(s, o));
@@ -35,22 +33,21 @@ function tuneToPros({ hero, lane, path, items, proPicks }) {
 
 /** Swaps for what this enemy team has. Changes items, swaps, swappedIdx and reasons in place. */
 function counterEnemies({ hero, lane, enemies, path, items, threat, manual, safe1v2, magic, isFrontline, swaps, swappedIdx, reasons }) {
-  const fit = getItemFit(hero, lane, path, threat), usualFit = getItemFit(hero, lane, path, NO_THREAT), nameOf = s => getItem(s)?.name || s;
+  const fit = getItemFit(hero, lane, path, threat), nameOf = s => getItem(s)?.name || s;
   const type = isFrontline ? 'tank' : (magic ? 'magic' : 'physical'), locked = new Set();
   const answers = s => (ITEM_ANSWERS[s] || []).filter(k => threat.active.has(k));
   // Defensive and anti-heal items are there for an enemy, so one that answers nobody here is the first to go.
   const idle = s => (ITEM_ANSWERS[s] || []).some(k => k !== 'tanks') && !answers(s).length;
   // Where pros say little about the hero, the guide's own core items take the place of what is always bought.
   const [builds, bought] = getProItems(hero, lane), alwaysBought = s => builds >= PRO_BUILDS_TRUSTED ? (bought[s] || 0) / builds > ALWAYS_BOUGHT : (path.coreItems || []).includes(s);
-  const core = new Set(items.filter(s => !BOOTS_SLUGS.has(s) && !idle(s)).sort((a, b) => usualFit(b) - usualFit(a))
-    .filter((s, i) => i < (CORE_KEPT[(hero.role || [])[0]] || CORE_KEPT_OTHERS) || alwaysBought(s)));
+  const fixed = new Set(fixedItems(items)), core = new Set(items.filter(s => !BOOTS_SLUGS.has(s) && !idle(s) && alwaysBought(s)));
 
   // An item that is the only answer to another threat stays.
   const onlyAnswer = (o, s) => answers(o).some(k => !answers(s).includes(k) && !items.some(x => x !== o && answers(x).includes(k)));
   const placeFor = (s, byHand) => {
     const clashing = items.filter(o => clashes(s, o));
     if (clashing.length > 1 || (BOOTS_SLUGS.has(s) && !clashing.length)) return -1;
-    const free = (clashing.length ? clashing : items.filter(o => !BOOTS_SLUGS.has(o))).filter(o => !locked.has(o));
+    const free = (clashing.length ? clashing : items.filter(o => !BOOTS_SLUGS.has(o))).filter(o => !locked.has(o) && !fixed.has(o));
     const open = free.filter(o => !core.has(o) && !onlyAnswer(o, s));
     const options = open.length || !byHand ? open : free;
     return options.length ? items.indexOf(options.sort((a, b) => idle(b) - idle(a) || fit(a) - fit(b))[0]) : -1;
