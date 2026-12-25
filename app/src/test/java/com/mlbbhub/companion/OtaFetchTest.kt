@@ -9,8 +9,10 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OtaFetchTest {
@@ -67,5 +69,19 @@ class OtaFetchTest {
         assertNull(OtaFetch.backupUrl("https://example.com/master_mlbb.json"))
         assertThrows(IOException::class.java) { fetch(network("api.github.com" to 200), "https://example.com/master_mlbb.json") }
         assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun `updates only come from this app's main branch`() {
+        assertTrue(OtaFetch.isOwnUpdate(MainActivity.DEFAULT_OTA_JSON_URL))
+        assertTrue(OtaFetch.isOwnUpdate(MainActivity.DEFAULT_OTA_HTML_URL))
+        listOf(
+            "http://raw.githubusercontent.com/SirrAli/MLBBHubCompanion/main/master_mlbb.json",
+            "https://example.com/SirrAli/MLBBHubCompanion/main/master_mlbb.json",
+            "https://raw.githubusercontent.com@example.com/SirrAli/MLBBHubCompanion/main/master_mlbb.json",
+            "https://raw.githubusercontent.com/SirrAli/MLBBHubCompanion/main/../../../Other/App/main/master_mlbb.json",
+            "https://raw.githubusercontent.com/SirrAli/MLBBHubCompanion/0123abc/master_mlbb.json",
+            "",
+        ).forEach { assertFalse(it, OtaFetch.isOwnUpdate(it)) }
     }
 }

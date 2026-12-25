@@ -79,17 +79,17 @@ const spellFb = slug => slug ? `https://mlbbhub.com/images/spells/${slug}.webp` 
 const skillIcon = sk => sk ? (sk.localIcon || sk.icon || '') : '';
 const skillFb = sk => sk ? (sk.icon || '') : '';
 
-window._imgFallback = function (img, fb) {
-  if (!img.dataset.fb && fb) { img.dataset.fb = '1'; img.src = fb; }
-  else if (img.dataset.fb !== '2') {
-    img.dataset.fb = '2';
+window._imgFallback = function (img) {
+  const fb = img.dataset.fb;
+  if (fb) { img.dataset.fb = ''; img.src = fb; }
+  else if (!img.dataset.letters) {
+    img.dataset.letters = '1';
     const letters = (img.alt || '?').replace(/[^A-Za-z0-9 -]/g, '').split(/[ -]+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
     img.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#1B2A4A"/><path d="M0 48 48 0v48z" fill="#22365E"/><text x="24" y="31" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="19" fill="#8FA9D6">${letters}</text></svg>`);
   }
 };
 function imgTag(primary, fallback, cls, alt) {
-  const safeFb = (fallback || '').replace(/'/g, "\\'");
-  return `<img src="${esc(primary)}" class="${cls || ''}" alt="${esc(alt || '')}" loading="lazy" onerror="window._imgFallback(this,'${safeFb}')" />`;
+  return `<img src="${esc(primary)}" class="${cls || ''}" alt="${esc(alt || '')}" loading="lazy" data-fb="${esc(fallback || '')}" onerror="window._imgFallback(this)" />`;
 }
 
 // Official MLBB Lane Icon Renderer: uses exact official MLBB in-game 192px HD PNG emblems!

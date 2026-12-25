@@ -23,3 +23,21 @@ test('phones accept the page as an update', async () => {
   assert.ok(html.length > 40000 && html.length < 4000000 && html.includes('computeCounterBuild') && !html.includes('@include'));
   for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(m[1]);
 });
+
+test('a picture\'s address and name cannot add code to the page', () => {
+  const load = require('./load_engine');
+  const { imgTag } = load({ ui: ['ui/dom.js'], names: 'imgTag', globals: { window: {}, document: {}, HAS_BRIDGE: false } });
+  const odd = `x"'><script>alert(1)</script>`;
+  const tag = imgTag(odd, odd, '', odd);
+  assert.equal(tag.match(/[<>]/g).length, 2);
+  assert.doesNotMatch(tag.replace(/&quot;/g, ''), /x"/);
+  assert.match(tag, /onerror="window\._imgFallback\(this\)" \/>$/);
+});
+
+test('every screen shows the same version', () => {
+  const ui = fs.readdirSync(path.join(ROOT, 'web/ui')).map(f => fs.readFileSync(path.join(ROOT, 'web/ui', f), 'utf8')).join('\n');
+  assert.doesNotMatch(ui, /(?:MLBBHub|COMPANION) v\d/);
+  const versions = [...fs.readFileSync(path.join(ROOT, 'web/page.html'), 'utf8').matchAll(/(?:OTA_ENGINE_VER: |(?:Companion |MLBBHub |>)v)(\d+\.\d+\.\d+)/g)].map(m => m[1]);
+  assert.ok(versions.length >= 4);
+  assert.equal(new Set(versions).size, 1);
+});
