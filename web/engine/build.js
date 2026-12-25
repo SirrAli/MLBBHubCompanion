@@ -5,7 +5,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
   const effSafe1v2 = Boolean(safeLane1v2 && effLane === 'Gold');
   const threat = analyzeEnemies(enemies, fedMap, manualThreats);
   const act = threat.active, manual = new Set(manualThreats || []);
-  const reasons = [], swaps = [], swappedIdx = new Set();
+  const reasons = [], swaps = [], swappedIdx = new Set(), proPicks = [], loadoutSwaps = { spell: null, talents: [] };
   const customSlots = getCustomSlots(heroSlug);
   const curated = (hero.builds && hero.builds.length) ? hero.builds : [inferFallbackBuild(hero, effLane)];
   let chosen = curated[0], isCustomSelected = false;
@@ -22,18 +22,22 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
   } else if (curated.length > 1) {
     const lanePaths = buildsForLane(hero, effLane).length ? buildsForLane(hero, effLane) : curated;
     const laneDefault = lanePaths[0];
-    chosen = laneDefault;
-    let bestSc = -999;
-    const fit = getItemFit(hero, effLane, null, threat);
-    for (const b of lanePaths) {
-      const pathItems = (b.items || []).map(it => typeof it === 'string' ? it : it.slug);
-      let sc = (b === laneDefault ? 0.3 : 0) + pathItems.reduce((sum, slug) => sum + fit(slug), 0);
-      if (effSafe1v2 && /safe|defens|sustain|surviv/.test(`${b.name} ${b.notes || ''}`.toLowerCase())) sc += 1.5;
-      // A path written for a threat counts when that threat is strong or was marked by hand.
-      act.forEach(k => { if (PATH_NAME_WORDS[k]?.test(b.name || '')) sc += manual.has(k) ? 1.5 : 0.25 * Math.min(2, threat.severity[k] || 0); });
-      if (sc > bestSc) { bestSc = sc; chosen = b; }
-    }
-    if (chosen !== laneDefault) reasons.push({ text: `Auto-selected "${chosen.name}" path for this enemy draft`, safe: effSafe1v2 });
+    const bestPath = against => {
+      const fit = getItemFit(hero, effLane, null, against);
+      let best = laneDefault, bestSc = -999;
+      for (const b of lanePaths) {
+        const pathItems = (b.items || []).map(it => typeof it === 'string' ? it : it.slug);
+        let sc = (b === laneDefault ? 0.3 : 0) + pathItems.reduce((sum, slug) => sum + fit(slug), 0);
+        if (effSafe1v2 && /safe|defens|sustain|surviv/.test(`${b.name} ${b.notes || ''}`.toLowerCase())) sc += 1.5;
+        // A path written for a threat counts when that threat is strong or was marked by hand.
+        against.active.forEach(k => { if (PATH_NAME_WORDS[k]?.test(b.name || '')) sc += manual.has(k) ? 1.5 : 0.25 * Math.min(2, against.severity[k] || 0); });
+        if (sc > bestSc) { bestSc = sc; best = b; }
+      }
+      return best;
+    };
+    const usualPath = bestPath(NO_THREAT);
+    chosen = bestPath(threat);
+    if (chosen !== usualPath) reasons.push({ text: `Path: ${usualPath.name} → ${chosen.name}, which suits this enemy team better`, safe: effSafe1v2 });
   }
 
   let items = Array.from(new Set((chosen.items || []).map(it => typeof it === 'string' ? it : it.slug).filter(Boolean)));
@@ -42,6 +46,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     if (items.length >= 6) break;
     if (!items.includes(fl)) items.push(fl);
   }
+  let usualItems = items.slice();
   const coreSet = new Set(chosen.coreItems || []);
   let emblem = chosen.emblem ? JSON.parse(JSON.stringify(chosen.emblem)) : null;
   let spell = chosen.spell ? Object.assign({}, chosen.spell) : { slug: 'flicker', name: 'Flicker' };
@@ -58,23 +63,23 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
   const isMagicCarry = magic && !isFrontline;
 
   if (!isCustomSelected) {
-    swapItems({ hero, lane: effLane, enemies, path: chosen, items, threat, manual, pathByHand: selectedBuildId === chosen.id, safe1v2: effSafe1v2, magic, isFrontline, swaps, swappedIdx, reasons });
+    // A path picked by hand stays the way the guide wrote it until an enemy asks for a change.
+    if (selectedBuildId !== chosen.id) tuneToPros({ hero, lane: effLane, path: chosen, items, proPicks });
+    usualItems = items.slice();
+    if (proPicks.length) reasons.push({ text: `Usual build: ${proPicks.map(p => `${getItem(p.item).name} instead of the guide's ${getItem(p.from)?.name || p.from}`).join(', ')}, because pros buy that more. Not a swap against this team.`, safe: true });
+    counterEnemies({ hero, lane: effLane, enemies, path: chosen, items, threat, manual, safe1v2: effSafe1v2, magic, isFrontline, swaps, swappedIdx, reasons });
 
-    // Battle spell
     if (act.has('suppress')) {
       reasons.push({ text: `⛔ Suppression Warning: Purify cannot cleanse suppression${threat.suppressNames.length ? ` (${threat.suppressNames.join(', ')})` : ''}. Keep your distance and hold Flicker.`, safe: true });
-    } else if (act.has('heavyCC') && threat.severity.heavyCC >= 1 && spell.slug !== 'purify') {
-      const canAutoPurify = (effLane === 'Gold' || effLane === 'Mid')
-        ? !isFrontline
-        : (effLane === 'EXP' && !isFrontline && !['vengeance','petrify','arrival','revitalize'].includes(spell.slug) && ((hero.stats?.durability || 50) < 60));
-      if (canAutoPurify) {
-        spell = { slug: 'purify', name: 'Purify' };
-        reasons.push({ text: 'Battle Spell → Purify: Heavy hard-CC draft', safe: true });
-      }
-    } else if (effSafe1v2 && effLane === 'Gold' && spell.slug === 'inspire' && act.has('heavyCC')) {
-      spell = { slug: 'flicker', name: 'Flicker' };
-      reasons.push({ text: 'Battle Spell → Flicker: safer 1v2 escape', safe: true });
     }
+    const other = counterSpell({ lane: effLane, spell, threat, manual, isFrontline, hero });
+    if (other) {
+      loadoutSwaps.spell = { from: spell.name, reason: other.reason };
+      reasons.push({ text: `Battle spell: ${spell.name} → ${other.name}: ${other.reason}`, safe: true });
+      spell = { slug: other.slug, name: other.name };
+    }
+    loadoutSwaps.talents = counterTalents({ hero, lane: effLane, emblem, spell, threat, manual, magic, isFrontline });
+    loadoutSwaps.talents.forEach(c => reasons.push({ text: `Talent: ${c.from} → ${c.to}: ${c.reason}`, safe: false }));
   }
 
   // Lane Spell & Blessing Enforcement (including Dire Hit for Assassin Roam!)
@@ -121,9 +126,8 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     reasons.unshift({ text: `🔄 Your swap: ${oldNm} → ${newNm}`, safe: true });
   });
   keepLegal();
-  // A slot that ended up with the guide's own item again is not a swap.
-  const guideItems = (chosen.items || []).map(it => typeof it === 'string' ? it : it.slug);
-  [...swappedIdx].filter(i => items[i] === guideItems[i]).forEach(i => swappedIdx.delete(i));
+  // A slot that ended up with its usual item again is not a swap.
+  [...swappedIdx].filter(i => items[i] === usualItems[i]).forEach(i => swappedIdx.delete(i));
   swaps.splice(0, swaps.length, ...swaps.filter(s => swappedIdx.has(s.slot)));
 
   const totalCost = items.reduce((sum, s) => sum + (getItem(s)?.cost || 0), 0);
@@ -143,8 +147,8 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     hero, lane: effLane,
     pathId: chosen.id, pathName: chosen.name, notes: chosen.notes || '',
     availablePaths: curated, customSlots,
-    items, coreSet, swappedIdx, swaps, spareItems, appliedSpares: [...appliedSpares], totalCost,
-    emblem, spell, blessing, threat, reasons, liveMatchups,
+    items, coreSet, swappedIdx, swaps, proPicks: proPicks.filter(p => items.includes(p.item)), spareItems, appliedSpares: [...appliedSpares], totalCost,
+    emblem, spell, blessing, loadoutSwaps, threat, reasons, liveMatchups,
     itemReasons, buildConfidence: rateBuild(itemReasons)
   };
 }
