@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const WEB = path.join(__dirname, '../web');
 const DB = path.join(__dirname, '../app/src/main/assets/master_mlbb.json');
-const NAMES = 'state,LANES,recommendCounters,getPickerSmartScore,computeCounterBuild,analyzeEnemies,getMatchup,getDraftWinChance,buildsForLane,getHeroLanes,BOOTS_SLUGS,ARMOR_BUSTER_SLUGS,LIFEBANE_SLUGS,ITEM_ANSWERS';
+const NAMES = 'state,LANES,recommendCounters,getPickerSmartScore,computeCounterBuild,analyzeEnemies,getMatchup,getDraftWinChance,buildsForLane,getHeroLanes,BOOTS_SLUGS,ARMOR_BUSTER_SLUGS,LIFEBANE_SLUGS,ITEM_ANSWERS,answersOf';
 
 const includes = dir => [...fs.readFileSync(path.join(WEB, 'page.html'), 'utf8').matchAll(/@include (\S+)/g)].map(m => m[1]).filter(f => f.startsWith(dir));
 const read = files => files.map(f => fs.readFileSync(path.join(WEB, f), 'utf8')).join('\n');

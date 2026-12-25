@@ -23,7 +23,7 @@ function orderForEnemies({ items, coreSet, threat, manual, reasons }) {
   const fixed = fixedItems(items), slots = items.map((s, i) => i).filter(i => !BOOTS_SLUGS.has(items[i]) && !fixed.includes(items[i])), moved = items.map((s, i) => i);
   if (!threat.active.size || slots.length < 2) return moved;
   const before = items.slice();
-  const answered = s => (ITEM_ANSWERS[s] || []).filter(k => threat.active.has(k)).map(k => {
+  const answered = s => answersOf(s).filter(k => threat.active.has(k)).map(k => {
     const now = manual.has(k) || threat[FED_THREAT[k]];
     return { k, weight: now ? 10 + threat.severity[k] : threat.severity[k] * (k === 'tanks' ? TANKS_COMMON : 1) };
   }).sort((a, b) => b.weight - a.weight)[0];

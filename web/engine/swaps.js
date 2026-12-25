@@ -11,10 +11,20 @@ const TANK_SHREDDER = 'demon-hunter-sword', SHREDDER_MIN_SHARE = 0.05;
 const CLEAR_NEED = 1.5;    // about three enemies: from here on an answer may take the place of an item most pros buy, though never of a fixed one
 const NEED_NAMES = { HEAL: 'anti-heal', MAGIC: 'Magic Defense', PHYS: 'Physical Defense', TANKS: 'anti-tank' };
 const COUNTER_MIN_FIT = 0.02; // an item bought less than this on the hero gives way to the usual answer for its type
+const OWN_ITEM = 0.1;       // bought this often, an item is the hero's own even if its stats look wrong for it
 const ALWAYS_BOUGHT = 0.35; // an item this many of the hero's pro builds have stays too; the answer is offered as a spare instead
 const HERO_ITEM = 0.8;       // and this many make it part of the hero, which no need pushes out
-const BOOTS_MIN_FIT = 0.1;     // heroes that hardly ever buy a pair, such as junglers who need Magic Boots, keep theirs in all but one-sided drafts
+const BOOTS_EVER = 0.05;       // boots nobody in the role buys, such as Warrior Boots on a roamer, take more than a one-sided draft
+const BOOTS_SOLD = 0.25;       // from here on, selling the boots late is common enough to say so
+const BOOTS_SHARE = 0.4;       // the other pair must be bought at least this often for each time the usual one is, unless the draft is one-sided
 const ENEMIES_KNOWN = 4;       // with fewer picked, the missing kind of damage may still come
+
+/** Whether an item's attack stats and effect are any use to this hero, unless its guide or its pros buy it anyway. */
+function suitsHero(slug, hero, lane, magic) {
+  const { stats = {} } = getItem(slug) || {}, [builds, bought] = getProItems(hero, lane);
+  if ((magic ? !stats.physatk : !stats.magicpower) && !(slug === 'wind-of-nature' && (hero.role || [])[0] !== 'Marksman')) return true;
+  return (bought[slug] || 0) / Math.max(builds, GUIDE_BUILDS) >= OWN_ITEM || buildsForLane(hero, lane).some(b => (b.items || []).some(it => (it?.slug || it) === slug));
+}
 
 /** 'physical' or 'magic' for an item that only helps against that kind of damage, or ''. */
 function defenseOnly(slug) {
@@ -40,6 +50,12 @@ function suitsShredder(hero, lane, magic) {
 
 const manyTanks = (threat, manual) => manual.has('tanks') || threat.who.tanks.length >= MANY_TANKS;
 
+/** What to add against many tanks when the build has penetration already, or null. */
+function tankAnswer({ hero, lane, items, fit, magic }) {
+  if (!magic) return !items.includes(TANK_SHREDDER) && suitsShredder(hero, lane, magic) ? TANK_SHREDDER : null;
+  return ['divine-glaive', 'wishing-lantern'].filter(s => !items.includes(s) && fit(s) >= COUNTER_MIN_FIT).sort((a, b) => fit(b) - fit(a))[0] || null;
+}
+
 /** What this enemy team asks for, the strongest need first: [{ need, threats, level }]. A need marked by hand goes ahead. */
 function rankNeeds(threat, manual) {
   const level = k => (manual.has(k) ? 100 : 0) + (threat.severity[k] || 0) * (k === 'tanks' ? TANKS_COMMON : 1);
@@ -52,7 +68,7 @@ function rankNeeds(threat, manual) {
 /** What this hero is normally built with in this lane, whoever the enemy is. Changes items in place. */
 function tuneToPros({ hero, lane, path, items, proPicks }) {
   const fit = getItemFit(hero, lane, path, NO_THREAT);
-  const pool = [...state.itemMap.keys()].filter(s => fit(s) > 0.1).sort((a, b) => fit(b) - fit(a)), taken = new Set(fixedItems(items));
+  const pool = [...state.itemMap.keys()].filter(s => fit(s) > 0.1 && suitsHero(s, hero, lane, getHeroTraits(hero).magic)).sort((a, b) => fit(b) - fit(a)), taken = new Set(fixedItems(items));
   for (const s of pool) {
     if (items.includes(s)) continue;
     const clashing = items.filter(o => clashes(s, o));
@@ -68,7 +84,7 @@ function tuneToPros({ hero, lane, path, items, proPicks }) {
 function counterEnemies({ hero, lane, enemies, path, items, threat, manual, safe1v2, magic, isFrontline, swaps, swappedIdx, reasons }) {
   const fit = getItemFit(hero, lane, path, threat), nameOf = s => getItem(s)?.name || s;
   const type = isFrontline ? 'tank' : (magic ? 'magic' : 'physical'), locked = new Set();
-  const answers = s => (ITEM_ANSWERS[s] || []).filter(k => threat.active.has(k));
+  const answers = s => answersOf(s).filter(k => threat.active.has(k));
   // Defensive and anti-heal items are there for an enemy, so one that answers nobody here is the first to go.
   // Anti-heal is not idle as long as somebody heals, even if that alone would not call for it.
   const idle = s => (ITEM_ANSWERS[s] || []).some(k => k !== 'tanks') && !answers(s).length && !(LIFEBANE_SLUGS.has(s) && threat.healing >= 1);
@@ -114,21 +130,21 @@ function counterEnemies({ hero, lane, enemies, path, items, threat, manual, safe
 
   // 2) One item for each need, the strongest first, unless the build has an answer already. Then, if there is room left,
   //    the second kind of the same need, such as magic damage that keeps coming next to magic burst.
-  const why = k => {
+  const why = (k, s) => {
     const who = countEnemies(threat, k === 'antiHeal' ? 'healing' : k);
-    return `${ANSWER_REASON[k]}${manual.has(k) ? ' (you marked this threat)' : (who ? `, vs ${who}` : '')}`;
+    return `${ITEM_REASON[s] || ANSWER_REASON[k]}${manual.has(k) ? ' (you marked this threat)' : (who ? `, vs ${who}` : '')}`;
   };
   const kept = new Map(), needs = rankNeeds(threat, manual);
-  const keep = (s, k) => { if (!swappedIdx.has(items.indexOf(s))) kept.set(s, [...(kept.get(s) || []), why(k)]); locked.add(s); };
+  const keep = (s, k) => { if (!swappedIdx.has(items.indexOf(s))) kept.set(s, [...(kept.get(s) || []), why(k, s)]); locked.add(s); };
   const answer = (need, k) => {
-    const has = items.filter(s => (ITEM_ANSWERS[s] || []).includes(k) && !BOOTS_SLUGS.has(s)).sort((a, b) => fit(b) - fit(a))[0];
+    const has = items.filter(s => answersOf(s).includes(k) && !BOOTS_SLUGS.has(s)).sort((a, b) => fit(b) - fit(a))[0];
     if (has) keep(has, k);
-    const shred = k === 'tanks' && manyTanks(threat, manual) && !items.includes(TANK_SHREDDER) && suitsShredder(hero, lane, magic);
+    const shred = k === 'tanks' && manyTanks(threat, manual) ? tankAnswer({ hero, lane, items, fit, magic }) : null;
     if ((has && !shred) || !need.usual[type].length) return;
-    const choices = ITEM_CHOICES[k].filter(s => !BOOTS_SLUGS.has(s)), byHand = manual.has(k);
+    const choices = ITEM_CHOICES[k].filter(s => !BOOTS_SLUGS.has(s) && suitsHero(s, hero, lane, magic)), byHand = manual.has(k);
     const bought = choices.filter(s => fit(s) >= COUNTER_MIN_FIT).sort((a, b) => fit(b) - fit(a));
-    const list = shred && has ? [TANK_SHREDDER] : [...bought, ...need.usual[type].filter(s => choices.includes(s)), ...(byHand ? choices : [])];
-    list.some(s => swap(s, s === TANK_SHREDDER ? why(k).replace(ANSWER_REASON.tanks, 'basic attacks take a share of their HP') : why(k), { short: ANSWER_SHORT[k], clear: k === 'antiHeal' || threat.severity[k] >= CLEAR_NEED, byHand }));
+    const list = shred && has ? [shred] : [...bought, ...need.usual[type].filter(s => choices.includes(s)), ...(byHand ? choices : [])];
+    list.some(s => swap(s, why(k, s), { short: ANSWER_SHORT[k], clear: k === 'antiHeal' || threat.severity[k] >= CLEAR_NEED, byHand }));
   };
   needs.forEach(({ need, threats }) => answer(need, threats[0]));
   needs.forEach(({ need, threats }) => threats.slice(1).forEach(k => answer(need, k)));
@@ -155,12 +171,14 @@ function counterEnemies({ hero, lane, enemies, path, items, threat, manual, safe
     swap('malefic-roar', `more penetration the more defense they buy, vs ${manual.has('tanks') ? 'the tanks you marked' : 'a fed tank'}`, { short: ANSWER_SHORT.tanks, byHand: true });
   }
 
-  chooseBoots({ items, threat, manual, fit, locked, swap, reasons, nameOf });
+  chooseBoots({ hero, lane, items, threat, manual, fit, locked, swap, reasons, nameOf });
 }
 
 /** Defensive boots only when the enemy team really asks for them; the usual pair stays otherwise, and says so. */
-function chooseBoots({ items, threat, manual, fit, locked, swap, reasons, nameOf }) {
-  const worn = items.find(s => BOOTS_SLUGS.has(s));
+function chooseBoots({ hero, lane, items, threat, manual, fit, locked, swap, reasons, nameOf }) {
+  const worn = items.find(s => BOOTS_SLUGS.has(s)), [builds, bought] = getProItems(hero, lane);
+  const barefoot = 1 - Object.keys(bought).filter(s => BOOTS_SLUGS.has(s)).reduce((sum, s) => sum + bought[s], 0) / builds;
+  if (worn && builds >= PRO_BUILDS_TRUSTED && barefoot >= BOOTS_SOLD) reasons.push({ text: `Late game: ${Math.round(barefoot * 100)}% of ${builds} MPL builds for ${hero.name} end without boots. Once your last item is done, you can sell them for one of the spares`, safe: true });
   if (!worn || locked.has(worn)) return;
   const n = trait => threat.who[trait].length, fedMagic = threat.fedMagic, fedPhys = threat.fedPhys;
   const control = n('heavyCC') >= 3, magicTeam = n('magic') >= 4 || n('magicBurst') >= 2 || (n('magic') >= 3 && n('heavyCC') >= 2) || fedMagic;
@@ -174,7 +192,7 @@ function chooseBoots({ items, threat, manual, fit, locked, swap, reasons, nameOf
   const text = isTough ? (control || manual.has('heavyCC') ? 'shorter crowd control and Magic Defense' : 'Magic Defense') : 'Physical Defense';
   // Defense against the kind of damage the enemy hardly has is wasted, so those boots go sooner than ones worn for something else.
   const line = worn === (isTough ? 'warrior-boots' : 'tough-boots') && !control ? 4 : 5;
-  const oneSided = manual.size || (isTough ? fedMagic || n('magic') >= line : fedPhys || n('physical') >= line), suits = want && (oneSided || fit(want) >= BOOTS_MIN_FIT);
+  const oneSided = manual.size || (isTough ? fedMagic || n('heavyCC') >= 4 || n('magic') >= line : fedPhys || n('physical') >= line), suits = want && (manual.size || n(isTough ? 'magic' : 'physical') === 5 || (oneSided && fit(want) >= BOOTS_EVER) || fit(want) >= BOOTS_SHARE * fit(worn));
   if (want && want !== worn && suits && swap(want, `${text}, vs ${who}`, { short: isTough ? (control ? 'vs crowd control' : 'vs magic damage') : 'vs physical damage' })) return;
   if (!threat.count) return;
   reasons.push({ text: want === worn

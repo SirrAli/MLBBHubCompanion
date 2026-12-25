@@ -8,14 +8,14 @@ const CLASS_TRUST = 0.5;   // items other heroes of the same role buy in this la
 // make sense in the game and also held in the later games are here; the numbers are in eval/README.md.
 const THREAT_WEIGHTS = {
   'sea-halberd': { healers: 0.35 }, 'dominance-ice': { healers: 0.24, magic: 0.21 },
-  'malefic-roar': { tanks: 0.26 },
-  'athenas-shield': { magicBurst: 1.05 }, 'radiant-armor': { magic: 0.33 }, 'rose-gold-meteor': { magicBurst: 0.47 },
+  'malefic-roar': { tanks: 0.26 }, 'wishing-lantern': { tanks: 0.24 }, 'blood-wings': { magicBurst: 0.20 },
+  'athenas-shield': { magicBurst: 1.29 }, 'radiant-armor': { magic: 0.33 }, 'rose-gold-meteor': { magicBurst: 0.33 },
   'wind-of-nature': { magic: -0.15 }, 'antique-cuirass': { magic: -0.50 }, 'brute-force-breastplate': { magic: -0.24 },
-  'chastise-pauldron': { asBasic: 0.64 }, 'blade-armor': { asBasic: 0.75 },
-  'tough-boots': { magicBurst: 0.52, heavyCC: 0.12 }, 'warrior-boots': { magic: -0.38 }
+  'chastise-pauldron': { asBasic: 1.44 }, 'blade-armor': { asBasic: 0.95 },
+  'tough-boots': { magicBurst: 0.58, heavyCC: 0.13 }, 'warrior-boots': { magic: -0.38 }
 };
 // What a usual team of five has of each trait, on the scale of analyzeEnemies.
-const USUAL_TEAM = { magic: 2.38, healers: 1.66, magicBurst: 0.73, asBasic: 1.05, heavyCC: 2.08, tanks: 1.85 };
+const USUAL_TEAM = { magic: 2.38, healers: 1.66, magicBurst: 0.66, asBasic: 0.80, heavyCC: 2.08, tanks: 1.85 };
 const SWAP_MARGIN = 1.15;  // a swap must be clearly better, or the guide's item stays
 
 const classItems = new Map();

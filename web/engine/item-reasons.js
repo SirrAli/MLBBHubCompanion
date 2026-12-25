@@ -26,7 +26,7 @@ function itemBasis(hero, lane, path, slug) {
 
 /** Per item: what it answers in this draft, if anything, and what it rests on. */
 function explainItems({ hero, lane, path, isCustom, items, swaps, appliedSpares, threat, manual }) {
-  const answered = slug => (ITEM_ANSWERS[slug] || [])
+  const answered = slug => answersOf(slug)
     .filter(k => threat.active.has(k) && (k !== 'tanks' || manual.has(k)))
     .sort((a, b) => threat.severity[b] - threat.severity[a])[0];
   return items.map(slug => {

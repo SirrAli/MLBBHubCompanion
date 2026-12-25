@@ -5,6 +5,11 @@ function getTrustedWinPoints(h, useGloryMeta) {
   return (wr - 50) * (pick / (pick + 0.05));
 }
 
+// A strong hero who loses to this very team is no counter, so it goes behind those who hold their own, unless it is
+// this many points better. Our own judgement: on MPL games it neither helps nor hurts
+// beyond what chance explains (0.589 without it, 0.585 with it).
+const LOSING_EDGE = 1.5;
+
 // The score is in win-rate points: the hero's own win rate plus the edge against each enemy, both at face value.
 // Real games support that balance (see eval/README.md); counting an edge more than the win rate made picks worse.
 // Every part of the score is also a reason, so the screen can show what the pick rests on.
@@ -12,7 +17,7 @@ function getPickerSmartScore(h, lane, enemies, fedMap, allySlug, safeLane1v2, us
   const wr = useGloryMeta ? getGloryWR(h) : Number(h.winRate || 50);
   const foes = (enemies || []).filter(Boolean).length;
   const reasons = [];
-  let score = 0, netAdv = 0;
+  let score = 0, netAdv = 0, edge = 0;
   const add = (source, text, points, more) => { score += points; reasons.push({ source, text, points, ...more }); };
 
   const shownRank = useGloryMeta && h.rankStats?.['Win Rate']?.mythical_glory != null ? 'Glory+' : 'all ranks';
@@ -26,6 +31,7 @@ function getPickerSmartScore(h, lane, enemies, fedMap, allySlug, safeLane1v2, us
     const name = getHero(es)?.name || es, wins = m.pp > 0;
     const source = { data: 'games', guide: 'guide', est: 'estimate' }[m.src];
     if (m.src === 'data') netAdv += m.pp;
+    edge += m.pp;
     const text = {
       games: `${wins ? 'Counters' : 'Weak vs'} ${name} (${wins ? '+' : '-'}${Math.abs(m.pp).toFixed(1)}%)`,
       guide: `${wins ? 'Good' : 'Weak'} vs ${name}`,
@@ -33,6 +39,7 @@ function getPickerSmartScore(h, lane, enemies, fedMap, allySlug, safeLane1v2, us
     }[source];
     add(source, text, m.pp * ((fedMap && fedMap[es]) ? 1.5 : 1), { enemy: es, tooSmall: m.src === 'est' && Math.abs(m.pp) < EST_SHOWN });
   });
+  if (edge < 0) add('estimate', 'Loses more than it wins against this team', -LOSING_EDGE);
   const mainLane = lane === 'All' || !(h.lane || []).length || h.lane.includes(lane);
   if (!mainLane) {
     const hasPath = (h.builds || []).some(b => String(b.roleContext || '').includes(lane));
