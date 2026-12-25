@@ -127,11 +127,11 @@ function renderDraftOutput(res) {
           </div>
           <div class="flex items-center gap-2 shrink-0 pl-2 border-l border-slate-800">
             ${res.spell ? imgTag(spellIcon(res.spell.slug), spellFb(res.spell.slug), 'w-9 h-9 rounded-lg bg-cardLight', res.spell.name) : ''}
-            <div><div class="text-[10px] font-black uppercase text-slate-400">Spell</div><div class="text-xs font-black text-hexGold">${esc(res.spell ? res.spell.name : 'Flicker')}</div>${res.blessing ? `<div class="text-[10px] font-bold text-hexCyan">+ ${esc(res.blessing.name)}</div>` : ''}</div>
+            <div><div class="text-[10px] font-black uppercase text-slate-400">Spell</div><div class="text-xs font-black text-hexGold">${esc(res.spell ? res.spell.name : 'Flicker')}</div>${res.loadoutSwaps.spell ? `<div class="text-[10px] font-bold text-slate-400">instead of ${esc(res.loadoutSwaps.spell.from)}</div>` : ''}${res.blessing ? `<div class="text-[10px] font-bold text-hexCyan">+ ${esc(res.blessing.name)}</div>` : ''}</div>
           </div>
         </div>
         <div class="sm:col-span-7 grid grid-cols-3 gap-1.5">
-          ${(res.emblem?.talents || []).map((t, ti) => `<div class="rounded-xl bg-obsidian/85 border border-slate-800 p-2 flex items-center gap-1.5">${imgTag(talentIcon(t.slug), talentFb(t.slug), 'w-7 h-7 rounded-lg bg-cardLight shrink-0', t.name)}<div class="min-w-0"><div class="text-[10px] font-black uppercase ${t.bucket === 'core' ? 'text-hexGold' : 'text-slate-500'}">${t.bucket === 'core' ? 'Core' : 'Tier ' + (ti+1)}</div><div class="text-[11px] font-extrabold text-champagne truncate">${esc(t.name)}</div></div></div>`).join('')}
+          ${(res.emblem?.talents || []).map((t, ti) => { const sw = res.loadoutSwaps.talents.find(c => c.slot === ti); return `<div class="rounded-xl bg-obsidian/85 border ${sw ? 'border-hexGold' : 'border-slate-800'} p-2 flex items-center gap-1.5">${imgTag(talentIcon(t.slug), talentFb(t.slug), 'w-7 h-7 rounded-lg bg-cardLight shrink-0', t.name)}<div class="min-w-0"><div class="text-[10px] font-black uppercase ${t.bucket === 'core' ? 'text-hexGold' : 'text-slate-500'}">${t.bucket === 'core' ? 'Core' : 'Tier ' + (ti+1)}</div><div class="text-[11px] font-extrabold text-champagne truncate">${esc(t.name)}</div>${sw ? `<div class="text-[10px] font-bold text-slate-400 truncate">instead of ${esc(sw.from)}</div>` : ''}</div></div>`; }).join('')}
         </div>
       </div>
     </div>
@@ -150,10 +150,10 @@ function renderDraftOutput(res) {
       ${d.compareOpen && comparePaths.length > 1 ? renderBuildComparisonTable(comparePaths) : ''}
       <div id="draft-build-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
         ${res.items.map((slug, idx) => {
-          const it = getItem(slug), isSw = res.swappedIdx.has(idx), isCore = res.coreSet.has(slug);
+          const it = getItem(slug), isSw = res.swappedIdx.has(idx), isPro = res.proPicks.some(p => p.item === slug), isCore = res.coreSet.has(slug);
           return `
             <div data-action="inspect-item" data-slug="${slug}" data-slot="${idx}" style="--slot-i:${idx}" class="slot-pop-in cursor-pointer relative rounded-xl bg-obsidian/90 border ${isSw ? 'border-hexGold bg-hexGold/10 shadow-goldGlow' : isCore ? 'border-hexCyan/45' : 'border-slate-800'} p-2 flex flex-col items-center text-center gap-1 hover:border-hexFire transition">
-              ${isSw ? `<span class="absolute top-1 right-1 px-1 rounded bg-hexGold text-obsidian text-[9.5px] font-black">SWAP</span>` : isCore ? `<span class="absolute top-1 right-1 px-1 rounded bg-hexCyan/25 text-hexCyan text-[9.5px] font-black">CORE</span>` : ''}
+              ${isSw ? `<span class="absolute top-1 right-1 px-1 rounded bg-hexGold text-obsidian text-[9.5px] font-black">SWAP</span>` : isPro ? `<span class="absolute top-1 right-1 px-1 rounded bg-slate-700 text-slate-200 text-[9.5px] font-black">PRO</span>` : isCore ? `<span class="absolute top-1 right-1 px-1 rounded bg-hexCyan/25 text-hexCyan text-[9.5px] font-black">CORE</span>` : ''}
               <span class="absolute top-1 left-1.5 text-[10px] font-black text-slate-500">#${idx + 1}</span>
               ${imgTag(itemIcon(slug), itemFb(slug), 'w-11 h-11 rounded-full object-cover bg-cardLight mt-1', it ? it.name : slug)}
               <div class="text-[11px] font-extrabold text-champagne leading-tight line-clamp-2 min-h-[24px]">${esc(it ? it.name : slug)}</div>

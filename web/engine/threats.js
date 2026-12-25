@@ -20,7 +20,8 @@ function getHeroTraits(h) {
 }
 
 function analyzeEnemies(enemies, fedMap, manualThreats) {
-  const info = { count:0, physical:0, magic:0, tanks:0, healers:0, magicBurst:0, magicDps:0, physBurst:0, asBasic:0, heavyCC:0, suppress:0, suppressNames:[], fedPhys:false, fedMagic:false, fedTank:false, fedHealer:false, severity:{}, detected:new Set(), active:new Set() };
+  const info = { count:0, physical:0, magic:0, tanks:0, healers:0, magicBurst:0, magicDps:0, physBurst:0, asBasic:0, heavyCC:0, suppress:0, suppressNames:[], fedPhys:false, fedMagic:false, fedTank:false, fedHealer:false, severity:{}, detected:new Set(), active:new Set(),
+    who: { healers:[], shielders:[], magic:[], magicBurst:[], magicDps:[], physical:[], physBurst:[], asBasic:[], tanks:[], heavyCC:[] } };
   (enemies || []).forEach(slug => {
     const h = getHero(slug); if (!h) return;
     info.count++;
@@ -42,6 +43,10 @@ function analyzeEnemies(enemies, fedMap, manualThreats) {
     if (AS_BASIC_HEROES.has(slug) || r.includes('Marksman')) { info.asBasic += w; if (fed && !tr.magic) info.fedPhys = true; }
     if (cc >= 65 || sp.includes('control')) info.heavyCC += w;
     if (tr.suppress) { info.suppress += 1; info.suppressNames.push(h.name); }
+    const has = { healers: tr.teamHeal || tr.selfHeal, shielders: !tr.teamHeal && !tr.selfHeal && tr.someHeal, magic: tr.magic, magicBurst: mB, magicDps: mD, physical: !tr.magic,
+      physBurst: !tr.magic && (r.includes('Assassin') || (r.includes('Fighter') && sp.includes('burst'))), asBasic: AS_BASIC_HEROES.has(slug) || r.includes('Marksman'),
+      tanks: r.includes('Tank') || dur >= 70, heavyCC: cc >= 65 || sp.includes('control') };
+    Object.keys(has).forEach(k => { if (has[k]) info.who[k].push(h.name + (fed ? ', fed' : '')); });
   });
   // Severity 1.0 = just worth reacting to. It decides which threat gets the limited swap slots.
   const sev = { antiHeal: info.healers / 1.5, tanks: info.tanks / 2, magicBurst: info.magicBurst / 1.5, magicDps: info.magicDps / 1.5, physBurst: info.physBurst / 2, asBasic: info.asBasic / 1.8, heavyCC: info.heavyCC / 3, suppress: info.suppress };
@@ -55,3 +60,5 @@ function analyzeEnemies(enemies, fedMap, manualThreats) {
   info.severity = sev;
   return info;
 }
+// The usual build is the same against anyone, so it is worked out against nobody.
+const NO_THREAT = analyzeEnemies([], {}, []);

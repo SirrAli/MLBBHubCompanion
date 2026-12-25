@@ -50,8 +50,8 @@ const ITEM_ANSWERS = {
 const ITEM_CHOICES = {};
 Object.entries(ITEM_ANSWERS).forEach(([item, threats]) => threats.forEach(k => (ITEM_CHOICES[k] = ITEM_CHOICES[k] || []).push(item)));
 const ANSWER_REASON = {
-  antiHeal:'cuts enemy healing and shields', tanks:'penetration vs tanky frontline', magicBurst:'survives magic burst',
-  magicDps:'Magic Defense vs sustained magic damage', physBurst:'survives physical dive', asBasic:'answers basic-attack carries', heavyCC:'shortens crowd control'
+  antiHeal:'cuts enemy healing and shields', tanks:'gets through their defense', magicBurst:'survives magic burst',
+  magicDps:'Magic Defense against sustained damage', physBurst:'survives physical dive', asBasic:'answers basic-attack carries', heavyCC:'shortens crowd control'
 };
 const ANSWER_SHORT = {
   antiHeal:'vs healing', tanks:'vs tanks', magicBurst:'vs magic burst', magicDps:'vs magic damage',

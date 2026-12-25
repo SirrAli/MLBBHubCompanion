@@ -1,5 +1,5 @@
 // ==================== NATIVE HUD PAYLOAD BUILDER ====================
-const itemTip = (why, from) => [from && `instead of ${from}`, why?.answers, reasonLine(why?.basis)].filter(Boolean).join(' • ');
+const itemTip = (why, from, proOver) => [from ? `instead of ${from}` : (proOver && `pros prefer it to ${proOver}`), why?.answers, reasonLine(why?.basis)].filter(Boolean).join(' • ');
 const HUD_SPARES = 4; // as many as fit next to six items; app versions before 3.17.0 show only the first
 
 function buildHudPayload(analysis, preferFull) {
@@ -7,9 +7,10 @@ function buildHudPayload(analysis, preferFull) {
   const h = analysis.hero;
   // The item the guide had in each changed slot, even when the slot changed more than once.
   const swapBySlot = new Map((analysis.swaps || []).slice().reverse().map(s => [s.slot, s]));
+  const overGuide = new Map((analysis.proPicks || []).map(p => [p.item, getItem(p.from)?.name]));
   const slots = analysis.items.slice(0, 6).map((slug, idx) => {
     const it = getItem(slug), sw = swapBySlot.get(idx);
-    return { name: it ? it.name : slug, url: itemIcon(slug), fallbackUrl: itemFb(slug), initials: String(it ? it.name : slug).slice(0,2).toUpperCase(), tier: it ? `T${it.tier}` : '', isWr:false, isBoot: BOOTS_SLUGS.has(slug), isSwapped: Boolean(sw), rushTip: itemTip(analysis.itemReasons[idx], sw?.from) || it?.shortTag || '' };
+    return { name: it ? it.name : slug, url: itemIcon(slug), fallbackUrl: itemFb(slug), initials: String(it ? it.name : slug).slice(0,2).toUpperCase(), tier: it ? `T${it.tier}` : '', isWr:false, isBoot: BOOTS_SLUGS.has(slug), isSwapped: Boolean(sw), rushTip: itemTip(analysis.itemReasons[idx], sw?.from, overGuide.get(slug)) || it?.shortTag || '' };
   });
   const spareSlots = (analysis.spareItems || []).slice(0, HUD_SPARES).map(fx => {
     const it = getItem(fx.item);
@@ -17,12 +18,13 @@ function buildHudPayload(analysis, preferFull) {
   });
   // No tier here: the bar would print it over the icon and hide the emblem.
   const runes = [];
+  const talentSwap = new Map((analysis.loadoutSwaps?.talents || []).map(c => [c.slot, c])), spellSwap = analysis.loadoutSwaps?.spell;
   if (analysis.emblem?.slug) {
     runes.push({ name: analysis.emblem.name, url: emblemIcon(analysis.emblem.slug), fallbackUrl: emblemFb(analysis.emblem.slug), initials: analysis.emblem.name.slice(0,2).toUpperCase(), tier:'', isWr:false, isBoot:false, isSwapped:false, rushTip:'' });
-    (analysis.emblem.talents || []).forEach((t, ti) => runes.push({ name: t.name, url: talentIcon(t.slug), fallbackUrl: talentFb(t.slug), initials:`T${ti+1}`, tier:'', isWr:false, isBoot:false, isSwapped:false, rushTip:'' }));
+    (analysis.emblem.talents || []).forEach((t, ti) => runes.push({ name: t.name, url: talentIcon(t.slug), fallbackUrl: talentFb(t.slug), initials:`T${ti+1}`, tier:'', isWr:false, isBoot:false, isSwapped:false, rushTip: talentSwap.has(ti) ? `instead of ${talentSwap.get(ti).from}: ${talentSwap.get(ti).reason}` : '' }));
   }
   const spells = [];
-  if (analysis.spell?.slug) spells.push({ name: analysis.spell.name, url: spellIcon(analysis.spell.slug), fallbackUrl: spellFb(analysis.spell.slug), initials: analysis.spell.name.slice(0,2).toUpperCase(), tier:'Spell', isWr:false, isBoot:false, isSwapped:false, rushTip:'' });
+  if (analysis.spell?.slug) spells.push({ name: analysis.spell.name, url: spellIcon(analysis.spell.slug), fallbackUrl: spellFb(analysis.spell.slug), initials: analysis.spell.name.slice(0,2).toUpperCase(), tier:'Spell', isWr:false, isBoot:false, isSwapped:Boolean(spellSwap), rushTip: spellSwap ? `instead of ${spellSwap.from}: ${spellSwap.reason}` : '' });
   if (analysis.blessing?.slug) spells.push({ name: analysis.blessing.name, url: itemIcon(analysis.blessing.slug), fallbackUrl: itemFb(analysis.blessing.slug), initials:'BL', tier:'Blessing', isWr:false, isBoot:false, isSwapped:false, rushTip:'' });
 
   const rawActSkills = (h.skills?.list || []).filter(s => s.type !== 'Passive').slice(0, 3);

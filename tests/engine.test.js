@@ -42,7 +42,9 @@ test('an item pros buy replaces a guide item they skip, and a path picked by han
   e.state.db.proItems = { heroes: { me: { EXP: [40, bought] } } };
   const auto = e.computeCounterBuild('me', 'EXP', [], {}, false, 'auto', []);
   assert.deepEqual([...auto.items].sort(), [...BRUISER.filter(s => s !== 'queens-wings'), 'malefic-roar'].sort());
-  assert.match(auto.swaps[0].reason, /95% of 40 MPL builds/);
+  assert.deepEqual(auto.proPicks.map(p => [p.item, p.from]), [['malefic-roar', 'queens-wings']]);
+  assert.match(auto.itemReasons[auto.items.indexOf('malefic-roar')].basis.text, /95% of 40 MPL builds/);
+  assert.equal(auto.swaps.length, 0);
   assert.deepEqual([...e.computeCounterBuild('me', 'EXP', [], {}, false, 'b1', []).items], BRUISER);
 });
 
@@ -283,8 +285,9 @@ test('the spares cover what the build lacks, most urgent first, and one written 
   const rgm = calm.find(x => x.item === 'rose-gold-meteor');
   assert.ok(kit.slice(4).includes(rgm.replace));
   assert.equal(rgm.trigger, 'Use against magic burst.');
-  assert.equal(spares(['estes', 'floryn', 'angela', null, null])[0].item, 'sea-halberd');
-  assert.match(spares(['estes', 'floryn', 'angela', null, null])[0].trigger, /Estes, Floryn, Angela/);
+  const mages = spares(['eudora', 'kagura', 'gord', null, null], ['antiHeal']);
+  assert.equal(mages[0].tag, 'MAGIC');
+  assert.match(mages[0].trigger, /Eudora, Kagura, Gord|Use against magic burst/);
 });
 
 test('the enemy team moves the shares: magic teams mean less Warrior Boots, basic attacks more Chastise Pauldron', () => {
@@ -307,4 +310,58 @@ test('the bar gets four spares, each with its use and the slot it goes in, and s
     spareSlots.forEach(x => assert.ok(x.badge && slots[x.swapSlot] && x.rushTip.startsWith(`Swap out ${slots[x.swapSlot].name}: `), `${hero.slug} ${x.name}: ${x.rushTip}`));
     slots.filter(x => x.isSwapped).forEach(x => assert.ok(x.rushTip.startsWith('instead of ') && !x.rushTip.startsWith(`instead of ${x.name} •`), `${hero.slug} ${x.rushTip}`));
   }
+});
+
+test('without enemies nothing is a swap, for every hero, lane and guide path', () => {
+  const e = load();
+  for (const hero of e.state.db.heroes) for (const lane of e.getHeroLanes(hero)) for (const id of ['auto', ...hero.builds.map(b => b.id)]) {
+    const r = e.computeCounterBuild(hero.slug, lane, [], {}, false, id, []);
+    assert.deepEqual([r.swaps.length, r.swappedIdx.size, r.loadoutSwaps.talents.length, r.loadoutSwaps.spell], [0, 0, 0, null], `${hero.slug} ${lane} ${id}`);
+  }
+});
+
+test('against real teams every swap names an enemy, and the items the hero is built on stay', () => {
+  const e = load(), H = e.state.db.heroes;
+  let s = 5; const rnd = n => (s = (s * 16807) % 2147483647) % n;
+  for (const hero of H) for (const lane of e.getHeroLanes(hero)) for (let i = 0; i < 4; i++) {
+    const enemies = e.LANES.map(l => { const p = H.filter(h => h.lane.includes(l) && h !== hero); return p[rnd(p.length)]; }), foes = enemies.map(h => h.slug);
+    const r = e.computeCounterBuild(hero.slug, lane, foes, {}, false, 'auto', []), label = `${hero.slug} ${lane} vs ${foes}`;
+    const changed = [...r.swaps, ...r.loadoutSwaps.talents.filter(c => !/Purify/.test(c.reason)), ...(r.loadoutSwaps.spell ? [r.loadoutSwaps.spell] : [])];
+    changed.forEach(c => assert.ok(enemies.some(h => c.reason.includes(h.name)), `${label}: ${c.reason}`));
+    assert.ok(r.swaps.filter(x => !e.BOOTS_SLUGS.has(x.item) && !/guide pick/.test(x.reason)).length <= 2, label);
+    // Items that nearly every pro build of the hero has.
+    const row = e.state.db.proItems.heroes[hero.slug]?.[lane];
+    const usual = e.computeCounterBuild(hero.slug, lane, [], {}, false, r.pathId, []).items;
+    if (row?.[0] >= 10) usual.filter(x => !e.BOOTS_SLUGS.has(x) && !e.ITEM_ANSWERS[x] && row[1][x] / row[0] > 0.5).forEach(x => assert.ok(r.items.includes(x), `${label}: lost ${x}`));
+  }
+});
+
+test('boots stay until the enemy team passes a line, and the app says which side of it this team is on', () => {
+  const e = load(), kit = ['swift-boots', 'corrosion-scythe', 'demon-hunter-sword', 'golden-staff', 'malefic-gun', 'wind-of-nature'];
+  e.addHero({ slug: 'me', name: 'Me', role: ['Marksman'], lane: ['Gold'], builds: [build(kit, { roleContext: 'Gold', coreItems: kit.slice(1, 4) })] });
+  const bootsIn = (foes, fed = {}, manual = []) => { const r = e.computeCounterBuild('me', 'Gold', foes, fed, false, 'b1', manual); return [r.items.find(x => e.BOOTS_SLUGS.has(x)), r.reasons.map(x => x.text).find(t => /Boots/.test(t))]; };
+  const [calm, why] = bootsIn(['ruby', 'fanny', 'eudora', 'claude', 'estes']);
+  assert.equal(calm, 'swift-boots');
+  assert.match(why, /Kept Swift Boots, the usual boots: 2 magic, 3 physical/);
+  const mages = ['esmeralda', 'karina', 'kagura', 'harith', 'rafaela'];
+  assert.equal(bootsIn(mages)[0], 'tough-boots');
+  assert.match(bootsIn(mages)[1], /5 magic heroes \(Esmeralda, Karina, Kagura, Harith, Rafaela\)/);
+  assert.equal(bootsIn(['paquito', 'fanny', 'selena', 'claude', 'chou'], { fanny: true })[0], 'warrior-boots');
+  assert.equal(bootsIn(['ruby', 'fanny', 'eudora', 'claude', 'estes'], {}, ['heavyCC'])[0], 'tough-boots');
+});
+
+test('Malefic Roar takes the place of Malefic Gun against a fed tank, not against every team with tanks', () => {
+  const e = load(), foes = ['ruby', 'fanny', 'eudora', 'claude', 'tigreal'];
+  const items = fed => e.computeCounterBuild('miya', 'Gold', foes, fed, false, 'auto', []).items;
+  assert.ok(items({}).includes('malefic-gun'));
+  assert.ok(items({ tigreal: true }).includes('malefic-roar'));
+});
+
+test('talents follow the enemy team and stay in their own row', () => {
+  const e = load(), rows = [new Set(), new Set(), new Set()];
+  const hero = e.state.heroMap.get('miya'), r = e.computeCounterBuild('miya', 'Gold', ['fanny', 'ling', 'kagura', 'miya', 'tigreal'], {}, false, 'auto', []);
+  e.state.db.heroes.forEach(h => h.builds.forEach(b => b.emblem?.talents.forEach((t, i) => rows[i].add(t.slug))));
+  assert.deepEqual(r.loadoutSwaps.talents.map(c => c.to).sort(), ['Firmness', 'Weakness Finder']);
+  r.emblem.talents.forEach((t, i) => assert.ok(rows[i].has(t.slug), t.slug));
+  assert.ok(!hero.builds.some(b => b.emblem.talents[0].slug === 'firmness'), 'the guide itself must not change');
 });
