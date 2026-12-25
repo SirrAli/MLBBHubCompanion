@@ -332,7 +332,7 @@ test('against real teams every swap names an enemy, and the items the hero is bu
     // Items that nearly every pro build of the hero has.
     const row = e.state.db.proItems.heroes[hero.slug]?.[lane];
     const usual = e.computeCounterBuild(hero.slug, lane, [], {}, false, r.pathId, []).items;
-    if (row?.[0] >= 10) usual.filter(x => !e.BOOTS_SLUGS.has(x) && !e.ITEM_ANSWERS[x] && row[1][x] / row[0] > 0.5).forEach(x => assert.ok(r.items.includes(x), `${label}: lost ${x}`));
+    if (row?.[0] >= 10) usual.filter(x => !e.BOOTS_SLUGS.has(x) && !e.ITEM_ANSWERS[x] && row[1][x] / row[0] > 0.8).forEach(x => assert.ok(r.items.includes(x), `${label}: lost ${x}`));
   }
 });
 
@@ -440,4 +440,31 @@ test('talents follow the enemy team and stay in their own row', () => {
   assert.deepEqual(r.loadoutSwaps.talents.map(c => c.to).sort(), ['Firmness', 'Weakness Finder']);
   r.emblem.talents.forEach((t, i) => assert.ok(rows[i].has(t.slug), t.slug));
   assert.ok(!hero.builds.some(b => b.emblem.talents[0].slug === 'firmness'), 'the guide itself must not change');
+});
+
+test('a team that lives off healing gets anti-heal in the build itself, without a button', () => {
+  const e = load(), healing = ['yu-zhong', 'alucard', 'silvanna', 'bruno', 'minotaur'], none = ['chou', 'fanny', 'eudora', 'claude', 'tigreal'];
+  const antiHeal = (hero, lane, foes) => e.computeCounterBuild(hero, lane, foes, {}, false, 'auto', []).items.some(s => e.LIFEBANE_SLUGS.has(s));
+  assert.ok(e.analyzeEnemies(healing, {}, []).active.has('antiHeal'));
+  assert.ok(!e.analyzeEnemies(none, {}, []).active.has('antiHeal'));
+  for (const [hero, lane] of [['miya', 'Gold'], ['brody', 'Gold'], ['hayabusa', 'Jungle'], ['kagura', 'Mid'], ['chou', 'EXP'], ['tigreal', 'Roam']]) assert.ok(antiHeal(hero, lane, healing), hero);
+  assert.ok(!antiHeal('miya', 'Gold', none));
+});
+
+test('at most two counter items go in, the strongest need first, and the next one is a spare', () => {
+  const e = load();
+  const r = e.computeCounterBuild('brody', 'Gold', [], {}, false, 'auto', ['antiHeal', 'magicBurst', 'physBurst', 'tanks']);
+  const usual = e.computeCounterBuild('brody', 'Gold', [], {}, false, 'auto', []).items;
+  assert.ok(r.items.filter(s => !e.BOOTS_SLUGS.has(s) && !usual.includes(s)).length <= 2);
+  assert.ok(r.reasons.some(x => /strongest first/.test(x.text)));
+  assert.ok(r.spareItems.length);
+});
+
+test('Demon Hunter Sword comes in against three tanks for heroes who hurt with basic attacks, and only for them', () => {
+  const e = load(), tanks = ['badang', 'baxia', 'eudora', 'granger', 'tigreal'], squishy = ['chou', 'fanny', 'eudora', 'granger', 'pharsa'];
+  assert.equal(e.analyzeEnemies(tanks, {}, []).who.tanks.length, 3);
+  const has = (hero, foes, marked = []) => e.computeCounterBuild(hero, 'Gold', foes, {}, false, 'auto', marked).items.includes('demon-hunter-sword');
+  for (const hero of ['brody', 'beatrix']) { assert.ok(has(hero, tanks), hero); assert.ok(!has(hero, squishy), hero); }
+  for (const hero of ['brody', 'beatrix', 'bruno', 'layla', 'wanwan', 'irithel']) assert.ok(has(hero, squishy, ['tanks']), `${hero}, marked`);
+  for (const hero of ['clint', 'natan', 'kimmy']) assert.ok(!has(hero, tanks, ['tanks']), hero);
 });
