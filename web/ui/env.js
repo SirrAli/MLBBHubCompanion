@@ -25,6 +25,7 @@ const STORE_DRAFT_KEY = 'mlbbhub_draft_v3';
 const STORE_CUSTOM_KEY = 'mlbbhub_custom_v3';
 const STORE_FAVS_KEY = 'mlbbhub_favs_v3';
 const STORE_RECENT_KEY = 'mlbbhub_recent_v3';
+const STORE_HISTORY_KEY = 'mlbbhub_pick_history_v1';
 const STORE_PREFS_KEY = 'mlbbhub_prefs_v3';
 
 if (IS_OVERLAY) state.tab = 'draft';
