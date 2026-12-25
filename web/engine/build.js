@@ -97,40 +97,38 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     }
   }
 
-  // Manual 1-Tap Flex Swap (applied BEFORE final rule enforcement so passive conflicts are replaced cleanly!)
-  // Swaps the guide suggests, the ones that answer this enemy team first.
-  const answersNow = fx => (ITEM_ANSWERS[fx.item] || []).reduce((sum, k) => sum + (act.has(k) ? threat.severity[k] || 1 : 0), 0);
-  const allFlexItems = (chosen.flexItems || []).filter(fx => fx.item).sort((a, b) => answersNow(b) - answersNow(a)).slice(0, 4);
+  const keepLegal = () => {
+    items = enforceMlbbRules(items, new Set([...coreSet, ...appliedSpares]), reasons);
+    for (const fl of fillerPool) {
+      if (items.length >= 6) break;
+      if (!items.includes(fl)) items.push(fl);
+    }
+  };
+  // Spares the player swapped in, in that order. A later one may push out an earlier one.
+  const appliedSpares = new Set(), fit = getItemFit(hero, effLane, chosen, threat);
+  keepLegal();
   const spSwap = state.draft.activeSpareSwap;
-  let appliedSpareSlug = null;
-  if (spSwap && spSwap.heroSlug === heroSlug && spSwap.item && !items.includes(spSwap.item)) {
-    let repIdx = -1;
-    if (LIFEBANE_SLUGS.has(spSwap.item)) repIdx = items.findIndex(s => LIFEBANE_SLUGS.has(s));
-    else if (ARMOR_BUSTER_SLUGS.has(spSwap.item)) repIdx = items.findIndex(s => ARMOR_BUSTER_SLUGS.has(s));
-    else if (BOOTS_SLUGS.has(spSwap.item)) repIdx = items.findIndex(s => BOOTS_SLUGS.has(s));
-    if (repIdx === -1 && spSwap.replace) repIdx = items.indexOf(spSwap.replace);
-    if (repIdx === -1) repIdx = items.length - 1;
-    const oldNm = getItem(items[repIdx])?.name || items[repIdx];
-    const newNm = getItem(spSwap.item)?.name || spSwap.item;
-    items[repIdx] = spSwap.item;
-    swappedIdx.add(repIdx);
-    appliedSpareSlug = spSwap.item;
-    swaps.push({ slot: repIdx, item: spSwap.item, from: oldNm, to: newNm, reason: spSwap.trigger || 'Manual Flex Swap' });
-    reasons.unshift({ text: `🔄 Manual Flex Swap: ${oldNm} → ${newNm}`, safe: true });
-  }
-
-  // Final MLBB Unique Passive Guard + Guaranteed 6 Unique Slots
-  const lockedForRules = new Set(coreSet);
-  if (appliedSpareSlug) lockedForRules.add(appliedSpareSlug);
-  items = enforceMlbbRules(items, lockedForRules, reasons);
-  for (const fl of fillerPool) {
-    if (items.length >= 6) break;
-    if (!items.includes(fl)) items.push(fl);
-  }
+  (spSwap && spSwap.heroSlug === heroSlug ? spSwap.items || [spSwap] : []).filter(step => getItem(step.item)).forEach(({ item: slug, replace }) => {
+    const context = { items, path: chosen, coreSet, appliedSpares, fit, threat };
+    // The build may have changed since the tap, so the item that went then may not be here now.
+    const out = fitsInPlaceOf(slug, replace, items) ? replace : itemToDrop(slug, context);
+    if (!out) return;
+    const slot = items.indexOf(out), oldNm = getItem(out)?.name || out, newNm = getItem(slug).name;
+    items[slot] = slug;
+    swappedIdx.add(slot);
+    appliedSpares.delete(out); appliedSpares.add(slug);
+    swaps.push({ slot, item: slug, from: oldNm, to: newNm, reason: 'your spare item' });
+    reasons.unshift({ text: `🔄 Your swap: ${oldNm} → ${newNm}`, safe: true });
+  });
+  keepLegal();
+  // A slot that ended up with the guide's own item again is not a swap.
+  const guideItems = (chosen.items || []).map(it => typeof it === 'string' ? it : it.slug);
+  [...swappedIdx].filter(i => items[i] === guideItems[i]).forEach(i => swappedIdx.delete(i));
+  swaps.splice(0, swaps.length, ...swaps.filter(s => swappedIdx.has(s.slot)));
 
   const totalCost = items.reduce((sum, s) => sum + (getItem(s)?.cost || 0), 0);
-  const spareItems = allFlexItems.filter(fx => !items.includes(fx.item) || fx.item === appliedSpareSlug).slice(0, 3);
-  const itemReasons = explainItems({ hero, lane: effLane, path: chosen, isCustom: isCustomSelected, items, swaps, appliedSpareSlug, threat, manual });
+  const spareItems = pickSpares({ hero, lane: effLane, enemies, path: chosen, items, coreSet, appliedSpares, threat, fit, magic, isFrontline });
+  const itemReasons = explainItems({ hero, lane: effLane, path: chosen, isCustom: isCustomSelected, items, swaps, appliedSpares, threat, manual });
   const liveMatchups = [];
   (enemies || []).forEach((es, slotIdx) => {
     if (!es) return;
@@ -145,7 +143,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     hero, lane: effLane,
     pathId: chosen.id, pathName: chosen.name, notes: chosen.notes || '',
     availablePaths: curated, customSlots,
-    items, coreSet, swappedIdx, swaps, spareItems, appliedSpareSlug, totalCost,
+    items, coreSet, swappedIdx, swaps, spareItems, appliedSpares: [...appliedSpares], totalCost,
     emblem, spell, blessing, threat, reasons, liveMatchups,
     itemReasons, buildConfidence: rateBuild(itemReasons)
   };

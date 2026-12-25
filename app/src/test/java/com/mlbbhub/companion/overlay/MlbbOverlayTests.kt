@@ -16,7 +16,10 @@ class MlbbOverlayPicturesTest : OverlayPicturesTest(
             {"name": "Boots", "initials": "BO", "isBoot": true}, {"name": "Fourth", "initials": "FO", "isSwapped": true},
             {"name": "Fifth", "initials": "FF", "tier": "S"}, {"name": "Swapped boots", "initials": "SB", "isBoot": true, "isSwapped": true}
           ],
-          "spareSlots": [{"name": "Spare", "initials": "SP"}],
+          "spareSlots": [
+            {"name": "Anti-heal", "initials": "AH", "badge": "HEAL", "swapSlot": 3}, {"name": "Magic defense", "initials": "MD", "badge": "MAGIC", "swapSlot": 4},
+            {"name": "Penetration", "initials": "PE", "badge": "TANKS", "swapSlot": 0}, {"name": "Other boots", "initials": "OB", "badge": "BOOTS", "swapSlot": 2}
+          ],
           "runes": [
             {"name": "One", "initials": "R1", "tier": "T3"}, {"name": "Two", "initials": "B2"}, {"name": "Three", "initials": "G3"},
             {"name": "Four", "initials": "X4", "isSwapped": true}, {"name": "Five", "initials": "X5"}

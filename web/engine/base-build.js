@@ -36,7 +36,7 @@ function getBaseBuild(heroSlug, wanted = '') {
   const items = build.items.map(it => typeof it === 'string' ? it : it.slug);
   return {
     hero, lane, label, labels: all.map(o => o.label), pathId: build.id, pathName: build.name,
-    items, swaps: [], spareItems: (build.flexItems || []).filter(fx => fx.item && !items.includes(fx.item)),
+    items, swaps: [], spareItems: (build.flexItems || []).filter(fx => getItem(fx.item) && !items.includes(fx.item)).map(fx => ({ ...fx, tag: spareTag(fx.item) })),
     emblem: build.emblem, spell: build.spell, blessing: build.blessing,
     itemReasons: items.map(slug => ({ answers: '', basis: itemBasis(hero, lane, build, slug) }))
   };

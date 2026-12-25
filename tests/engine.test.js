@@ -244,3 +244,67 @@ test('the bar gets every emblem and talent by name, with no label to print over 
     assert.ok(runes.every(r => r.tier === ''), hero.name);
   }
 });
+
+test('every spare names an item of the build on screen, for every hero, lane and swap already made', () => {
+  const e = load(), H = e.state.db.heroes, pools = e.LANES.map(l => H.filter(h => h.lane.includes(l)));
+  let s = 5; const rnd = n => (s = (s * 16807) % 2147483647) % n;
+  const clash = (a, b) => [e.BOOTS_SLUGS, e.ARMOR_BUSTER_SLUGS, e.LIFEBANE_SLUGS].some(set => set.has(a) && set.has(b));
+  for (const h of H) for (const lane of e.LANES) for (let i = 0; i < 6; i++) {
+    const enemies = pools.map(p => (i ? p[rnd(p.length)].slug : null)), label = `${h.slug} ${lane} vs ${enemies}`;
+    const build = () => e.computeCounterBuild(h.slug, lane, enemies, {}, false, 'auto', []);
+    e.state.draft.activeSpareSwap = null;
+    for (let r = build(), step = 0; step < 3; step++) {
+      assert.equal(new Set(r.spareItems.map(x => x.item)).size, r.spareItems.length, label);
+      for (const x of r.spareItems) {
+        assert.ok(r.items.includes(x.replace) && !r.items.includes(x.item), `${label}: ${x.item} for ${x.replace}`);
+        assert.ok(!r.items.some(o => o !== x.replace && clash(o, x.item)), `${label}: ${x.item} clashes`);
+        assert.ok(x.trigger && e.state.itemMap.get(x.replace).name === x.replaceName, label);
+      }
+      if (!r.spareItems.length) break;
+      // The tap must do what the spare said, and nothing else.
+      const next = r.spareItems[rnd(r.spareItems.length)], want = r.items.map(o => (o === next.replace ? next.item : o));
+      e.state.draft.activeSpareSwap = { heroSlug: h.slug, items: [...(e.state.draft.activeSpareSwap?.items || []), { item: next.item, replace: next.replace }] };
+      r = build();
+      assert.deepEqual([...r.items], [...want], `${label}: ${next.item} for ${next.replace}`);
+    }
+  }
+});
+
+test('the spares cover what the build lacks, most urgent first, and one written for another item is moved', () => {
+  const e = load(), kit = ['swift-boots', 'corrosion-scythe', 'demon-hunter-sword', 'golden-staff', 'malefic-gun', 'wind-of-nature'];
+  const flex = [{ item: 'rose-gold-meteor', replace: 'sea-halberd', replaceName: 'Sea Halberd', trigger: 'Use against magic burst.' }];
+  e.addHero({ slug: 'me', name: 'Me', role: ['Marksman'], lane: ['Gold'], builds: [build(kit, { roleContext: 'Gold', coreItems: kit.slice(1, 4), flexItems: flex })] });
+  e.state.db.proItems = { heroes: {} };
+  const spares = (foes, manual = []) => e.computeCounterBuild('me', 'Gold', foes, {}, false, 'b1', manual).spareItems;
+  const calm = spares([]);
+  assert.deepEqual([...calm.map(x => x.tag)].sort(), ['BOOTS', 'HEAL', 'MAGIC', 'TANKS']);
+  assert.equal(calm.find(x => x.tag === 'TANKS').item, 'malefic-roar');
+  assert.equal(calm.find(x => x.tag === 'TANKS').replace, 'malefic-gun');
+  const rgm = calm.find(x => x.item === 'rose-gold-meteor');
+  assert.ok(kit.slice(4).includes(rgm.replace));
+  assert.equal(rgm.trigger, 'Use against magic burst.');
+  assert.equal(spares(['estes', 'floryn', 'angela', null, null])[0].item, 'sea-halberd');
+  assert.match(spares(['estes', 'floryn', 'angela', null, null])[0].trigger, /Estes, Floryn, Angela/);
+});
+
+test('the enemy team moves the shares: magic teams mean less Warrior Boots, basic attacks more Chastise Pauldron', () => {
+  const e = load({ names: 'withThreats' }), team = (...foes) => e.analyzeEnemies(foes, {}, []);
+  const magic = team('eudora', 'kagura', 'gusion', 'esmeralda', 'estes'), physical = team('miya', 'ling', 'yu-zhong', 'claude', 'tigreal');
+  assert.ok(e.withThreats('warrior-boots', 0.4, magic) < 0.4 && e.withThreats('warrior-boots', 0.4, physical) > 0.4);
+  assert.ok(e.withThreats('tough-boots', 0.4, magic) > e.withThreats('tough-boots', 0.4, physical));
+  assert.ok(e.withThreats('chastise-pauldron', 0.4, physical) > 0.4);
+  assert.equal(e.withThreats('warrior-boots', 0.4, team()), 0.4);
+  assert.equal(e.withThreats('blade-of-despair', 0.4, magic), 0.4);
+});
+
+test('the bar gets four spares, each with its use and the slot it goes in, and says what a swap replaced', () => {
+  const icon = () => '', icons = Object.fromEntries(['item', 'emblem', 'talent', 'spell', 'skill', 'hero'].flatMap(k => [[`${k}Icon`, icon], [`${k}Fb`, icon]]));
+  const e = load({ ui: ['ui/reasons.js', 'ui/hud.js'], names: 'getBaseBuild,buildHudPayload', globals: icons });
+  const foes = ['esmeralda', 'gusion', 'eudora', 'harith', 'estes'];
+  for (const hero of e.state.db.heroes) for (const r of [e.computeCounterBuild(hero.slug, hero.lane[0], foes, {}, false, 'auto', []), e.getBaseBuild(hero.slug)]) {
+    const { slots, spareSlots } = JSON.parse(e.buildHudPayload(r, false));
+    assert.ok(spareSlots.length <= 4);
+    spareSlots.forEach(x => assert.ok(x.badge && slots[x.swapSlot] && x.rushTip.startsWith(`Swap out ${slots[x.swapSlot].name}: `), `${hero.slug} ${x.name}: ${x.rushTip}`));
+    slots.filter(x => x.isSwapped).forEach(x => assert.ok(x.rushTip.startsWith('instead of ') && !x.rushTip.startsWith(`instead of ${x.name} •`), `${hero.slug} ${x.rushTip}`));
+  }
+});

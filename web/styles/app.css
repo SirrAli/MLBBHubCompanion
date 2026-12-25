@@ -384,3 +384,11 @@ div.why-text::first-letter { text-transform: uppercase; }
 .item-basis { font-size: 10.5px; font-weight: 700; line-height: 1.15; color: #E2E8F0; }
 .item-basis.why-against { color: #FDA4AF; }
 .item-basis .src-dot { width: 7px; height: 7px; margin-right: 4px; }
+
+/* What a spare item is for */
+.spare-tag { flex-shrink: 0; padding: 0 6px; border-radius: 6px; font-size: 9.5px; font-weight: 900; line-height: 16px; white-space: nowrap; background: rgba(148, 163, 184, 0.2); color: #E2E8F0; }
+.spare-HEAL { background: rgba(52, 211, 153, 0.18); color: #6EE7B7; }
+.spare-MAGIC { background: rgba(192, 132, 252, 0.2); color: #D8B4FE; }
+.spare-TANKS { background: rgba(251, 191, 36, 0.18); color: #FCD34D; }
+.spare-PHYS { background: rgba(248, 113, 113, 0.18); color: #FCA5A5; }
+.spare-BOOTS { background: rgba(86, 180, 255, 0.18); color: #93CDFF; }
