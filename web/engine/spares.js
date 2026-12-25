@@ -33,19 +33,19 @@ const clashes = (s, o) => s !== o && ([BOOTS_SLUGS, LIFEBANE_SLUGS, ARMOR_BUSTER
 
 const fitsInPlaceOf = (spare, out, items) => items.includes(out) && !items.includes(spare) && !items.some(o => o !== out && clashes(spare, o));
 
-/** The item of this build that makes room for a spare, or null if the spare cannot go in. */
+/** The item of this build that makes room for a spare, or null if the spare cannot go in. Never a fixed one. */
 function itemToDrop(spare, { items, path, coreSet, fit, threat, appliedSpares }) {
   if (items.includes(spare)) return null;
-  const clashing = items.filter(o => clashes(spare, o));
-  if (clashing.length) return clashing.length === 1 ? clashing[0] : null;
+  const fixed = fixedItems(items), clashing = items.filter(o => clashes(spare, o));
+  if (clashing.length) return clashing.length === 1 && !fixed.includes(clashing[0]) ? clashing[0] : null;
   if (BOOTS_SLUGS.has(spare)) return null;
   const written = (path.flexItems || []).find(fx => fx.item === spare)?.replace;
-  if (fitsInPlaceOf(spare, written, items)) return written;
+  if (fitsInPlaceOf(spare, written, items) && !fixed.includes(written)) return written;
   const answers = s => (ITEM_ANSWERS[s] || []).filter(k => k !== 'tanks' && threat.active.has(k));
   const needed = o => answers(o).some(k => !answers(spare).includes(k) && !items.some(x => x !== o && answers(x).includes(k)));
   // What stays if anything else can go: the player's own swaps, then core items, then the only answer to a real threat.
   const rank = o => (appliedSpares.has(o) ? 4 : 0) + (coreSet.has(o) ? 2 : 0) + (needed(o) ? 1 : 0);
-  return items.filter(o => !BOOTS_SLUGS.has(o)).sort((a, b) => rank(a) - rank(b) || fit(a) - fit(b))[0] || null;
+  return items.filter(o => !BOOTS_SLUGS.has(o) && !fixed.includes(o)).sort((a, b) => rank(a) - rank(b) || fit(a) - fit(b))[0] || null;
 }
 
 /** Spares for this build, the ones this enemy team asks for first. Each names an item of the build to swap out. */

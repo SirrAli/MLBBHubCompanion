@@ -357,6 +357,42 @@ test('Malefic Roar takes the place of Malefic Gun against a fed tank, not agains
   assert.ok(items({ tigreal: true }).includes('malefic-roar'));
 });
 
+test('no enemy team, fed enemy, marked threat or spare touches the first two items or the kit of a crit or on-hit build', () => {
+  const e = load({ names: 'fixedItems' }), H = e.state.db.heroes;
+  let s = 3; const rnd = n => (s = (s * 16807) % 2147483647) % n;
+  for (const hero of H) for (const lane of e.getHeroLanes(hero)) {
+    const usual = e.computeCounterBuild(hero.slug, lane, [], {}, false, 'auto', []), fixed = e.fixedItems(usual.items);
+    const guide = hero.builds.find(b => b.id === usual.pathId).items.map(x => x.slug).filter(x => !e.BOOTS_SLUGS.has(x));
+    assert.deepEqual(usual.items.filter(x => !e.BOOTS_SLUGS.has(x)).slice(0, 2), guide.slice(0, 2), `${hero.slug} ${lane}`);
+    for (let i = 0; i < 8; i++) {
+      const foes = e.LANES.map(l => { const p = H.filter(h => h.lane.includes(l) && h !== hero); return p[rnd(p.length)].slug; });
+      const r = e.computeCounterBuild(hero.slug, lane, foes, i % 2 ? { [foes[rnd(5)]]: true } : {}, false, 'auto', i % 3 ? [] : [['antiHeal', 'magicBurst', 'tanks', 'physBurst'][rnd(4)]]), label = `${hero.slug} ${lane} vs ${foes}`;
+      fixed.forEach(x => assert.equal(r.items.indexOf(x), usual.items.indexOf(x), `${label}: ${x}`));
+      r.spareItems.forEach(x => assert.ok(!fixed.includes(x.replace), `${label}: ${x.item} for ${x.replace}`));
+      r.swaps.forEach(x => assert.equal(r.items[x.slot], x.item, label));
+    }
+  }
+});
+
+test('a crit or on-hit build keeps its kit even when an item of it comes late', () => {
+  const e = load({ names: 'fixedItems' });
+  assert.deepEqual(e.fixedItems(['swift-boots', 'haass-claws', 'malefic-gun', 'wind-of-nature', 'berserkers-fury', 'immortality']), ['haass-claws', 'malefic-gun', 'berserkers-fury']);
+  assert.deepEqual(e.fixedItems(['swift-boots', 'corrosion-scythe', 'demon-hunter-sword', 'malefic-gun', 'golden-staff', 'immortality']), ['corrosion-scythe', 'demon-hunter-sword', 'golden-staff']);
+  assert.deepEqual(e.fixedItems(['swift-boots', 'haass-claws', 'windtalker', 'great-dragon-spear', 'berserkers-fury', 'immortality']), ['haass-claws', 'windtalker', 'berserkers-fury']);
+  assert.deepEqual(e.fixedItems(['magic-boots', 'war-axe', 'hunter-strike', 'golden-staff', 'malefic-roar', 'immortality']), ['war-axe', 'hunter-strike']);
+});
+
+test('the enemy team decides the order of the other items, and the app says why', () => {
+  const e = load(), kit = ['swift-boots', 'war-axe', 'hunter-strike', 'immortality', 'malefic-roar', 'athenas-shield'];
+  e.addHero({ slug: 'me', name: 'Me', role: ['Fighter'], lane: ['EXP'], builds: [build(kit, { roleContext: 'EXP', coreItems: kit.slice(1, 4) })] });
+  const run = (foes, fed = {}) => e.computeCounterBuild('me', 'EXP', foes, fed, false, 'b1', []);
+  assert.deepEqual([...run([]).items], kit);
+  const mages = run(['eudora', 'kagura', 'gord', 'karina', 'valir']);
+  assert.equal(mages.items[3], 'athenas-shield');
+  assert.ok(mages.reasons.some(x => /^Buy order: War Axe, Hunter Strike stay in every game\. For this team, Athena's Shield \(vs magic burst, needed early\)/.test(x.text)));
+  assert.equal(run(['tigreal', 'fanny', 'eudora', 'claude', 'atlas'], { tigreal: true }).items[3], 'malefic-roar');
+});
+
 test('talents follow the enemy team and stay in their own row', () => {
   const e = load(), rows = [new Set(), new Set(), new Set()];
   const hero = e.state.heroMap.get('miya'), r = e.computeCounterBuild('miya', 'Gold', ['fanny', 'ling', 'kagura', 'miya', 'tigreal'], {}, false, 'auto', []);
