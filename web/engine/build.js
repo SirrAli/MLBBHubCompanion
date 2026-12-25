@@ -1,3 +1,4 @@
+const MAGE_ITEMS = 5, SUPPORT_ITEMS = 3;
 const FILLER_ITEMS = ['immortality','rose-gold-meteor','athenas-shield','antique-cuirass','queens-wings','winter-crown'];
 
 /** The six items of a guide path, filled up where the guide lists fewer. */
@@ -17,7 +18,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
   const reasons = [], swaps = [], swappedIdx = new Set(), proPicks = [], loadoutSwaps = { spell: null, talents: [] };
   const customSlots = getCustomSlots(heroSlug);
   const curated = (hero.builds && hero.builds.length) ? hero.builds : [inferFallbackBuild(hero, effLane)];
-  let chosen = curated[0], isCustomSelected = false;
+  let chosen = curated[0], isCustomSelected = false, usualBoots = null;
 
   if (selectedBuildId && selectedBuildId.startsWith('custom_')) {
     const sIdx = parseInt(selectedBuildId.split('_')[1], 10);
@@ -46,8 +47,11 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     };
     const usualPath = bestPath(NO_THREAT, lanePaths);
     // Another path may suit this team better, but only one with the same fixed items in the same slots.
-    const baseOf = b => { const list = pathItemsOf(b); tuneToPros({ hero, lane: effLane, path: b, items: list, proPicks: [] }); return fixedItems(list).map(s => list.indexOf(s) + s).join(); };
+    const tuned = b => { const list = pathItemsOf(b); tuneToPros({ hero, lane: effLane, path: b, items: list, proPicks: [] }); return list; };
+    const baseOf = b => { const list = tuned(b); return fixedItems(list).map(s => list.indexOf(s) + s).join(); };
     chosen = bestPath(threat, lanePaths.filter(b => b === usualPath || baseOf(b) === baseOf(usualPath)));
+    // The boots have rules of their own, so another path does not change them.
+    if (chosen !== usualPath) usualBoots = tuned(usualPath).find(s => BOOTS_SLUGS.has(s));
     if (chosen !== usualPath) reasons.push({ text: `Path: ${usualPath.name} → ${chosen.name}, which suits this enemy team better`, safe: effSafe1v2 });
   }
 
@@ -65,15 +69,18 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
   const tankSup = isTankSup(hero);
   const isAssassinRoam = (effLane === 'Roam' && roles.includes('Assassin') && !roles.includes('Tank') && !roles.includes('Support'));
   const isFighterRoam = (effLane === 'Roam' && roles.includes('Fighter') && !roles.includes('Assassin'));
-  const isFrontline = tankSup || isFighterRoam;
+  // A support or tank built with nothing but magic items is a mage, and one with half of them buys a support's answers.
+  const magicItems = items.filter(s => getItem(s)?.stats?.magicpower).length, isFrontline = (tankSup || isFighterRoam) && magicItems < MAGE_ITEMS;
+  const type = isFrontline ? (magicItems >= SUPPORT_ITEMS ? 'support' : 'tank') : (magic ? 'magic' : 'physical');
   const isMagicCarry = magic && !isFrontline;
 
   if (!isCustomSelected) {
     // A path picked by hand stays the way the guide wrote it until an enemy asks for a change.
     if (selectedBuildId !== chosen.id) tuneToPros({ hero, lane: effLane, path: chosen, items, proPicks });
+    if (usualBoots) items = items.map(s => BOOTS_SLUGS.has(s) ? usualBoots : s);
     usualItems = items.slice();
     if (proPicks.length) reasons.push({ text: `Usual build: ${proPicks.map(p => `${getItem(p.item).name} instead of the guide's ${getItem(p.from)?.name || p.from}`).join(', ')}, because pros buy that more. Not a swap against this team.`, safe: true });
-    counterEnemies({ hero, lane: effLane, enemies, path: chosen, items, threat, manual, safe1v2: effSafe1v2, magic, isFrontline, swaps, swappedIdx, reasons });
+    counterEnemies({ hero, lane: effLane, enemies, path: chosen, items, threat, manual, safe1v2: effSafe1v2, magic, type, swaps, swappedIdx, reasons });
     const movedTo = orderForEnemies({ items, coreSet, threat, manual, reasons });
     swaps.forEach(x => { x.slot = movedTo[x.slot]; });
     const swapped = [...swappedIdx]; swappedIdx.clear(); swapped.forEach(i => swappedIdx.add(movedTo[i]));
@@ -140,7 +147,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
   swaps.splice(0, swaps.length, ...swaps.filter(s => swappedIdx.has(s.slot)));
 
   const totalCost = items.reduce((sum, s) => sum + (getItem(s)?.cost || 0), 0);
-  const spareItems = pickSpares({ hero, lane: effLane, enemies, path: chosen, items, coreSet, appliedSpares, threat, fit, magic, isFrontline });
+  const spareItems = pickSpares({ hero, lane: effLane, enemies, path: chosen, items, coreSet, appliedSpares, threat, fit, magic, type });
   const itemReasons = explainItems({ hero, lane: effLane, path: chosen, isCustom: isCustomSelected, items, swaps, appliedSpares, threat, manual });
   const liveMatchups = [];
   (enemies || []).forEach((es, slotIdx) => {
@@ -153,7 +160,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
   liveMatchups.sort((a, b) => (b.isMirror ? 1 : 0) - (a.isMirror ? 1 : 0));
 
   return {
-    hero, lane: effLane,
+    hero, lane: effLane, type,
     pathId: chosen.id, pathName: chosen.name, notes: chosen.notes || '',
     availablePaths: curated, customSlots,
     items, coreSet, fixed: isCustomSelected ? [] : fixedItems(items), swappedIdx, swaps, proPicks: proPicks.filter(p => items.includes(p.item)), spareItems, appliedSpares: [...appliedSpares], totalCost,

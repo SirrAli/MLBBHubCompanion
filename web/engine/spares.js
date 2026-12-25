@@ -2,15 +2,15 @@
 // A need is offered unless the build has an item in `met`. `usual` is for heroes whose guide and pros buy none of `items`.
 const SPARE_NEEDS = [
   { tag: 'HEAL', threats: ['antiHeal'], traits: ['healing'], items: [...LIFEBANE_SLUGS], met: [...LIFEBANE_SLUGS],
-    usual: { tank: ['dominance-ice'], magic: ['glowing-wand'], physical: ['sea-halberd'] }, when: 'Use when their healing, lifesteal or shields undo your damage' },
+    usual: { tank: ['dominance-ice'], support: ['glowing-wand'], magic: ['glowing-wand'], physical: ['sea-halberd'] }, when: 'Use when their healing, lifesteal or shields undo your damage' },
   // Rose Gold Meteor and Blood Wings help against magic, but they are no magic defense items, so a real one is still offered next to them.
   { tag: 'MAGIC', threats: ['magicBurst', 'magicDps'], traits: ['magicBurst', 'magicDps'], items: ['athenas-shield', 'radiant-armor', 'rose-gold-meteor', 'winter-crown', 'blood-wings'], met: ['athenas-shield', 'radiant-armor', 'winter-crown'],
-    usual: { tank: ['athenas-shield', 'radiant-armor'], magic: ['winter-crown', 'radiant-armor', 'athenas-shield'], physical: ['rose-gold-meteor', 'athenas-shield'] }, when: 'Use when magic damage is what kills you' },
+    usual: { tank: ['athenas-shield', 'radiant-armor'], support: ['winter-crown', 'blood-wings', 'radiant-armor'], magic: ['winter-crown', 'radiant-armor', 'athenas-shield'], physical: ['rose-gold-meteor', 'athenas-shield'] }, when: 'Use when magic damage is what kills you' },
   // Malefic Gun and Malefic Roar both ignore 30% of defense, but only the Roar ignores more as the enemy stacks it.
   { tag: 'TANKS', threats: ['tanks'], traits: ['tanks'], items: ['malefic-roar', 'divine-glaive', 'genius-wand'], met: ['malefic-roar', 'divine-glaive', 'genius-wand'],
-    usual: { tank: [], magic: ['divine-glaive'], physical: ['malefic-roar'] }, when: 'Use when they stack defense and your damage stops going through' },
+    usual: { tank: [], support: [], magic: ['divine-glaive'], physical: ['malefic-roar'] }, when: 'Use when they stack defense and your damage stops going through' },
   { tag: 'PHYS', threats: ['physBurst', 'asBasic'], traits: ['physBurst', 'asBasic'], items: ['wind-of-nature', 'antique-cuirass', 'chastise-pauldron', 'blade-armor', 'winter-crown'], met: ['wind-of-nature', 'antique-cuirass', 'chastise-pauldron', 'blade-armor', 'winter-crown'],
-    usual: { tank: ['antique-cuirass', 'blade-armor'], magic: ['winter-crown'], physical: ['wind-of-nature', 'winter-crown'] }, when: 'Use when an assassin, fighter or marksman is what kills you' }
+    usual: { tank: ['antique-cuirass', 'blade-armor'], support: ['winter-crown', 'antique-cuirass'], magic: ['winter-crown'], physical: ['wind-of-nature', 'winter-crown'] }, when: 'Use when an assassin, fighter or marksman is what kills you' }
 ];
 // Nearly every draft has tanks, so they count for less when the spares are put in order.
 const TANKS_COMMON = 0.75;
@@ -49,9 +49,9 @@ function itemToDrop(spare, { items, path, coreSet, fit, threat, appliedSpares })
 }
 
 /** Spares for this build, the ones this enemy team asks for first. Each names an item of the build to swap out. */
-function pickSpares({ hero, lane, enemies, path, items, coreSet, appliedSpares, threat, fit, magic, isFrontline }) {
+function pickSpares({ hero, lane, enemies, path, items, coreSet, appliedSpares, threat, fit, magic, type }) {
   const build = { items, path, coreSet, appliedSpares, fit, threat }, spares = [];
-  const nameOf = s => getItem(s)?.name || s, type = isFrontline ? 'tank' : (magic ? 'magic' : 'physical');
+  const nameOf = s => getItem(s)?.name || s;
   const written = [path, ...buildsForLane(hero, lane).filter(b => b !== path)].flatMap(b => b.flexItems || []).filter(fx => getItem(fx.item));
   const add = (item, tag, need, when) => {
     const replace = item && getItem(item) && !spares.some(s => s.item === item) ? itemToDrop(item, build) : null;

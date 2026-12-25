@@ -19,6 +19,9 @@ const BOOTS_SOLD = 0.25;       // from here on, selling the boots late is common
 const BOOTS_SHARE = 0.4;       // the other pair must be bought at least this often for each time the usual one is, unless the draft is one-sided
 const ENEMIES_KNOWN = 4;       // with fewer picked, the missing kind of damage may still come
 
+/** Not a part of another item. Pro games end with some of those still in the bag. */
+const isFinished = slug => (getItem(slug)?.tier ?? 3) >= 3;
+
 /** Whether an item's attack stats and effect are any use to this hero, unless its guide or its pros buy it anyway. */
 function suitsHero(slug, hero, lane, magic) {
   const { stats = {} } = getItem(slug) || {}, [builds, bought] = getProItems(hero, lane);
@@ -68,7 +71,7 @@ function rankNeeds(threat, manual) {
 /** What this hero is normally built with in this lane, whoever the enemy is. Changes items in place. */
 function tuneToPros({ hero, lane, path, items, proPicks }) {
   const fit = getItemFit(hero, lane, path, NO_THREAT);
-  const pool = [...state.itemMap.keys()].filter(s => fit(s) > 0.1 && suitsHero(s, hero, lane, getHeroTraits(hero).magic)).sort((a, b) => fit(b) - fit(a)), taken = new Set(fixedItems(items));
+  const pool = [...state.itemMap.keys()].filter(s => fit(s) > 0.1 && isFinished(s) && suitsHero(s, hero, lane, getHeroTraits(hero).magic)).sort((a, b) => fit(b) - fit(a)), taken = new Set(fixedItems(items));
   for (const s of pool) {
     if (items.includes(s)) continue;
     const clashing = items.filter(o => clashes(s, o));
@@ -81,9 +84,9 @@ function tuneToPros({ hero, lane, path, items, proPicks }) {
 }
 
 /** Swaps for what this enemy team has. Changes items, swaps, swappedIdx and reasons in place. */
-function counterEnemies({ hero, lane, enemies, path, items, threat, manual, safe1v2, magic, isFrontline, swaps, swappedIdx, reasons }) {
+function counterEnemies({ hero, lane, enemies, path, items, threat, manual, safe1v2, magic, type, swaps, swappedIdx, reasons }) {
   const fit = getItemFit(hero, lane, path, threat), nameOf = s => getItem(s)?.name || s;
-  const type = isFrontline ? 'tank' : (magic ? 'magic' : 'physical'), locked = new Set();
+  const locked = new Set();
   const answers = s => answersOf(s).filter(k => threat.active.has(k));
   // Defensive and anti-heal items are there for an enemy, so one that answers nobody here is the first to go.
   // Anti-heal is not idle as long as somebody heals, even if that alone would not call for it.
@@ -100,67 +103,99 @@ function counterEnemies({ hero, lane, enemies, path, items, threat, manual, safe
     const free = (clashing.length ? clashing : items.filter(o => !BOOTS_SLUGS.has(o))).filter(o => !locked.has(o) && !fixed.has(o));
     const open = free.filter(o => !core.has(o) && !onlyAnswer(o, s));
     const options = open.length || !(clear || byHand) ? open : free.filter(o => byHand || idle(o) || boughtShare(o) <= HERO_ITEM);
-    return options.length ? items.indexOf(options.sort((a, b) => idle(b) - idle(a) || fit(a) - fit(b))[0]) : -1;
+    return options.length ? items.indexOf(options.sort((a, b) => idle(b) - idle(a) || onlyAnswer(a, s) - onlyAnswer(b, s) || fit(a) - fit(b))[0]) : -1;
   };
-  let room = MOST_COUNTERS;
+  // Counted from the usual build, so an item that went and came back takes no room.
+  const before = items.slice(), room = () => MOST_COUNTERS - items.filter(s => !BOOTS_SLUGS.has(s) && !before.includes(s)).length;
   const swap = (s, reason, { safe, short, clear, byHand, out } = {}) => {
     if (items.includes(s)) { locked.add(s); return true; }
-    if (!room && !out && !BOOTS_SLUGS.has(s)) return false;
+    if (room() <= 0 && !out && !BOOTS_SLUGS.has(s) && !before.includes(s)) return false;
     const idx = out ? (fitsInPlaceOf(s, out, items) ? items.indexOf(out) : -1) : placeFor(s, clear, byHand);
     if (idx === -1) return false;
     const from = nameOf(items[idx]);
-    if (!out && !BOOTS_SLUGS.has(s)) room--;
     items[idx] = s; swappedIdx.add(idx); locked.add(s);
     swaps.push({ slot: idx, item: s, from, to: nameOf(s), reason, short });
     reasons.push({ text: `${from} → ${nameOf(s)}: ${reason}`, safe: !!safe });
     return true;
   };
 
-  // 1) What the player asked for, and guide items written for an enemy in this draft
+  // 1) What the player asked for
   if (safe1v2) {
     swap('tough-boots', '1v2 Safe Lane CC & poke resistance', { safe: true, short: 'for a 1v2 lane', byHand: true });
     if (!magic) swap('rose-gold-meteor', '1v2 lane anti-dive lifeline shield', { safe: true, short: 'for a 1v2 lane', byHand: true });
   }
   const enemyNames = (enemies || []).map(s => getHero(s)?.name).filter(Boolean);
   const names = (text, n) => new RegExp(`(^|[^A-Za-z])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^A-Za-z]|$)`).test(text);
-  (path.flexItems || []).filter(fx => fx.item && ITEM_ANSWERS[fx.item]).forEach(fx => {
-    const n = enemyNames.find(name => names(fx.trigger || '', name));
-    if (n) swap(fx.item, `guide pick into ${n}`, { short: `vs ${n}` });
-  });
+  // Items the guide names for an enemy in this draft. They are the first choice for a need they answer.
+  const written = (path.flexItems || []).filter(fx => fx.item && ITEM_ANSWERS[fx.item] && !BOOTS_SLUGS.has(fx.item))
+    .map(fx => ({ item: fx.item, foe: enemyNames.find(name => names(fx.trigger || '', name)) })).filter(fx => fx.foe);
 
   // 2) One item for each need, the strongest first, unless the build has an answer already. Then, if there is room left,
-  //    the second kind of the same need, such as magic damage that keeps coming next to magic burst.
+  //    what the guide says about these enemies, the second kind of the same need, such as magic damage that keeps coming
+  //    next to magic burst, and one more item against many tanks.
   const why = (k, s) => {
-    const who = countEnemies(threat, k === 'antiHeal' ? 'healing' : k);
+    // A fed enemy can raise a threat that none of its usual heroes is behind.
+    const kind = k === 'antiHeal' ? 'healing' : k, who = countEnemies(threat, threat.who[kind]?.length ? kind : (k.startsWith('magic') ? 'magic' : 'physical'));
     return `${ITEM_REASON[s] || ANSWER_REASON[k]}${manual.has(k) ? ' (you marked this threat)' : (who ? `, vs ${who}` : '')}`;
   };
   const kept = new Map(), needs = rankNeeds(threat, manual);
   const keep = (s, k) => { if (!swappedIdx.has(items.indexOf(s))) kept.set(s, [...(kept.get(s) || []), why(k, s)]); locked.add(s); };
-  const answer = (need, k) => {
+  // Anti-heal always counts as clear, so a stronger need does as well; else the weaker one would push past it.
+  const healLevel = needs.find(n => n.need.tag === 'HEAL')?.level || Infinity;
+  const isClear = (k, level) => k === 'antiHeal' || threat.severity[k] >= CLEAR_NEED || level > healLevel;
+  const listFor = (need, k) => {
+    const choices = ITEM_CHOICES[k].filter(s => !BOOTS_SLUGS.has(s) && suitsHero(s, hero, lane, magic));
+    const bought = choices.filter(s => fit(s) >= COUNTER_MIN_FIT).sort((a, b) => fit(b) - fit(a));
+    return [...written.map(w => w.item).filter(s => choices.includes(s)), ...bought, ...need.usual[type].filter(s => choices.includes(s)), ...(manual.has(k) ? choices : [])];
+  };
+  const answer = (need, k, level) => {
     const has = items.filter(s => answersOf(s).includes(k) && !BOOTS_SLUGS.has(s)).sort((a, b) => fit(b) - fit(a))[0];
     if (has) keep(has, k);
-    const shred = k === 'tanks' && manyTanks(threat, manual) ? tankAnswer({ hero, lane, items, fit, magic }) : null;
-    if ((has && !shred) || !need.usual[type].length) return;
-    const choices = ITEM_CHOICES[k].filter(s => !BOOTS_SLUGS.has(s) && suitsHero(s, hero, lane, magic)), byHand = manual.has(k);
-    const bought = choices.filter(s => fit(s) >= COUNTER_MIN_FIT).sort((a, b) => fit(b) - fit(a));
-    const list = shred && has ? [shred] : [...bought, ...need.usual[type].filter(s => choices.includes(s)), ...(byHand ? choices : [])];
-    list.some(s => swap(s, why(k, s), { short: ANSWER_SHORT[k], clear: k === 'antiHeal' || threat.severity[k] >= CLEAR_NEED, byHand }));
+    if (has || !need.usual[type].length) return;
+    listFor(need, k).some(s => swap(s, why(k, s), { short: ANSWER_SHORT[k], clear: isClear(k, level), byHand: manual.has(k) }));
   };
-  needs.forEach(({ need, threats }) => answer(need, threats[0]));
-  needs.forEach(({ need, threats }) => threats.slice(1).forEach(k => answer(need, k)));
-  if (needs.length > 1) {
+  const againstTanks = () => {
+    const more = threat.active.has('tanks') && !['tank', 'support'].includes(type) && manyTanks(threat, manual) ? tankAnswer({ hero, lane, items, fit, magic }) : null;
+    if (more) swap(more, why('tanks', more), { short: ANSWER_SHORT.tanks, clear: threat.severity.tanks >= CLEAR_NEED, byHand: manual.has('tanks') });
+  };
+  if (manual.has('tanks')) { answer(SPARE_NEEDS.find(n => n.tag === 'TANKS'), 'tanks', Infinity); againstTanks(); }
+  needs.forEach(({ need, threats, level }) => answer(need, threats[0], level));
+  // An item that came in for one need may be covered by another one by now, or stand for a weaker need than one that is
+  // still open. Then its place goes to that need.
+  const covers = (s, k) => !BOOTS_SLUGS.has(s) && answersOf(s).includes(k);
+  const worth = s => Math.max(0, ...needs.filter(n => n.need.usual[type].length && covers(s, n.threats[0]) && !items.some(o => o !== s && covers(o, n.threats[0]))).map(n => n.level));
+  needs.forEach(({ need, threats: [k], level }) => {
+    if (!need.usual[type].length || items.some(s => covers(s, k)) || !isClear(k, level)) return;
+    const spare = swaps.filter(x => !BOOTS_SLUGS.has(x.item) && !fixed.has(x.item) && worth(x.item) < level).sort((a, b) => worth(a.item) - worth(b.item));
+    spare.some(x => listFor(need, k).some(s => {
+      if (!fitsInPlaceOf(s, x.item, items)) return false;
+      items[x.slot] = s; locked.add(s);
+      reasons.splice(reasons.findIndex(r => r.text.startsWith(`${x.from} → ${x.to}: `)), 1);
+      swaps.splice(swaps.indexOf(x), 1, { slot: x.slot, item: s, from: x.from, to: nameOf(s), reason: why(k, s), short: ANSWER_SHORT[k] });
+      reasons.push({ text: `${x.from} → ${nameOf(s)}: ${why(k, s)}`, safe: false });
+      return true;
+    }));
+    if (room() <= 0 || items.some(s => covers(s, k))) return;
+    const usual = items.filter(o => !BOOTS_SLUGS.has(o) && !fixed.has(o) && boughtShare(o) <= HERO_ITEM && worth(o) < level).sort((a, b) => worth(a) - worth(b) || fit(a) - fit(b));
+    usual.some(out => listFor(need, k).some(s => swap(s, why(k, s), { short: ANSWER_SHORT[k], out })));
+  });
+  written.forEach(w => swap(w.item, `guide pick into ${w.foe}`, { short: `vs ${w.foe}` }));
+  needs.forEach(({ need, threats }) => threats.slice(1).forEach(k => answer(need, k, 0)));
+  if (!manual.has('tanks')) againstTanks();
+  const asked = needs.filter(n => n.need.usual[type].length);
+  if (asked.length > 1) {
     const said = ({ need, threats }) => {
       const names = need.tag === 'MAGIC' ? threat.who.magic : [...new Set(threats.flatMap(k => threat.who[k === 'antiHeal' ? 'healing' : k]))];
       return `${NEED_NAMES[need.tag]} (${threats.some(k => manual.has(k)) ? 'you marked it' : `${names.length} of ${threat.count}`})`;
     };
-    reasons.push({ text: `What this team asks for, strongest first: ${needs.map(said).join(', ')}. At most ${MOST_COUNTERS} counter items go in, the rest are spares.`, safe: true });
+    reasons.push({ text: `What this team asks for, strongest first: ${asked.map(said).join(', ')}. At most ${MOST_COUNTERS} counter items go in, the rest are spares.`, safe: true });
   }
 
   // Defense against a kind of damage nobody on their team deals is wasted, even with every threat above answered.
   const lacking = threat.count < ENEMIES_KNOWN ? '' : (threat.who.physical.length ? (threat.who.magic.length ? '' : 'magic') : 'physical');
   items.filter(s => lacking && !fixed.has(s) && !locked.has(s) && defenseOnly(s) === lacking).forEach(s => {
     const other = SPARE_NEEDS.find(n => n.tag === (lacking === 'physical' ? 'MAGIC' : 'PHYS')), byFit = list => list.filter(o => defenseOnly(o) !== lacking && fit(o) >= COUNTER_MIN_FIT).sort((a, b) => fit(b) - fit(a));
-    [...byFit(other.items), ...other.usual[type], ...byFit([...state.itemMap.keys()].filter(o => !BOOTS_SLUGS.has(o)))]
+    [...byFit(other.items), ...other.usual[type], ...byFit([...state.itemMap.keys()].filter(o => !BOOTS_SLUGS.has(o) && isFinished(o)))]
       .some(o => !items.includes(o) && swap(o, `no ${lacking} damage to defend against, vs ${countEnemies(threat, lacking === 'physical' ? 'magic' : 'physical')}`, { short: `no ${lacking} damage`, out: s }));
   });
 
@@ -201,7 +236,7 @@ function chooseBoots({ hero, lane, items, threat, manual, fit, locked, swap, rea
   const other = pick && (pick === first ? second : first);
   const versus = !other ? '' : (pick !== first ? `. They have ${other.who} too, but this hero buys ${nameOf(other.boots)} far less often`
     : `. That counts ${first.count === second.count ? 'as much as' : 'more than'} ${other.who}${first.count === second.count ? ', and Tough Boots help against both control and magic' : ''}`);
-  if (pick && want !== worn && swap(want, `${pick.text}, vs ${pick.who}${versus}`, { short: pick.short })) return;
+  if (pick && want !== worn && swap(want, `${pick.text}, vs ${pick.who}${versus}`, { short: pick.short, byHand: true })) return;
   if (!threat.count) return;
   reasons.push({ text: want === worn
     ? `Kept ${nameOf(worn)}: ${pick.text}, vs ${pick.who}${versus}`
