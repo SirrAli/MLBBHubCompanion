@@ -78,6 +78,14 @@ function makeChecker(e = load({ names: NAMES }), seed = 7) {
     // Purify for carries in the gold and mid lane against three crowd control heroes, unless they suppress.
     if (r.loadoutSwaps.spell && r.spell.slug === 'purify' && n('heavyCC') < 3 && !manual.has('heavyCC') && threat.severity.heavyCC < 1) note('Purify without crowd control', '');
     if (['Gold', 'Mid'].includes(lane) && !['tank', 'support'].includes(type) && n('heavyCC') >= 3 && !threat.active.has('suppress') && r.spell.slug !== 'purify') note('no Purify against three crowd control heroes', r.spell.slug);
+    // The jungler always has Retribution and nobody else does. Purify and Aegis go when a full enemy team doesn't call for them.
+    if ((r.spell.slug === 'retribution') !== (lane === 'Jungle')) note('Retribution belongs to the jungle, always', r.spell.slug);
+    const burstHeroes = new Set([...threat.who.physBurst, ...threat.who.magicBurst]).size;
+    if (threat.count === 5 && !marked.length && !Object.keys(fed).length) {
+      if (r.spell.slug === 'purify' && n('heavyCC') < 2) note('Purify against one crowd control hero or none', `${threat.who.heavyCC}`);
+      if (r.spell.slug === 'aegis' && !burstHeroes) note('Aegis without a burst hero', '');
+      if (e.computeCounterBuild(slug, lane, [], {}, false, 'auto', []).spell.slug === 'purify' && n('heavyCC') >= 2 && r.spell.slug !== 'purify') note('Purify given up against crowd control', r.spell.slug);
+    }
     // 6. Finished items that can be bought together, and swaps that name an enemy.
     if (new Set(items).size !== 6) note('not six different items', `${items}`);
     if (items.some(s => !e.isFinished(s) && !hero.builds.some(b => b.items.some(i => (i.slug || i) === s)))) note('an unfinished item', `${items}`);

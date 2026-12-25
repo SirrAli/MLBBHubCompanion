@@ -3,6 +3,7 @@
 // Spells that only add damage or speed, so a defensive one may take their place. Flicker stays: it is an escape already.
 const SPELLS_TO_GIVE_UP = new Set(['inspire', 'execute', 'flameshot', 'sprint', 'arrival']);
 const BURST_TEAM = 3, TANK_TEAM = 3, CONTROL_TEAM = 3;
+const DRAFT_SIZE = 5, PURIFY_LINE = 2;   // a build with Purify keeps it from this many heavy crowd control enemies on
 
 /** Changes the talents in place and returns what changed, as { slot, from, to, reason }. */
 function counterTalents({ hero, lane, emblem, spell, threat, manual, magic, isFrontline }) {
@@ -32,20 +33,37 @@ function counterTalents({ hero, lane, emblem, spell, threat, manual, magic, isFr
 
 const burstNames = threat => [...new Set([...threat.who.magicBurst, ...threat.who.physBurst])];
 
-/** The spell for this draft and why, or null to keep the one the build has. */
-function counterSpell({ lane, spell, threat, manual, isFrontline, hero }) {
-  if (lane === 'Jungle') return null;
+/** The spell for this draft and why, or null to keep the one the build has. `usual` is the spell of the hero's usual build. */
+function counterSpell({ lane, spell, usual, threat, manual, isFrontline, hero, enemies, magic }) {
+  if (lane === 'Jungle') return null;   // always Retribution
   const control = manual.has('heavyCC') || threat.who.heavyCC.length >= CONTROL_TEAM || (threat.active.has('heavyCC') && threat.severity.heavyCC >= 1);
   const carry = !isFrontline && (lane === 'Gold' || lane === 'Mid' || (lane === 'EXP' && !['vengeance', 'petrify', 'arrival', 'revitalize'].includes(spell.slug) && (hero.stats?.durability || 50) < 60));
-  if (!carry) return null;
   // Purify does nothing against suppression, so it is no answer to a team that relies on it.
-  if (control && !threat.active.has('suppress') && spell.slug !== 'purify') {
+  if (carry && control && !threat.active.has('suppress') && spell.slug !== 'purify') {
     return { slug: 'purify', name: 'Purify', reason: `removes crowd control, vs ${manual.has('heavyCC') ? 'the threat you marked' : countEnemies(threat, 'heavyCC')}` };
   }
-  const burst = burstNames(threat);
-  if (SPELLS_TO_GIVE_UP.has(spell.slug) && (burst.length >= BURST_TEAM || threat.fedPhys || manual.has('physBurst') || manual.has('magicBurst'))) {
+  const burst = burstNames(threat), burstMarked = manual.has('physBurst') || manual.has('magicBurst'), idle = idlePurify(spell, threat, manual);
+  if (((carry && SPELLS_TO_GIVE_UP.has(spell.slug)) || idle) && (burst.length >= BURST_TEAM || threat.fedPhys || burstMarked)) {
     const who = burst.length >= BURST_TEAM ? `${burst.length} burst heroes (${burst.join(', ')})` : (threat.fedPhys ? 'a fed enemy' : 'the threat you marked');
-    return { slug: 'aegis', name: 'Aegis', reason: `a shield, vs ${who}` };
+    return { slug: 'aegis', name: 'Aegis', reason: `a shield, vs ${who}${idle ? `. ${idle}` : ''}` };
+  }
+  if (idle) {
+    const assassins = enemies.map(getHero).filter(h => h && (h.role || []).includes('Assassin')).map(h => h.name);
+    if (assassins.length >= 2) return { slug: 'flicker', name: 'Flicker', reason: `an escape, vs ${assassins.length} assassins (${assassins.join(', ')}). ${idle}` };
+    if (usual.slug !== 'purify') return { ...usual, reason: idle };
+    if (!magic && hero.role?.[0] === 'Marksman' && AS_BASIC_HEROES.has(hero.slug)) return { slug: 'inspire', name: 'Inspire', reason: `more Attack Speed. ${idle}` };
+    return { slug: 'flicker', name: 'Flicker', reason: idle };
+  }
+  if (spell.slug === 'aegis' && threat.count === DRAFT_SIZE && !burst.length && !threat.fedPhys && !burstMarked) {
+    return { slug: 'flicker', name: 'Flicker', reason: 'Aegis is for burst, and no enemy here is a burst hero' };
   }
   return null;
+}
+
+/** Why Purify is wasted on this team, or null when it isn't. Enemies not picked yet may still bring crowd control. */
+function idlePurify(spell, threat, manual) {
+  if (spell.slug !== 'purify' || manual.has('heavyCC')) return null;
+  const who = threat.who.heavyCC, count = who.length + who.filter(n => n.endsWith(', fed')).length;   // a fed enemy counts as two
+  if (count + DRAFT_SIZE - threat.count >= PURIFY_LINE) return null;
+  return `Purify is for crowd control, and ${who.length ? `only ${who[0]} has a lot of it` : 'no enemy here has a lot of it'}`;
 }

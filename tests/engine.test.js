@@ -326,7 +326,7 @@ test('against real teams every swap names an enemy, and the items the hero is bu
   for (const hero of H) for (const lane of e.getHeroLanes(hero)) for (let i = 0; i < 4; i++) {
     const enemies = e.LANES.map(l => { const p = H.filter(h => h.lane.includes(l) && h !== hero); return p[rnd(p.length)]; }), foes = enemies.map(h => h.slug);
     const r = e.computeCounterBuild(hero.slug, lane, foes, {}, false, 'auto', []), label = `${hero.slug} ${lane} vs ${foes}`;
-    const changed = [...r.swaps, ...r.loadoutSwaps.talents.filter(c => !/Purify/.test(c.reason)), ...(r.loadoutSwaps.spell ? [r.loadoutSwaps.spell] : [])];
+    const changed = [...r.swaps, ...r.loadoutSwaps.talents.filter(c => !/Purify/.test(c.reason)), ...(r.loadoutSwaps.spell && !/no enemy here/.test(r.loadoutSwaps.spell.reason) ? [r.loadoutSwaps.spell] : [])];
     changed.forEach(c => assert.ok(enemies.some(h => c.reason.includes(h.name)), `${label}: ${c.reason}`));
     assert.ok(r.swaps.filter(x => !e.BOOTS_SLUGS.has(x.item) && !/guide pick|damage to defend against/.test(x.reason)).length <= 2, label);
     // Items that nearly every pro build of the hero has.
@@ -529,4 +529,27 @@ test('between Tough and Warrior Boots the threat with more enemies decides, and 
   assert.equal(more, 'warrior-boots');
   assert.match(because, /vs 4 physical heroes \(.*more than 3 crowd control heroes \(/);
   assert.equal(run(['tigreal', 'chou', 'franco', 'eudora', 'claude'], { claude: true })[0], 'warrior-boots');
+});
+
+test('Purify and Aegis go when the enemy team does not call for them, and the jungler keeps Retribution', () => {
+  const e = load(), play = (hero, lane, foes, marked = [], fed = {}) => { const r = e.computeCounterBuild(hero, lane, foes, fed, false, 'auto', marked); return [r.spell.slug, r.loadoutSwaps.spell]; };
+  const none = ['layla', 'clint', 'bruno', 'esmeralda', 'thamuz'], spell = (...a) => play(...a)[0];
+  const calm = e.analyzeEnemies(none, {}, []);
+  assert.equal(calm.who.heavyCC.length, 0);
+  assert.equal(new Set([...calm.who.physBurst, ...calm.who.magicBurst]).size, 1);
+  // Nobody controls: attack speed for those who live off basic attacks, Flicker for the others.
+  for (const [hero, lane, want] of [['melissa', 'Gold', 'inspire'], ['claude', 'Gold', 'inspire'], ['harith', 'Gold', 'flicker'], ['kimmy', 'Gold', 'flicker'], ['lylia', 'Mid', 'flicker'], ['zhuxin', 'Mid', 'flicker'], ['estes', 'Roam', 'flicker']]) {
+    assert.equal(spell(hero, lane, none), want, hero);
+    assert.equal(play(hero, lane, none)[1].from, 'Purify', hero);
+    assert.equal(spell(hero, lane, ['tigreal', 'atlas', ...none.slice(2)]), 'purify', `${hero} against two`);
+    assert.equal(spell(hero, lane, none.slice(0, 3)), 'purify', `${hero} before the draft is over`);
+    assert.equal(spell(hero, lane, none, ['heavyCC']), 'purify', `${hero}, marked by hand`);
+  }
+  assert.equal(spell('melissa', 'Gold', ['tigreal', ...none.slice(1)]), 'inspire', 'one is not enough');
+  assert.equal(spell('melissa', 'Gold', ['tigreal', ...none.slice(1)], [], { tigreal: true }), 'purify', 'one who is fed counts as two');
+  assert.equal(spell('melissa', 'Gold', none, ['physBurst']), 'aegis');
+  assert.equal(spell('melissa', 'Gold', ['hayabusa', 'ling', 'layla', 'bruno', 'esmeralda']), 'flicker', 'two assassins');
+  assert.equal(spell('melissa', 'Gold', ['layla', 'bruno', 'miya', 'hanabi', 'esmeralda']), 'inspire');
+  assert.equal(spell('hanabi', 'Gold', ['layla', 'bruno', 'miya', 'irithel', 'esmeralda']), 'flicker', 'Aegis without burst');
+  for (const foes of [none, ['tigreal', 'atlas', 'chou', 'eudora', 'franco']]) for (const marked of [[], ['heavyCC'], ['physBurst']]) assert.equal(spell('ling', 'Jungle', foes, marked), 'retribution');
 });
