@@ -374,7 +374,7 @@ test('defense against a kind of damage nobody on their team deals makes room, bu
   e.state.db.proItems = { heroes: {} };
   e.addHero({ slug: 'me', name: 'Me', role: ['Tank'], lane: ['Roam'], builds: [build(kit, { roleContext: 'Roam' })] });
   const run = foes => e.computeCounterBuild('me', 'Roam', foes, {}, false, 'b1', []);
-  const mages = run(['eudora', 'kagura', 'gord', 'valir', 'vexana']);
+  const mages = run(['eudora', 'kagura', 'aurora', 'pharsa', 'vexana']);
   assert.ok(mages.items.includes('antique-cuirass') && !mages.items.includes('chastise-pauldron'), `${mages.items}`);
   assert.match(mages.swaps.find(s => s.from === 'Chastise Pauldron').reason, /no physical damage to defend against, vs 5 magic heroes \(Eudora/);
   assert.ok(run(['eudora', 'kagura', 'gord', null, null]).items.includes('chastise-pauldron'));
@@ -387,7 +387,7 @@ test('Winter Crown alone is no answer to magic damage that keeps coming, so magi
   e.addHero({ slug: 'me', name: 'Me', role: ['Mage'], lane: ['Mid'], builds: [build(kit, { roleContext: 'Mid' })] });
   const magicSpare = foes => e.computeCounterBuild('me', 'Mid', foes, {}, false, 'b1', []).spareItems.find(x => x.tag === 'MAGIC')?.item;
   assert.equal(magicSpare(['eudora', 'kagura', null, null, null]), undefined);
-  assert.equal(magicSpare(['valir', 'esmeralda', null, null, null]), 'athenas-shield');
+  assert.equal(magicSpare(['valir', 'esmeralda', null, null, null]), 'radiant-armor');
 });
 
 test('Malefic Roar takes the place of Malefic Gun against a fed tank, not against every team with tanks', () => {
@@ -467,4 +467,52 @@ test('Demon Hunter Sword comes in against three tanks for heroes who hurt with b
   for (const hero of ['brody', 'beatrix']) { assert.ok(has(hero, tanks), hero); assert.ok(!has(hero, squishy), hero); }
   for (const hero of ['brody', 'beatrix', 'bruno', 'layla', 'wanwan', 'irithel']) assert.ok(has(hero, squishy, ['tanks']), `${hero}, marked`);
   for (const hero of ['clint', 'natan', 'kimmy']) assert.ok(!has(hero, tanks, ['tanks']), hero);
+});
+
+test('boots follow what the hero buys: a one-sided draft or a marked threat moves them, a mixed one does not', () => {
+  const e = load(), boots = (hero, lane, foes, marked = []) => e.computeCounterBuild(hero, lane, foes, {}, false, 'auto', marked).items.find(s => e.BOOTS_SLUGS.has(s));
+  const usual = boots('hayabusa', 'Jungle', []), control = ['atlas', 'tigreal', 'kagura', 'chou', 'miya'];
+  assert.equal(usual, 'magic-boots');
+  assert.equal(boots('hayabusa', 'Jungle', ['ruby', 'fanny', 'eudora', 'claude', 'tigreal']), usual);
+  assert.equal(boots('hayabusa', 'Jungle', control, ['heavyCC']), 'tough-boots');
+  assert.equal(boots('hayabusa', 'Jungle', ['gusion', 'kagura', 'eudora', 'valir', 'harith']), 'tough-boots');
+});
+
+test('every hero has an answer to magic damage that keeps coming, in the build or among the spares', () => {
+  const e = load(), foes = ['valir', 'harley', 'zhask', 'chou', 'claude'];
+  assert.deepEqual(e.analyzeEnemies(foes, {}, []).who.magicDps.length, 3);
+  for (const h of e.state.db.heroes.filter(h => !foes.includes(h.slug))) for (const lane of e.getHeroLanes(h)) {
+    const r = e.computeCounterBuild(h.slug, lane, foes, {}, false, 'auto', []);
+    assert.ok([...r.items, ...r.spareItems.map(s => s.item)].some(s => e.answersOf(s).includes('magicDps') && !e.BOOTS_SLUGS.has(s)), `${h.slug} ${lane}: ${r.items}`);
+  }
+});
+
+test('marksmen who hurt with skills or magic are not answered as basic attackers', () => {
+  const e = load(), who = slug => e.analyzeEnemies([slug], {}, []).who;
+  for (const slug of ['clint', 'brody', 'granger']) assert.deepEqual([who(slug).asBasic.length, who(slug).physBurst.length], [0, 1], slug);
+  for (const slug of ['kimmy', 'natan']) assert.deepEqual([who(slug).asBasic.length, who(slug).physBurst.length, who(slug).magicDps.length], [0, 0, 1], slug);
+  for (const slug of ['miya', 'claude', 'karrie']) assert.equal(who(slug).asBasic.length, 1, slug);
+});
+
+test('a counter does not bring items whose stats the hero cannot use', () => {
+  const e = load({ names: 'getHeroTraits' }), foes = ['saber', 'fanny', 'eudora', 'claude', 'tigreal'];
+  for (const h of e.state.db.heroes.filter(h => !foes.includes(h.slug))) for (const lane of e.getHeroLanes(h)) {
+    const own = new Set([...h.builds.flatMap(b => b.items.map(i => i.slug || i)), ...Object.keys(e.state.db.proItems.heroes[h.slug]?.[lane]?.[1] || {})]);
+    for (const { item } of e.computeCounterBuild(h.slug, lane, foes, {}, false, 'auto', []).swaps) {
+      const { stats = {} } = e.state.itemMap.get(item);
+      assert.ok(own.has(item) || !(e.getHeroTraits(h).magic ? stats.physatk : stats.magicpower), `${h.slug} ${lane}: ${item}`);
+    }
+  }
+});
+
+test('a hero who loses to the enemy team gives way to one who does not, unless much stronger', () => {
+  const e = load(), base = { lane: ['EXP'], pickRate: 5 };
+  const vs = pp => ({ thisHeroCounters: pp > 0 ? [{ heroSlug: 'foe', advantagePp: pp }] : [], countersThisHero: pp < 0 ? [{ heroSlug: 'foe', advantagePp: -pp }] : [] });
+  e.addHero({ slug: 'foe', name: 'Foe' });
+  e.addHero({ ...base, slug: 'loser', name: 'Loser', winRate: 70, counterData: vs(-1) });
+  e.addHero({ ...base, slug: 'holds', name: 'Holds', winRate: 67.5, counterData: vs(0.5) });
+  const order = () => e.recommendCounters('EXP', ['foe', null, null, null, null], {}, null, false, false, false, []).map(p => p.hero.slug).slice(0, 2);
+  assert.deepEqual(order(), ['holds', 'loser']);
+  e.state.heroMap.get('loser').winRate = 75;
+  assert.deepEqual(order(), ['loser', 'holds']);
 });

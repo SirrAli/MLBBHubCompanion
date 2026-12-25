@@ -29,7 +29,7 @@ for (const { slug } of heroes) for (const lane of e.getHeroLanes(e.state.heroMap
   let r;
   try { r = e.computeCounterBuild(slug, lane, foes, fed, false, 'auto', []); } catch (err) { note(wrong, `crash: ${err.message}`, slug); continue; }
   builds++;
-  const { items, spareItems, threat } = r, has = (list, k) => list.some(s => (e.ITEM_ANSWERS[s] || []).includes(k)), spares = spareItems.map(s => s.item);
+  const { items, spareItems, threat } = r, has = (list, k) => list.some(s => e.answersOf(s).includes(k)), spares = spareItems.map(s => s.item);
   if (new Set(items).size !== 6) note(wrong, 'not six different items', slug);
   if (items.some(a => items.some(b => e.clashes(a, b)))) note(wrong, 'items that cannot be worn together', slug);
   if (spareItems.some(s => !items.includes(s.replace))) note(wrong, 'a spare for an item that is not in the build', slug);

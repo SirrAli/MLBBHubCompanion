@@ -44,7 +44,7 @@ const GAINS_LIFESTEAL = /gains?[^.]*?(\d+)%[^.%]*(?:Lifesteal|Spell Vamp)/i, NOT
 /** Lifesteal and spell vamp an item gives, in percent. Some items name it only in their text. */
 function itemLifesteal(slug) {
   const { stats = {}, searchText = '' } = getItem(slug) || {};
-  return Math.max(stats.lifesteal || 0, stats.spellvamp || 0, ...[...searchText.matchAll(/(\d+)% (?:hybrid )?(?:lifesteal|spell vamp)/gi)].map(m => Number(m[1])));
+  return Math.max(stats.lifesteal || 0, stats.spellvamp || 0, stats.hybridsteal || 0, ...[...searchText.matchAll(/(\d+)% (?:hybrid )?(?:lifesteal|spell vamp)/gi)].map(m => Number(m[1])));
 }
 
 /** How much anti-heal takes from this hero: 2 for a healer of the team, about 1 for one who lives off healing, 0.5 for some of it. */
@@ -96,8 +96,10 @@ function analyzeEnemies(enemies, fedMap, manualThreats) {
     const r = h.role || [], sp = (h.specialty || []).join(' ').toLowerCase(), tr = getHeroTraits(h);
     const cc = h.stats?.controlEffect || 0;
     const isDamage = r.some(x => x === 'Mage' || x === 'Assassin' || x === 'Marksman' || x === 'Fighter');
-    const mB = tr.magic && (MAGIC_BURST_HEROES.has(slug) || (r.includes('Mage') && sp.includes('burst')));
+    const mB = tr.magic && !MAGIC_DPS_HEROES.has(slug) && (MAGIC_BURST_HEROES.has(slug) || (r.includes('Mage') && sp.includes('burst')));
     const mD = tr.magic && !mB && isDamage;
+    const skillShooter = SKILL_MARKSMEN.has(slug), dives = !tr.magic && (r.includes('Assassin') || (r.includes('Fighter') && sp.includes('burst')));
+    const basic = !tr.magic && !skillShooter && (AS_BASIC_HEROES.has(slug) || r.includes('Marksman'));
     if (tr.magic) { info.magic += w; if (mB) info.magicBurst += w; else if (mD) info.magicDps += w; if (fed && isDamage) info.fedMagic = true; }
     else info.physical += w;
     info.tanks += w * tr.tank;
@@ -107,14 +109,14 @@ function analyzeEnemies(enemies, fedMap, manualThreats) {
     info.healing += w * tr.healing;
     if (fed && tr.healing >= 1) info.fedHealer = true;
     if (!tr.magic) {
-      if (r.includes('Assassin') || (r.includes('Fighter') && sp.includes('burst'))) { info.physBurst += w; if (fed) info.fedPhys = true; }
+      if (dives || skillShooter) { info.physBurst += w; if (fed) info.fedPhys = true; }
       else if (r.includes('Marksman') && sp.includes('burst')) info.physBurst += w * 0.5;
     }
-    if (AS_BASIC_HEROES.has(slug) || r.includes('Marksman')) { info.asBasic += w; if (fed && !tr.magic) info.fedPhys = true; }
+    if (basic) { info.asBasic += w; if (fed) info.fedPhys = true; }
     if (cc >= 65 || sp.includes('control')) info.heavyCC += w;
     if (tr.suppress) { info.suppress += 1; info.suppressNames.push(h.name); }
     const has = { healing: tr.healing > 0, magic: tr.magic, magicBurst: mB, magicDps: mD, physical: !tr.magic,
-      physBurst: !tr.magic && (r.includes('Assassin') || (r.includes('Fighter') && sp.includes('burst'))), asBasic: AS_BASIC_HEROES.has(slug) || r.includes('Marksman'),
+      physBurst: dives || (!tr.magic && skillShooter), asBasic: basic,
       tanks: tr.tank === 1, heavyCC: cc >= 65 || sp.includes('control') };
     Object.keys(has).forEach(k => { if (has[k]) info.who[k].push(h.name + (fed ? ', fed' : '')); });
   });

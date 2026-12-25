@@ -4,7 +4,7 @@
 // explained with it than without (log-likelihood; below 0 the pair is noise and should be left out).
 const load = require('../tests/load_engine'), { games } = require('./measure');
 const PAIRS = {
-  'sea-halberd': ['healers'], 'glowing-wand': ['healers'], 'dominance-ice': ['healers', 'magic'], 'malefic-roar': ['tanks'], 'malefic-gun': ['tanks'],
+  'sea-halberd': ['healers'], 'glowing-wand': ['healers'], 'dominance-ice': ['healers', 'magic'], 'malefic-roar': ['tanks'], 'malefic-gun': ['tanks'], 'divine-glaive': ['tanks'], 'wishing-lantern': ['tanks'], 'demon-hunter-sword': ['tanks'], 'blood-wings': ['magicBurst', 'physBurst'],
   'athenas-shield': ['magicBurst'], 'radiant-armor': ['magic'], 'rose-gold-meteor': ['magicBurst'], 'winter-crown': ['magicBurst', 'physBurst'],
   'wind-of-nature': ['magic'], 'antique-cuirass': ['magic'], 'brute-force-breastplate': ['magic'], 'chastise-pauldron': ['asBasic'], 'blade-armor': ['asBasic'],
   'immortality': ['physBurst'], 'tough-boots': ['magicBurst', 'heavyCC'], 'warrior-boots': ['magic'], 'rapid-boots': ['magic', 'heavyCC']

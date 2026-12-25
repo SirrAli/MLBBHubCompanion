@@ -42,17 +42,25 @@ const SUPPRESS_HEROES = new Set(['franco','barats']);
 const ITEM_ANSWERS = {
   'sea-halberd':['antiHeal'], 'glowing-wand':['antiHeal'], 'dominance-ice':['antiHeal'],
   'malefic-roar':['tanks'], 'malefic-gun':['tanks'], 'demon-hunter-sword':['tanks'], 'divine-glaive':['tanks'], 'genius-wand':['tanks'],
-  'athenas-shield':['magicBurst'], 'rose-gold-meteor':['magicBurst'], 'radiant-armor':['magicDps'],
+  'athenas-shield':['magicBurst'], 'rose-gold-meteor':['magicBurst','magicDps'], 'radiant-armor':['magicDps'],
   'winter-crown':['physBurst','magicBurst','asBasic'], 'wind-of-nature':['physBurst','asBasic'], 'antique-cuirass':['physBurst'],
   'blade-armor':['asBasic'], 'chastise-pauldron':['asBasic'],
   'tough-boots':['heavyCC','magicBurst','magicDps'], 'warrior-boots':['physBurst','asBasic']
 };
+// Good against a threat too, but bought for other reasons as well, so such an item is never idle.
+const ITEM_HELPS = { 'blood-wings':['magicDps'], 'wishing-lantern':['tanks'] };
 const ITEM_CHOICES = {};
 Object.entries(ITEM_ANSWERS).forEach(([item, threats]) => threats.forEach(k => (ITEM_CHOICES[k] = ITEM_CHOICES[k] || []).push(item)));
+Object.entries(ITEM_HELPS).forEach(([item, threats]) => threats.forEach(k => ITEM_CHOICES[k].push(item)));
+/** The threats an item is good against. */
+const answersOf = slug => ITEM_ANSWERS[slug] || ITEM_HELPS[slug] || [];
 const ANSWER_REASON = {
   antiHeal:'cuts enemy healing and shields', tanks:'gets through their defense', magicBurst:'survives magic burst',
   magicDps:'Magic Defense against sustained damage', physBurst:'survives physical dive', asBasic:'answers basic-attack carries', heavyCC:'shortens crowd control'
 };
+// Where the item does something else than the line above says.
+const ITEM_REASON = { 'rose-gold-meteor': 'a shield when you drop low, against magic damage', 'blood-wings': 'a shield that comes back, against magic damage', 'wishing-lantern': 'hits for a share of their HP',
+  'demon-hunter-sword': 'basic attacks take a share of their HP' };
 const ANSWER_SHORT = {
   antiHeal:'vs healing', tanks:'vs tanks', magicBurst:'vs magic burst', magicDps:'vs magic damage',
   physBurst:'vs dive', asBasic:'vs basic attacks', heavyCC:'vs crowd control'
@@ -62,9 +70,13 @@ const PATH_NAME_WORDS = {
   physBurst:/dive|surviv|safe|defens|anti.?burst/i, asBasic:/anti.?(?:marksman|attack)/i, heavyCC:/\bcc\b|control|tenac/i
 };
 const HEAL_SHIELD_HEROES = new Set(['estes','angela','floryn','rafaela','mathilda','minotaur','diggie','lolita','uranus','esmeralda','yu-zhong','ruby','alice','alpha','thamuz','cici','fredrinn','hylos','alucard','balmond','terizla','lapu-lapu','dyrroth','khaleed','x-borg','lukas','suyou','kalea','gatotkaca','belerick','hanabi','freya']);
-const MAGIC_DPS_HEROES = new Set(['change','chang-e','yve','zhask','kimmy','natan','harith','lunox','cyclops','valir','gord','zhuxin','alice','esmeralda','lylia','odette','julian','aamon']);
-const MAGIC_BURST_HEROES = new Set(['eudora','kagura','kadita','aurora','pharsa','vale','vexana','novaria','xavier','cecilion','gusion','karina','selena','harley','joy','valentina','luo-yi','guinevere','silvanna']);
+// Magic damage that keeps coming (Radiant Armor) or lands at once (Athena's Shield). A hero in both counts as the first.
+const MAGIC_DPS_HEROES = new Set(['change','chang-e','yve','zhask','kimmy','natan','harith','cyclops','valir','gord','zhuxin','alice','esmeralda','lylia','odette','julian','harley','joy','guinevere','silvanna','edith']);
+const MAGIC_BURST_HEROES = new Set(['eudora','kagura','kadita','aurora','pharsa','vale','vexana','novaria','xavier','cecilion','gusion','karina','selena','valentina','luo-yi','aamon','lunox','bane','faramis','nana']);
 const GOLD_NON_MM_ALLOW = new Set(['harith','lunox','alice','ruby','bane','freya']);
 const AS_BASIC_HEROES = new Set(['miya','moskov','claude','karrie','wanwan','melissa','hanabi','layla','bruno','natan','irithel','sun','argus','zilong','freya','masha','roger','aulus','ling','obsidia']);
+// Marksmen whose skills do the damage: slower attacks hardly stop them. In MPL games teams buy Chastise Pauldron
+// against Clint in 22% and Brody in 37%, against 70-92% for the marksmen above.
+const SKILL_MARKSMEN = new Set(['brody','clint','granger','yi-sun-shin']);
 // Weaker estimates still count in the score but are too unsure to show as a reason.
 const EST_SHOWN = 0.5;

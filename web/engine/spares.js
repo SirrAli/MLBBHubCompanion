@@ -3,14 +3,14 @@
 const SPARE_NEEDS = [
   { tag: 'HEAL', threats: ['antiHeal'], traits: ['healing'], items: [...LIFEBANE_SLUGS], met: [...LIFEBANE_SLUGS],
     usual: { tank: ['dominance-ice'], magic: ['glowing-wand'], physical: ['sea-halberd'] }, when: 'Use when their healing, lifesteal or shields undo your damage' },
-  // Rose Gold Meteor helps against magic, but it is no magic defense item, so the real one is still offered next to it.
-  { tag: 'MAGIC', threats: ['magicBurst', 'magicDps'], traits: ['magicBurst', 'magicDps'], items: ['athenas-shield', 'radiant-armor', 'rose-gold-meteor', 'winter-crown'], met: ['athenas-shield', 'radiant-armor', 'winter-crown'],
-    usual: { tank: ['athenas-shield', 'radiant-armor'], magic: ['winter-crown', 'athenas-shield'], physical: ['rose-gold-meteor', 'athenas-shield'] }, when: 'Use when magic damage is what kills you' },
+  // Rose Gold Meteor and Blood Wings help against magic, but they are no magic defense items, so a real one is still offered next to them.
+  { tag: 'MAGIC', threats: ['magicBurst', 'magicDps'], traits: ['magicBurst', 'magicDps'], items: ['athenas-shield', 'radiant-armor', 'rose-gold-meteor', 'winter-crown', 'blood-wings'], met: ['athenas-shield', 'radiant-armor', 'winter-crown'],
+    usual: { tank: ['athenas-shield', 'radiant-armor'], magic: ['winter-crown', 'radiant-armor', 'athenas-shield'], physical: ['rose-gold-meteor', 'athenas-shield'] }, when: 'Use when magic damage is what kills you' },
   // Malefic Gun and Malefic Roar both ignore 30% of defense, but only the Roar ignores more as the enemy stacks it.
   { tag: 'TANKS', threats: ['tanks'], traits: ['tanks'], items: ['malefic-roar', 'divine-glaive', 'genius-wand'], met: ['malefic-roar', 'divine-glaive', 'genius-wand'],
     usual: { tank: [], magic: ['divine-glaive'], physical: ['malefic-roar'] }, when: 'Use when they stack defense and your damage stops going through' },
   { tag: 'PHYS', threats: ['physBurst', 'asBasic'], traits: ['physBurst', 'asBasic'], items: ['wind-of-nature', 'antique-cuirass', 'chastise-pauldron', 'blade-armor', 'winter-crown'], met: ['wind-of-nature', 'antique-cuirass', 'chastise-pauldron', 'blade-armor', 'winter-crown'],
-    usual: { tank: ['antique-cuirass', 'blade-armor'], magic: ['winter-crown'], physical: ['wind-of-nature'] }, when: 'Use when an assassin, fighter or marksman is what kills you' }
+    usual: { tank: ['antique-cuirass', 'blade-armor'], magic: ['winter-crown'], physical: ['wind-of-nature', 'winter-crown'] }, when: 'Use when an assassin, fighter or marksman is what kills you' }
 ];
 // Nearly every draft has tanks, so they count for less when the spares are put in order.
 const TANKS_COMMON = 0.75;
@@ -70,8 +70,10 @@ function pickSpares({ hero, lane, enemies, path, items, coreSet, appliedSpares, 
   SPARE_NEEDS.filter(n => n.usual[type].length && !items.some(s => meets(n, s))).forEach(n => {
     const who = (enemies || []).filter(s => { const t = getHero(s) && analyzeEnemies([s], {}, []); return t && n.traits.some(k => t[k] >= (k === 'healing' ? 0.5 : 1)) && !(n.tag === 'TANKS' && getHero(s).role?.[0] === 'Support'); }).map(s => getHero(s).name);
     const when = `${n.when}${who.length ? ` (${who.join(', ')})` : ''}.`;
-    const bought = n.items.filter(s => fit(s) >= 0.02).sort((a, b) => fit(b) - fit(a));
-    [...bought, ...n.usual[type]].some(s => add(s, n.tag, urgency(n.threats), when));
+    // First what is good against the kind of threat this team has, then what the hero buys most.
+    const fits = s => suitsHero(s, hero, lane, magic), right = s => answersOf(s).some(k => n.threats.includes(k) && threat.active.has(k));
+    const bought = n.items.filter(s => fits(s) && fit(s) >= 0.02).sort((a, b) => right(b) - right(a) || fit(b) - fit(a));
+    [...bought, ...n.usual[type].filter(fits).sort((a, b) => right(b) - right(a))].some(s => add(s, n.tag, urgency(n.threats), when));
   });
   if (manyTanks(threat, threat.manual) && !items.includes(TANK_SHREDDER) && suitsShredder(hero, lane, magic)) {
     add(TANK_SHREDDER, 'TANKS', urgency(['tanks']), `Use when basic attacks have to bring down high HP${threat.who.tanks.length ? ` (${threat.who.tanks.join(', ')})` : ''}.`);
