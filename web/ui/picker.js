@@ -44,7 +44,7 @@ function openNextEnemyPicker() {
 // The first thing a new draft needs is the enemies, so the floating window starts there.
 function offerFirstEnemy() {
   if (!IS_OVERLAY || !state.db || state.lastAnalysis || state.draft.enemies.some(Boolean)) return;
-  if (state.tab !== 'draft' || document.querySelector('[id$="-modal"]:not(.hidden)')) return;
+  if (state.tab !== 'draft' || document.querySelector('div[id$="-modal"]:not(.hidden)')) return;
   openNextEnemyPicker();
 }
 

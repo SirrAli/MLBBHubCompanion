@@ -247,6 +247,18 @@ test('the bar gets every emblem and talent by name, with no label to print over 
   }
 });
 
+test('the skill to raise first follows MLBBHub, and its Indonesian notes stay hidden', () => {
+  const e = load({ ui: ['ui/hud.js', 'ui/cards.js'], names: 'maxesSecondSkillFirst,isIndonesian' });
+  const first = slug => e.maxesSecondSkillFirst(e.state.heroMap.get(slug).skills) ? 2 : 1;
+  assert.equal(first('cyclops'), 2); // "3-2-1", and the note says "Max your second skill first"
+  assert.equal(e.maxesSecondSkillFirst({ upgradePriority: '3-1-2' }), false);
+  assert.equal(e.maxesSecondSkillFirst({ upgradePriority: '3-1-2-0-1/2' }), false);
+  assert.equal(e.maxesSecondSkillFirst({ upgradePriority: '3-2-1-0-1/1' }), true);
+  assert.equal(e.maxesSecondSkillFirst({}), false);
+  assert.ok(e.isIndonesian('Naikkan Ultimate ketika tersedia'));
+  assert.ok(!e.isIndonesian('Max your second skill first, then your first skill.'));
+});
+
 test('every spare names an item of the build on screen, for every hero, lane and swap already made', () => {
   const e = load(), H = e.state.db.heroes, pools = e.LANES.map(l => H.filter(h => h.lane.includes(l)));
   let s = 5; const rnd = n => (s = (s * 16807) % 2147483647) % n;

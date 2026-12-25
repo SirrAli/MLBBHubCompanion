@@ -328,7 +328,7 @@ body.overlay-compact #draft-top-grid { gap: 8px !important; }
     display: grid !important; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) !important;
     gap: 0.65rem !important; align-items: stretch !important;
   }
-  body.overlay-compact #draft-top-grid.setup-collapsed { display: flex !important; flex-direction: column !important; gap: 0.5rem !important; }
+  body.overlay-compact #draft-top-grid.setup-collapsed { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0.5rem !important; }
   body.overlay-compact #draft-left-col, body.overlay-compact #draft-right-col { grid-column: auto / auto !important; }
   body.overlay-compact #picker-grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)) !important; gap: 0.35rem !important; padding: 0.45rem 0.55rem !important; }
 }

@@ -2,6 +2,12 @@
 const itemTip = (why, from, proOver) => [from ? `instead of ${from}` : (proOver && `pros prefer it to ${proOver}`), why?.answers, reasonLine(why?.basis)].filter(Boolean).join(' • ');
 const HUD_SPARES = 4; // as many as fit next to six items; app versions before 3.17.0 show only the first
 
+// MLBBHub writes the order as "3-2-1": the ultimate whenever it is ready, then skill 2, then skill 1.
+function maxesSecondSkillFirst(skills) {
+  const order = String(skills?.upgradePriority || ''), one = order.indexOf('1'), two = order.indexOf('2');
+  return two >= 0 && (one < 0 || two < one);
+}
+
 function buildHudPayload(analysis, preferFull) {
   if (!analysis || !analysis.hero) return '';
   const h = analysis.hero;

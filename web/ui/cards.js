@@ -5,12 +5,6 @@ function renderRatingRingCard(label, rawVal, strokeCol, emoji) {
   return `<div class="flex flex-col items-center gap-1"><div class="relative w-[70px] h-[70px] sm:w-[78px] sm:h-[78px] flex items-center justify-center"><svg viewBox="0 0 76 76" class="w-full h-full -rotate-90"><circle cx="38" cy="38" r="${r}" fill="none" stroke="rgba(242, 193, 78,0.14)" stroke-width="5.5" /><circle cx="38" cy="38" r="${r}" fill="none" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset}" class="ring-sweep" style="--circ:${circ.toFixed(2)}" /></svg><span class="absolute inset-0 flex items-center justify-center text-xs sm:text-sm font-black text-champagne pb-1">${val}</span><span class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-obsidian border border-hexGold/55 flex items-center justify-center text-[11px] shadow">${ic(emoji)}</span></div><span class="text-[11px] font-bold text-slate-300 mt-0.5">${esc(label)}</span></div>`;
 }
 
-// MLBBHub writes the order as "3-2-1": the ultimate whenever it is ready, then skill 2, then skill 1.
-function maxesSecondSkillFirst(skills) {
-  const order = String(skills?.upgradePriority || ''), one = order.indexOf('1'), two = order.indexOf('2');
-  return two >= 0 && (one < 0 || two < one);
-}
-
 // MLBBHub's notes for a few heroes are in Indonesian.
 const isIndonesian = text => /\b(dan|yang|untuk|dapat|terlebih|dahulu|ketika|naikkan)\b/i.test(text);
 function renderSkillOrderCard(hero) {

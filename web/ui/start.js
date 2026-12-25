@@ -39,6 +39,7 @@ async function loadDatabase() {
       if (firstLoad) offerFirstEnemy();
     } else {
       switchTab(state.tab);
+      window.appStarted = true;
       silentDailyOtaCheck();
     }
   } catch (err) {

@@ -5,6 +5,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MLBBHub Companion v3.29.0 ULTIMATE — Mobile Legends Builds, 7-Tab Guides, Draft Coach & Overlay</title>
+  <!-- A page that fails to start never reaches its own update check. This gets the repaired version then. -->
+  <script>
+    (function () {
+      if (new URLSearchParams(location.search).get('mode') === 'overlay') return;
+      setTimeout(function () {
+        var bridge = window.AndroidBridge;
+        if (window.appStarted || !bridge || !bridge.syncOtaDatabase) return;
+        try {
+          // The download is several megabytes, so not on every start.
+          if (Date.now() - Number(localStorage.getItem('rescue_update_at') || 0) < 15 * 60 * 1000) return;
+          localStorage.setItem('rescue_update_at', String(Date.now()));
+        } catch (e) { return; }
+        window.onOtaSyncComplete = function (ok) { if (ok) location.reload(); };
+        bridge.syncOtaDatabase('');
+      }, 15000);
+    })();
+  </script>
   <style>
     /* @include styles/fonts.css */
   </style>
