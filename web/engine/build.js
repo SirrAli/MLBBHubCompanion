@@ -18,7 +18,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
   const reasons = [], swaps = [], swappedIdx = new Set(), proPicks = [], loadoutSwaps = { spell: null, talents: [] };
   const customSlots = getCustomSlots(heroSlug);
   const curated = (hero.builds && hero.builds.length) ? hero.builds : [inferFallbackBuild(hero, effLane)];
-  let chosen = curated[0], isCustomSelected = false, usualBoots = null;
+  let chosen = curated[0], isCustomSelected = false, usualBoots = null, usualSpell = null;
 
   if (selectedBuildId && selectedBuildId.startsWith('custom_')) {
     const sIdx = parseInt(selectedBuildId.split('_')[1], 10);
@@ -51,6 +51,7 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     const baseOf = b => { const list = tuned(b); return fixedItems(list).map(s => list.indexOf(s) + s).join(); };
     chosen = bestPath(threat, lanePaths.filter(b => b === usualPath || baseOf(b) === baseOf(usualPath)));
     // The boots have rules of their own, so another path does not change them.
+    usualSpell = usualPath.spell || null;
     if (chosen !== usualPath) usualBoots = tuned(usualPath).find(s => BOOTS_SLUGS.has(s));
     if (chosen !== usualPath) reasons.push({ text: `Path: ${usualPath.name} → ${chosen.name}, which suits this enemy team better`, safe: effSafe1v2 });
   }
@@ -59,7 +60,9 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
   let usualItems = items.slice();
   const coreSet = new Set(chosen.coreItems || []);
   let emblem = chosen.emblem ? JSON.parse(JSON.stringify(chosen.emblem)) : null;
-  let spell = chosen.spell ? Object.assign({}, chosen.spell) : { slug: 'flicker', name: 'Flicker' };
+  // The usual Purify stays or goes by the crowd control they have (counterSpell), not by the path.
+  const pathSpell = usualSpell?.slug === 'purify' ? usualSpell : chosen.spell;
+  let spell = pathSpell ? Object.assign({}, pathSpell) : { slug: 'flicker', name: 'Flicker' };
   let blessing = chosen.blessing ? Object.assign({}, chosen.blessing) : null;
 
   const roles = hero.role || [];
@@ -88,10 +91,14 @@ function computeCounterBuild(heroSlug, lane, enemies, fedMap, safeLane1v2, selec
     if (act.has('suppress')) {
       reasons.push({ text: `⛔ Suppression Warning: Purify cannot cleanse suppression${threat.suppressNames.length ? ` (${threat.suppressNames.join(', ')})` : ''}. Keep your distance and hold Flicker.`, safe: true });
     }
-    const other = counterSpell({ lane: effLane, spell, threat, manual, isFrontline, hero });
+    const other = counterSpell({ lane: effLane, spell, usual: usualSpell || spell, threat, manual, isFrontline, hero, enemies, magic });
     if (other) {
-      loadoutSwaps.spell = { from: spell.name, reason: other.reason };
-      reasons.push({ text: `Battle spell: ${spell.name} → ${other.name}: ${other.reason}`, safe: true });
+      // Back to the usual spell is no swap, although the path chosen for this team names another one.
+      const from = usualSpell || spell;
+      if (other.slug !== from.slug) {
+        loadoutSwaps.spell = { from: from.name, reason: other.reason };
+        reasons.push({ text: `Battle spell: ${from.name} → ${other.name}: ${other.reason}`, safe: true });
+      }
       spell = { slug: other.slug, name: other.name };
     }
     loadoutSwaps.talents = counterTalents({ hero, lane: effLane, emblem, spell, threat, manual, magic, isFrontline });
