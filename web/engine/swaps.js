@@ -183,19 +183,27 @@ function chooseBoots({ hero, lane, items, threat, manual, fit, locked, swap, rea
   const n = trait => threat.who[trait].length, fedMagic = threat.fedMagic, fedPhys = threat.fedPhys;
   const control = n('heavyCC') >= 3, magicTeam = n('magic') >= 4 || n('magicBurst') >= 2 || (n('magic') >= 3 && n('heavyCC') >= 2) || fedMagic;
   const physicalTeam = n('physical') >= 4 || n('physBurst') >= 2 || fedPhys;
-  const marked = k => manual.has(k) ? 'the threat you marked' : '';
-  const tough = marked('heavyCC') || marked('magicBurst') || marked('magicDps') || (control && countEnemies(threat, 'heavyCC')) || (magicTeam && countEnemies(threat, 'magic'));
-  const warrior = marked('physBurst') || marked('asBasic') || (physicalTeam && countEnemies(threat, 'physical'));
-  // Both can apply at once; then the pair the build has already is right.
-  const isTough = Boolean(tough) && !(warrior && worn === 'warrior-boots' && !manual.size), who = isTough ? tough : warrior;
-  const want = isTough ? 'tough-boots' : (warrior ? 'warrior-boots' : null);
-  const text = isTough ? (control || manual.has('heavyCC') ? 'shorter crowd control and Magic Defense' : 'Magic Defense') : 'Physical Defense';
-  // Defense against the kind of damage the enemy hardly has is wasted, so those boots go sooner than ones worn for something else.
-  const line = worn === (isTough ? 'warrior-boots' : 'tough-boots') && !control ? 4 : 5;
-  const oneSided = manual.size || (isTough ? fedMagic || n('heavyCC') >= 4 || n('magic') >= line : fedPhys || n('physical') >= line), suits = want && (manual.size || n(isTough ? 'magic' : 'physical') === 5 || (oneSided && fit(want) >= BOOTS_EVER) || fit(want) >= BOOTS_SHARE * fit(worn));
-  if (want && want !== worn && suits && swap(want, `${text}, vs ${who}`, { short: isTough ? (control ? 'vs crowd control' : 'vs magic damage') : 'vs physical damage' })) return;
+  const marked = (...ks) => ks.some(k => manual.has(k));
+  // Which kind of threat has more enemies behind it. A fed enemy counts as two, and a threat marked by hand goes ahead.
+  const byControl = control && n('heavyCC') >= (magicTeam ? n('magic') + fedMagic : 0), toughMarked = marked('heavyCC', 'magicBurst', 'magicDps'), warriorMarked = marked('physBurst', 'asBasic');
+  const needs = [
+    { boots: 'tough-boots', on: toughMarked || control || magicTeam, count: (toughMarked ? 100 : 0) + (byControl ? n('heavyCC') : n('magic') + fedMagic),
+      who: toughMarked ? 'the threat you marked' : countEnemies(threat, byControl ? 'heavyCC' : 'magic'),
+      text: control || manual.has('heavyCC') ? 'shorter crowd control and Magic Defense' : 'Magic Defense', short: control ? 'vs crowd control' : 'vs magic damage',
+      full: n('magic') === 5, oneSided: fedMagic || n('heavyCC') >= 4 || n('magic') >= (worn === 'warrior-boots' && !control ? 4 : 5) },
+    { boots: 'warrior-boots', on: warriorMarked || physicalTeam, count: (warriorMarked ? 100 : 0) + n('physical') + fedPhys,
+      who: warriorMarked ? 'the threat you marked' : countEnemies(threat, 'physical'), text: 'Physical Defense', short: 'vs physical damage',
+      full: n('physical') === 5, oneSided: fedPhys || n('physical') >= (worn === 'tough-boots' && !control ? 4 : 5) }
+  ].filter(x => x.on).sort((a, b) => b.count - a.count);   // Tough Boots stay first on a tie: they shorten control as well
+  const [first, second] = needs;
+  const suits = x => x.boots === worn || manual.size || x.full || (x.oneSided && fit(x.boots) >= BOOTS_EVER) || fit(x.boots) >= BOOTS_SHARE * fit(worn);
+  const pick = needs.find(suits), want = pick?.boots;
+  const other = pick && (pick === first ? second : first);
+  const versus = !other ? '' : (pick !== first ? `. They have ${other.who} too, but this hero buys ${nameOf(other.boots)} far less often`
+    : `. That counts ${first.count === second.count ? 'as much as' : 'more than'} ${other.who}${first.count === second.count ? ', and Tough Boots help against both control and magic' : ''}`);
+  if (pick && want !== worn && swap(want, `${pick.text}, vs ${pick.who}${versus}`, { short: pick.short })) return;
   if (!threat.count) return;
   reasons.push({ text: want === worn
-    ? `Kept ${nameOf(worn)}: ${text}, vs ${who}`
-    : `Kept ${nameOf(worn)}, the usual boots: ${n('magic')} magic, ${n('physical')} physical, ${n('heavyCC')} with heavy crowd control${want ? `. ${nameOf(want)} would help, but this hero rarely gives up ${nameOf(worn)}` : ''}`, safe: true });
+    ? `Kept ${nameOf(worn)}: ${pick.text}, vs ${pick.who}${versus}`
+    : `Kept ${nameOf(worn)}, the usual boots: ${n('magic')} magic, ${n('physical')} physical, ${n('heavyCC')} with heavy crowd control${first ? `. ${nameOf(first.boots)} would help, but this hero rarely gives up ${nameOf(worn)}` : ''}`, safe: true });
 }

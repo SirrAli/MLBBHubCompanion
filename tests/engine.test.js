@@ -516,3 +516,17 @@ test('a hero who loses to the enemy team gives way to one who does not, unless m
   e.state.heroMap.get('loser').winRate = 75;
   assert.deepEqual(order(), ['loser', 'holds']);
 });
+
+test('between Tough and Warrior Boots the threat with more enemies decides, and Tough Boots win a tie', () => {
+  const e = load(), kit = ['warrior-boots', 'corrosion-scythe', 'demon-hunter-sword', 'golden-staff', 'malefic-gun', 'wind-of-nature'];
+  e.state.db.proItems = { heroes: { me: { Gold: [40, { 'warrior-boots': 22, 'tough-boots': 18, 'corrosion-scythe': 40 }] } } };
+  e.addHero({ slug: 'me', name: 'Me', role: ['Marksman'], lane: ['Gold'], builds: [build(kit, { roleContext: 'Gold' })] });
+  const run = (foes, fed = {}) => { const r = e.computeCounterBuild('me', 'Gold', foes, fed, false, 'b1', []); return [r.items.find(s => e.BOOTS_SLUGS.has(s)), r.reasons.map(x => x.text).find(t => /Boots.*vs \d/.test(t))]; };
+  const [tie, why] = run(['tigreal', 'chou', 'franco', 'eudora', 'claude']);
+  assert.equal(tie, 'tough-boots');
+  assert.match(why, /vs 4 crowd control heroes \(.*as much as 4 physical heroes \(/);
+  const [more, because] = run(['tigreal', 'ruby', 'eudora', 'miya', 'lancelot']);
+  assert.equal(more, 'warrior-boots');
+  assert.match(because, /vs 4 physical heroes \(.*more than 3 crowd control heroes \(/);
+  assert.equal(run(['tigreal', 'chou', 'franco', 'eudora', 'claude'], { claude: true })[0], 'warrior-boots');
+});
