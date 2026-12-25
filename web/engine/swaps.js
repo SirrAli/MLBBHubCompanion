@@ -9,6 +9,14 @@ const MOST_COUNTERS = 2;   // more than this and the build stops being the hero'
 const COUNTER_MIN_FIT = 0.02; // an item bought less than this on the hero gives way to the usual answer for its type
 const ALWAYS_BOUGHT = 0.35; // an item this many of the hero's pro builds have stays too; the answer is offered as a spare instead
 const BOOTS_MIN_FIT = 0.1;     // heroes that hardly ever buy a pair, such as junglers who need Magic Boots, keep theirs in all but one-sided drafts
+const ENEMIES_KNOWN = 4;       // with fewer picked, the missing kind of damage may still come
+
+/** 'physical' or 'magic' for an item that only helps against that kind of damage, or ''. */
+function defenseOnly(slug) {
+  const against = BOOTS_SLUGS.has(slug) ? [] : ITEM_ANSWERS[slug] || [];
+  if (!against.length) return '';
+  return against.every(k => k === 'physBurst' || k === 'asBasic') ? 'physical' : (against.every(k => k === 'magicBurst' || k === 'magicDps') ? 'magic' : '');
+}
 
 /** "3 magic heroes (Kagura, Valir, Vale)" */
 function countEnemies(threat, trait) {
@@ -52,9 +60,9 @@ function counterEnemies({ hero, lane, enemies, path, items, threat, manual, safe
     const options = open.length || !byHand ? open : free;
     return options.length ? items.indexOf(options.sort((a, b) => idle(b) - idle(a) || fit(a) - fit(b))[0]) : -1;
   };
-  const swap = (s, reason, { safe, short, byHand } = {}) => {
+  const swap = (s, reason, { safe, short, byHand, out } = {}) => {
     if (items.includes(s)) { locked.add(s); return true; }
-    const idx = placeFor(s, byHand);
+    const idx = out ? (fitsInPlaceOf(s, out, items) ? items.indexOf(out) : -1) : placeFor(s, byHand);
     if (idx === -1) return false;
     const from = nameOf(items[idx]);
     items[idx] = s; swappedIdx.add(idx); locked.add(s);
@@ -98,6 +106,14 @@ function counterEnemies({ hero, lane, enemies, path, items, threat, manual, safe
     const bought = choices.filter(s => fit(s) >= COUNTER_MIN_FIT).sort((a, b) => fit(b) - fit(a));
     if ([...bought, ...need.usual[type].filter(s => choices.includes(s)), ...(byHand ? choices : [])].some(s => swap(s, why(k), { short: ANSWER_SHORT[k], byHand })) && !byHand) room--;
   }
+
+  // Defense against a kind of damage nobody on their team deals is wasted, even with every threat above answered.
+  const lacking = threat.count < ENEMIES_KNOWN ? '' : (threat.who.physical.length ? (threat.who.magic.length ? '' : 'magic') : 'physical');
+  items.filter(s => lacking && !fixed.has(s) && !locked.has(s) && defenseOnly(s) === lacking).forEach(s => {
+    const other = SPARE_NEEDS.find(n => n.tag === (lacking === 'physical' ? 'MAGIC' : 'PHYS')), byFit = list => list.filter(o => defenseOnly(o) !== lacking && fit(o) >= COUNTER_MIN_FIT).sort((a, b) => fit(b) - fit(a));
+    [...byFit(other.items), ...other.usual[type], ...byFit([...state.itemMap.keys()].filter(o => !BOOTS_SLUGS.has(o)))]
+      .some(o => !items.includes(o) && swap(o, `no ${lacking} damage to defend against, vs ${countEnemies(threat, lacking === 'physical' ? 'magic' : 'physical')}`, { short: `no ${lacking} damage`, out: s }));
+  });
 
   kept.forEach((whys, s) => { if (items.includes(s)) reasons.push({ text: `Kept ${nameOf(s)}: ${whys.join('; ')}`, safe: true }); });
 

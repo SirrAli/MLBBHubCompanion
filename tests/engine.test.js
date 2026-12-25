@@ -328,7 +328,7 @@ test('against real teams every swap names an enemy, and the items the hero is bu
     const r = e.computeCounterBuild(hero.slug, lane, foes, {}, false, 'auto', []), label = `${hero.slug} ${lane} vs ${foes}`;
     const changed = [...r.swaps, ...r.loadoutSwaps.talents.filter(c => !/Purify/.test(c.reason)), ...(r.loadoutSwaps.spell ? [r.loadoutSwaps.spell] : [])];
     changed.forEach(c => assert.ok(enemies.some(h => c.reason.includes(h.name)), `${label}: ${c.reason}`));
-    assert.ok(r.swaps.filter(x => !e.BOOTS_SLUGS.has(x.item) && !/guide pick/.test(x.reason)).length <= 2, label);
+    assert.ok(r.swaps.filter(x => !e.BOOTS_SLUGS.has(x.item) && !/guide pick|damage to defend against/.test(x.reason)).length <= 2, label);
     // Items that nearly every pro build of the hero has.
     const row = e.state.db.proItems.heroes[hero.slug]?.[lane];
     const usual = e.computeCounterBuild(hero.slug, lane, [], {}, false, r.pathId, []).items;
@@ -348,6 +348,46 @@ test('boots stay until the enemy team passes a line, and the app says which side
   assert.match(bootsIn(mages)[1], /5 magic heroes \(Esmeralda, Karina, Kagura, Harith, Rafaela\)/);
   assert.equal(bootsIn(['paquito', 'fanny', 'selena', 'claude', 'chou'], { fanny: true })[0], 'warrior-boots');
   assert.equal(bootsIn(['ruby', 'fanny', 'eudora', 'claude', 'estes'], {}, ['heavyCC'])[0], 'tough-boots');
+});
+
+test('what a hero is built with says what kind of damage a marksman deals and who counts as a tank', () => {
+  const e = load(), text = { list: [{ description: 'Deals Magic Damage. Deals Magic Damage. Deals Physical Damage.' }] };
+  const physical = ['swift-boots', 'corrosion-scythe', 'demon-hunter-sword', 'golden-staff', 'malefic-gun', 'windtalker'], magic = ['magic-boots', 'genius-wand', 'holy-crystal', 'divine-glaive', 'blood-wings', 'glowing-wand'];
+  const tanky = ['tough-boots', 'antique-cuirass', 'athenas-shield', 'dominance-ice', 'guardian-helmet', 'war-axe'];
+  const add = (slug, role, items, extra) => { e.addHero({ slug, name: slug, role: [role], skills: text, builds: items ? [build(items)] : [], ...extra }); return e.analyzeEnemies([slug], {}, []); };
+  assert.equal(add('mm-physical', 'Marksman', physical).magic, 0);
+  assert.equal(add('mm-magic', 'Marksman', magic).magic, 1);
+  assert.equal(add('mm-unknown', 'Marksman', null).magic, 1);
+  assert.equal(add('fighter', 'Fighter', physical).magic, 1);
+  // Durability is only the fallback for a hero without builds.
+  assert.equal(add('bruiser', 'Fighter', tanky, { stats: { durability: 40 } }).tanks, 1);
+  assert.equal(add('duelist', 'Fighter', physical, { stats: { durability: 80 } }).tanks, 0);
+  assert.equal(add('new-tank', 'Tank', null).tanks, 1);
+  // A handful of odd pro builds does not outweigh the guide, many do.
+  const pros = n => { e.state.db.proItems = { heroes: { 'mm-magic': { Gold: [n, Object.fromEntries(physical.slice(1).map(s => [s, n]))] } } }; e.state.heroMap.set('mm-magic', { ...e.state.heroMap.get('mm-magic') }); return e.analyzeEnemies(['mm-magic'], {}, []).magic; };
+  assert.equal(pros(2), 1);
+  assert.equal(pros(20), 0);
+});
+
+test('defense against a kind of damage nobody on their team deals makes room, but never one of the first two items', () => {
+  const e = load(), kit = ['tough-boots', 'antique-cuirass', 'dominance-ice', 'chastise-pauldron', 'oracle', 'athenas-shield'];
+  e.state.db.proItems = { heroes: {} };
+  e.addHero({ slug: 'me', name: 'Me', role: ['Tank'], lane: ['Roam'], builds: [build(kit, { roleContext: 'Roam' })] });
+  const run = foes => e.computeCounterBuild('me', 'Roam', foes, {}, false, 'b1', []);
+  const mages = run(['eudora', 'kagura', 'gord', 'valir', 'vexana']);
+  assert.ok(mages.items.includes('antique-cuirass') && !mages.items.includes('chastise-pauldron'), `${mages.items}`);
+  assert.match(mages.swaps.find(s => s.from === 'Chastise Pauldron').reason, /no physical damage to defend against, vs 5 magic heroes \(Eudora/);
+  assert.ok(run(['eudora', 'kagura', 'gord', null, null]).items.includes('chastise-pauldron'));
+  assert.ok(!run(['miya', 'ling', 'chou', 'fanny', 'tigreal']).items.includes('athenas-shield'));
+});
+
+test('Winter Crown alone is no answer to magic damage that keeps coming, so magic defense stays among the spares', () => {
+  const e = load(), kit = ['magic-boots', 'genius-wand', 'winter-crown', 'holy-crystal', 'divine-glaive', 'blood-wings'];
+  e.state.db.proItems = { heroes: {} };
+  e.addHero({ slug: 'me', name: 'Me', role: ['Mage'], lane: ['Mid'], builds: [build(kit, { roleContext: 'Mid' })] });
+  const magicSpare = foes => e.computeCounterBuild('me', 'Mid', foes, {}, false, 'b1', []).spareItems.find(x => x.tag === 'MAGIC')?.item;
+  assert.equal(magicSpare(['eudora', 'kagura', null, null, null]), undefined);
+  assert.equal(magicSpare(['valir', 'esmeralda', null, null, null]), 'athenas-shield');
 });
 
 test('Malefic Roar takes the place of Malefic Gun against a fed tank, not against every team with tanks', () => {
