@@ -7,15 +7,15 @@ const CLASS_TRUST = 0.5;   // items other heroes of the same role buy in this la
 // Fitted by eval/fit_threat_weights.js on the games before 3 October 2026. Only pairs of item and trait that
 // make sense in the game and also held in the later games are here; the numbers are in eval/README.md.
 const THREAT_WEIGHTS = {
-  'sea-halberd': { healers: 0.35 }, 'dominance-ice': { healers: 0.24, magic: 0.18 },
-  'malefic-roar': { tanks: 0.17 },
-  'athenas-shield': { magicBurst: 1.05 }, 'radiant-armor': { magic: 0.29 }, 'rose-gold-meteor': { magicBurst: 0.47 },
-  'wind-of-nature': { magic: -0.09 }, 'antique-cuirass': { magic: -0.53 }, 'brute-force-breastplate': { magic: -0.25 },
+  'sea-halberd': { healers: 0.35 }, 'dominance-ice': { healers: 0.24, magic: 0.21 },
+  'malefic-roar': { tanks: 0.26 },
+  'athenas-shield': { magicBurst: 1.05 }, 'radiant-armor': { magic: 0.33 }, 'rose-gold-meteor': { magicBurst: 0.47 },
+  'wind-of-nature': { magic: -0.15 }, 'antique-cuirass': { magic: -0.50 }, 'brute-force-breastplate': { magic: -0.24 },
   'chastise-pauldron': { asBasic: 0.64 }, 'blade-armor': { asBasic: 0.75 },
-  'tough-boots': { magicBurst: 0.52, heavyCC: 0.12 }, 'warrior-boots': { magic: -0.32 }
+  'tough-boots': { magicBurst: 0.52, heavyCC: 0.12 }, 'warrior-boots': { magic: -0.38 }
 };
 // What a usual team of five has of each trait, on the scale of analyzeEnemies.
-const USUAL_TEAM = { magic: 2.51, healers: 1.66, magicBurst: 0.73, asBasic: 1.05, heavyCC: 2.08, tanks: 2.04 };
+const USUAL_TEAM = { magic: 2.38, healers: 1.66, magicBurst: 0.73, asBasic: 1.05, heavyCC: 2.08, tanks: 1.85 };
 const SWAP_MARGIN = 1.15;  // a swap must be clearly better, or the guide's item stays
 
 const classItems = new Map();
