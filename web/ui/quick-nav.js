@@ -55,7 +55,10 @@ function flashDraftSection(el) {
 function scrollToDraftElement(targetEl) {
   if (!targetEl) { window.scrollTo({ top: 0, behavior: 'auto' }); return; }
   const hdrOffset = getDraftHeaderOffset();
-  const destY = Math.max(0, Math.round(targetEl.getBoundingClientRect().top + window.scrollY - hdrOffset));
+  // offsetTop, because a new result is still sliding into place while this runs.
+  let top = 0;
+  for (let el = targetEl; el; el = el.offsetParent) top += el.offsetTop;
+  const destY = Math.max(0, Math.round(top - hdrOffset));
   window.scrollTo({ top: destY, behavior: 'auto' });
   flashDraftSection(targetEl);
   syncDraftQuickNavState();
@@ -81,8 +84,13 @@ function updateDraftQuickNavVisibility() {
   const nav = $('draft-quick-nav');
   if (!nav) return;
   const onDraft = state.tab === 'draft';
-  const show = onDraft && (Boolean(state.lastAnalysis) || getDraftNavSections().length >= 2);
+  // Before a result there is nothing to jump to, and the buttons would cover the last lane.
+  const show = onDraft && Boolean(state.lastAnalysis);
+  const picked = state.draft.enemies.filter(Boolean).length;
   nav.classList.toggle('hidden', !show);
+  document.body.classList.toggle('has-draft-nav', show);
+  $('btn-draft-add-enemy').classList.toggle('hidden', picked === 5);
+  $('draft-add-enemy-count').textContent = `${picked}/5`;
   if (show) requestAnimationFrame(syncDraftQuickNavState);
 }
 

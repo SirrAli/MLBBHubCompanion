@@ -2,6 +2,12 @@
 const itemTip = (why, from, proOver) => [from ? `instead of ${from}` : (proOver && `pros prefer it to ${proOver}`), why?.answers, reasonLine(why?.basis)].filter(Boolean).join(' • ');
 const HUD_SPARES = 4; // as many as fit next to six items; app versions before 3.17.0 show only the first
 
+// MLBBHub writes the order as "3-2-1": the ultimate whenever it is ready, then skill 2, then skill 1.
+function maxesSecondSkillFirst(skills) {
+  const order = String(skills?.upgradePriority || ''), one = order.indexOf('1'), two = order.indexOf('2');
+  return two >= 0 && (one < 0 || two < one);
+}
+
 function buildHudPayload(analysis, preferFull) {
   if (!analysis || !analysis.hero) return '';
   const h = analysis.hero;
@@ -28,8 +34,7 @@ function buildHudPayload(analysis, preferFull) {
   if (analysis.blessing?.slug) spells.push({ name: analysis.blessing.name, url: itemIcon(analysis.blessing.slug), fallbackUrl: itemFb(analysis.blessing.slug), initials:'BL', tier:'Blessing', isWr:false, isBoot:false, isSwapped:false, rushTip:'' });
 
   const rawActSkills = (h.skills?.list || []).filter(s => s.type !== 'Passive').slice(0, 3);
-  const prioRaw = String(h.skills?.upgradePriority || '');
-  const s2First = prioRaw.startsWith('2') || String(h.skills?.priorityTip || '').toLowerCase().includes('second skill, then first');
+  const s2First = maxesSecondSkillFirst(h.skills);
   const orderedSk = rawActSkills.length === 3 ? (s2First ? [rawActSkills[1], rawActSkills[0], rawActSkills[2]] : [rawActSkills[0], rawActSkills[1], rawActSkills[2]]) : rawActSkills;
   const skills = orderedSk.map((s, idx) => {
     const isUlt = String(s.type || '').toLowerCase().includes('ult');

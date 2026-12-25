@@ -20,7 +20,12 @@ function syncActiveViewsFromStorage() {
   else if (state.tab === 'hero-tiers') renderHeroTiersTab();
   else if (state.tab === 'stats') renderStatsTab();
 }
-window.syncUserPrefsFromStorage = reload => { if (reload) { loadStorage(); loadDatabase(); } else syncActiveViewsFromStorage(); };
+// Android calls this without an argument each time the draft window opens.
+window.syncUserPrefsFromStorage = reload => {
+  if (reload) { loadStorage(); loadDatabase(); return; }
+  syncActiveViewsFromStorage();
+  offerFirstEnemy();
+};
 window.onAppResumeInstantSync = () => { syncActiveViewsFromStorage(); silentDailyOtaCheck(); };
 window.openBaseBuildPickerFromOverlay = () => { switchTab('draft'); openPicker({ mode:'base', slot:'base', lane:'All' }); };
 window.pinBaseBuildForLaneFromOverlay = (champName, targetLane) => {
@@ -32,7 +37,7 @@ window.pinBaseBuildForLaneFromOverlay = (champName, targetLane) => {
 window.enterInGameFocusFromOverlay = () => { if (!state.lastAnalysis || state.draft.enemies.filter(Boolean).length < 5) return; state.inGameFocus = true; document.body.classList.add('ingame-focus'); state.draft.setupCollapsed = true; renderDraftTab(); if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(true); } catch (_) {} };
 window.toggleInGameFocusFromOverlay = () => { state.inGameFocus = !state.inGameFocus; document.body.classList.toggle('ingame-focus', state.inGameFocus); state.draft.setupCollapsed = state.inGameFocus; renderDraftTab(); if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(state.inGameFocus); } catch (_) {} };
 window.pinFromOverlayHeader = () => { if (!state.lastAnalysis && (state.draft.you || state.draft.enemies.some(Boolean))) runAnalysis({ scroll:false, quiet:true }); if (state.lastAnalysis && HAS_BRIDGE && window.AndroidBridge.pinToOverlay) pinDraftBuild(state.lastAnalysis); else if (HAS_BRIDGE && window.AndroidBridge.returnToOverlayBar) window.AndroidBridge.returnToOverlayBar(); };
-window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.safeLane1v2 = false; state.lastAnalysis = null; state.inGameFocus = false; document.body.classList.remove('ingame-focus'); state.draft.setupCollapsed = false; saveDraftStorage(); renderDraftTab(); };
+window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.safeLane1v2 = false; state.lastAnalysis = null; state.inGameFocus = false; document.body.classList.remove('ingame-focus'); state.draft.setupCollapsed = false; saveDraftStorage(); renderDraftTab(); offerFirstEnemy(); };
 window.handleAndroidBack = () => {
   for (const id of ['more-sheet','item-modal','editor-modal','picker-modal','guide-modal','sync-modal']) {
     if (!$(id).classList.contains('hidden')) { animateModalClose($(id)); return 'handled'; }

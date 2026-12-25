@@ -132,6 +132,7 @@ document.addEventListener('click', ev => {
 
   // Picker Actions (INCLUDING ✓ DONE AUTO-COMPUTE!)
   if (act === 'open-picker') { openPicker({ mode:'draft', slot:el.dataset.slot }); return; }
+  if (act === 'add-next-enemy') { haptic('light'); openNextEnemyPicker(); return; }
   if (act === 'open-sim-picker') { openPicker({ mode:'sim', simTarget:{ side:el.dataset.side, kind:el.dataset.kind, idx:parseInt(el.dataset.idx,10) } }); return; }
   if (act === 'close-picker') { closePicker(); return; }
   if (act === 'picker-done') {
@@ -151,7 +152,13 @@ document.addEventListener('click', ev => {
     return;
   }
   if (act === 'cycle-picker-sort') { haptic('light'); const seq = ['smart','az','wr']; state.picker.sort = seq[(seq.indexOf(state.picker.sort)+1)%seq.length]; state.prefs.pickerSort = state.picker.sort; savePrefsStorage(); renderPickerModal(); $('picker-grid').scrollTop = 0; return; }
-  if (act === 'toggle-picker-search') { state.picker.searchOpen = !state.picker.searchOpen; renderPickerModal(); return; }
+  if (act === 'toggle-picker-search') {
+    state.picker.searchOpen = !state.picker.searchOpen;
+    if (!state.picker.searchOpen) { $('picker-search').value = ''; state.picker.q = ''; }
+    renderPickerModal();
+    if (state.picker.searchOpen) $('picker-search').focus();
+    return;
+  }
   if (act === 'clear-picker-search') { $('picker-search').value = ''; state.picker.q = ''; renderPickerModal(); return; }
   if (act === 'picker-clear-enemy-slot') {
     ev.stopPropagation();

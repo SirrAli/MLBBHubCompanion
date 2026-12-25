@@ -23,10 +23,14 @@ function showToast(msg) {
 function copyTextToClipboard(text, label) {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => showToast(label || 'Copied!'));
+      navigator.clipboard.writeText(text).then(() => showToast(label || 'Copied!'), () => copyBySelection(text, label));
       return;
     }
   } catch (_) {}
+  copyBySelection(text, label);
+}
+
+function copyBySelection(text, label) {
   const ta = document.createElement('textarea');
   ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
   document.body.appendChild(ta); ta.select();

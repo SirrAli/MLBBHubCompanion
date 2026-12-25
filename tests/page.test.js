@@ -41,3 +41,24 @@ test('every screen shows the same version', () => {
   assert.ok(versions.length >= 4);
   assert.equal(new Set(versions).size, 1);
 });
+
+test('a page that fails to start asks for a repaired version', async () => {
+  const { buildPage } = await page;
+  const [, code] = buildPage().match(/<script>([\s\S]*?)<\/script>/);
+  const run = (started, stored = {}, search = '') => {
+    const asked = [];
+    let later;
+    require('vm').runInNewContext(code, {
+      window: { appStarted: started, AndroidBridge: { syncOtaDatabase: url => asked.push(url) } },
+      URLSearchParams, location: { search }, setTimeout: f => { later = f; },
+      localStorage: { getItem: k => stored[k] ?? null, setItem: (k, v) => { stored[k] = v; } },
+    });
+    later?.();
+    return asked;
+  };
+  assert.deepEqual(run(true), []);
+  assert.deepEqual(run(undefined, {}, '?mode=overlay'), []);
+  const stored = {};
+  assert.deepEqual(run(undefined, stored), ['']);
+  assert.deepEqual(run(undefined, stored), [], 'not again right away');
+});
