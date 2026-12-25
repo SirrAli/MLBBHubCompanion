@@ -87,7 +87,7 @@ const HEALING_LINE = 2.5;   // a team healer and one more who heals, or three to
 const MAGIC_TEAM = 3;       // this many magic heroes ask for Magic Defense whatever mix of burst and damage over time they are
 
 function analyzeEnemies(enemies, fedMap, manualThreats) {
-  const info = { count:0, physical:0, magic:0, tanks:0, healers:0, healing:0, magicBurst:0, magicDps:0, physBurst:0, asBasic:0, heavyCC:0, suppress:0, suppressNames:[], fedPhys:false, fedMagic:false, fedTank:false, fedHealer:false, severity:{}, detected:new Set(), active:new Set(),
+  const info = { count:0, physical:0, magic:0, tanks:0, healers:0, healing:0, magicBurst:0, magicDps:0, physBurst:0, asBasic:0, heavyCC:0, suppress:0, suppressNames:[], fedPhys:false, fedBasic:false, fedMagic:false, fedTank:false, fedHealer:false, severity:{}, detected:new Set(), active:new Set(),
     who: { healing:[], magic:[], magicBurst:[], magicDps:[], physical:[], physBurst:[], asBasic:[], tanks:[], heavyCC:[] } };
   (enemies || []).forEach(slug => {
     const h = getHero(slug); if (!h) return;
@@ -112,7 +112,7 @@ function analyzeEnemies(enemies, fedMap, manualThreats) {
       if (dives || skillShooter) { info.physBurst += w; if (fed) info.fedPhys = true; }
       else if (r.includes('Marksman') && sp.includes('burst')) info.physBurst += w * 0.5;
     }
-    if (basic) { info.asBasic += w; if (fed) info.fedPhys = true; }
+    if (basic) { info.asBasic += w; if (fed) info.fedPhys = info.fedBasic = true; }
     if (cc >= 65 || sp.includes('control')) info.heavyCC += w;
     if (tr.suppress) { info.suppress += 1; info.suppressNames.push(h.name); }
     const has = { healing: tr.healing > 0, magic: tr.magic, magicBurst: mB, magicDps: mD, physical: !tr.magic,
@@ -127,7 +127,7 @@ function analyzeEnemies(enemies, fedMap, manualThreats) {
   if (info.fedHealer) sev.antiHeal = Math.max(sev.antiHeal, 1.2);
   if (info.fedTank) sev.tanks = Math.max(sev.tanks, 1.2);
   if (info.fedMagic) sev[magicKind] = Math.max(1.2, sev[magicKind]);
-  if (info.fedPhys) sev.physBurst = Math.max(sev.physBurst, 1.2);
+  if (info.fedPhys) sev[info.fedBasic ? 'asBasic' : 'physBurst'] = Math.max(sev[info.fedBasic ? 'asBasic' : 'physBurst'], 1.2);
   Object.keys(sev).forEach(k => { if (sev[k] >= 1) info.detected.add(k); });
   info.detected.forEach(k => info.active.add(k));
   (manualThreats || []).forEach(k => { info.active.add(k); sev[k] = Math.max(sev[k] || 0, 1.5); });
