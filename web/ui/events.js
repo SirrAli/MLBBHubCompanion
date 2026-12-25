@@ -31,7 +31,7 @@ document.addEventListener('click', ev => {
   if (act === 'set-guide-build-idx') { haptic('light'); state.guide.buildIdx = parseInt(el.dataset.idx, 10); renderHeroGuide(); return; }
   if (act === 'toggle-guide-compare') { haptic('light'); state.guide.showCompare = !state.guide.showCompare; renderHeroGuide(); return; }
 
-  if (act === 'quick-draft-hero') { ev.stopPropagation(); const h = getHero(el.dataset.slug); if (!h) return; const nxtLane = getHeroLanes(h)[0] || state.draft.lane; state.draft.you = h.slug; state.draft.lane = nxtLane; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.excludedCounters = []; if (nxtLane !== 'Gold') state.draft.safeLane1v2 = false; if (nxtLane !== 'Gold' && nxtLane !== 'Roam') { state.draft.ally = null; state.draft.allySpell = ''; } else if (state.draft.ally === h.slug) { state.draft.ally = null; state.draft.allySpell = ''; } recordChampPick(h.slug); saveDraftStorage(); closeHeroGuide(); switchTab('draft'); runAnalysis({ scroll: true }); haptic('medium'); return; }
+  if (act === 'quick-draft-hero') { ev.stopPropagation(); const h = getHero(el.dataset.slug); if (!h) return; const nxtLane = getHeroLanes(h)[0] || state.draft.lane; state.draft.you = h.slug; state.draft.lane = nxtLane; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.excludedCounters = []; if (nxtLane !== 'Gold') state.draft.safeLane1v2 = false; if (nxtLane !== 'Gold' && nxtLane !== 'Roam') { state.draft.ally = null; state.draft.allySpell = ''; } else if (state.draft.ally === h.slug) { state.draft.ally = null; state.draft.allySpell = ''; } recordChampPick('my', h.slug); saveDraftStorage(); closeHeroGuide(); switchTab('draft'); runAnalysis({ scroll: true }); haptic('medium'); return; }
   if (act === 'pin-guide-base-hud') { ev.stopPropagation(); const h = getHero(el.dataset.slug); if (!h) return; const viewed = el.dataset.viewed && state.guide.tab === 'builds' ? h.builds?.[state.guide.buildIdx]?.id : ''; if (!pinBaseBuild(h.slug, viewed)) showToast(`Pinned ${h.name} to Floating HUD`); haptic('heavy'); return; }
 
   // Draft Setup & Enemy Actions
@@ -57,8 +57,8 @@ document.addEventListener('click', ev => {
   if (act === 'toggle-draft-compare') { state.draft.compareOpen = !state.draft.compareOpen; if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); return; }
   if (act === 'toggle-manual-threat') { haptic('light'); const k = el.dataset.tkey, i = state.draft.manualThreats.indexOf(k); if (i >= 0) state.draft.manualThreats.splice(i,1); else state.draft.manualThreats.push(k); saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
   if (act === 'set-build-path') { haptic('light'); state.draft.selectedBuildId = el.dataset.path; state.draft.activeSpareSwap = null; saveDraftStorage(); refreshAnalysisIfOpen(); return; }
-  if (act === 'pick-counter-rec') { haptic('medium'); state.draft.you = el.dataset.slug; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; if (state.draft.ally === el.dataset.slug) { state.draft.ally = null; state.draft.allySpell = ''; } recordChampPick(el.dataset.slug); saveDraftStorage(); runAnalysis({ scroll: false }); return; }
-  if (act === 'pick-ally-rec') { haptic('light'); state.draft.ally = el.dataset.slug; state.draft.allySpell = ''; saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
+  if (act === 'pick-counter-rec') { haptic('medium'); state.draft.you = el.dataset.slug; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; if (state.draft.ally === el.dataset.slug) { state.draft.ally = null; state.draft.allySpell = ''; } recordChampPick('my', el.dataset.slug); saveDraftStorage(); runAnalysis({ scroll: false }); return; }
+  if (act === 'pick-ally-rec') { haptic('light'); state.draft.ally = el.dataset.slug; state.draft.allySpell = ''; recordChampPick('ally', el.dataset.slug); saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
   if (act === 'set-ally-spell') { haptic('light'); state.draft.allySpell = state.draft.allySpell === el.dataset.name ? '' : el.dataset.name; saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
   if (act === 'run-analysis') { haptic('heavy'); runAnalysis({ scroll: true }); return; }
 
@@ -150,7 +150,7 @@ document.addEventListener('click', ev => {
     closePicker(() => { renderDraftTab(); refreshAnalysisIfOpen(); });
     return;
   }
-  if (act === 'cycle-picker-sort') { haptic('light'); const seq = ['smart','az','wr']; state.picker.sort = seq[(seq.indexOf(state.picker.sort)+1)%seq.length]; renderPickerModal(); return; }
+  if (act === 'cycle-picker-sort') { haptic('light'); const seq = ['smart','az','wr']; state.picker.sort = seq[(seq.indexOf(state.picker.sort)+1)%seq.length]; state.prefs.pickerSort = state.picker.sort; savePrefsStorage(); renderPickerModal(); $('picker-grid').scrollTop = 0; return; }
   if (act === 'toggle-picker-search') { state.picker.searchOpen = !state.picker.searchOpen; renderPickerModal(); return; }
   if (act === 'clear-picker-search') { $('picker-search').value = ''; state.picker.q = ''; renderPickerModal(); return; }
   if (act === 'picker-clear-enemy-slot') {
@@ -237,19 +237,20 @@ document.addEventListener('click', ev => {
   if (act === 'picker-set-lane') { haptic('light'); state.picker.lane = el.dataset.lane; renderPickerModal(); return; }
   if (act === 'picker-choose-hero') {
     const slug = el.dataset.slug; haptic('medium');
-    if (state.picker.mode === 'base') { closePicker(null, true); pinBaseBuild(slug, state.picker.lane); return; }
-    if (state.picker.mode === 'sim') { const t = state.picker.simTarget; state.sim[t.side + t.kind][t.idx] = slug; closePicker(); renderDraftSimTab(); return; }
+    if (state.picker.mode === 'base') { recordChampPick('my', slug); closePicker(null, true); pinBaseBuild(slug, state.picker.lane); return; }
+    if (state.picker.mode === 'sim') { const t = state.picker.simTarget; state.sim[t.side + t.kind][t.idx] = slug; recordChampPick('sim', slug); closePicker(); renderDraftSimTab(); return; }
     const sid = state.picker.slot;
     if (sid === 'you') {
       state.draft.you = slug; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null;
       if (state.draft.ally === slug) { state.draft.ally = null; state.draft.allySpell = ''; }
-      recordChampPick(slug);
+      recordChampPick('my', slug);
       saveDraftStorage();
       closePicker(() => { renderDraftTab(); refreshAnalysisIfOpen(); }, true);
       return;
     }
     if (sid === 'ally') {
       state.draft.ally = slug; state.draft.allySpell = '';
+      recordChampPick('ally', slug);
       if (state.draft.you === slug) { state.draft.you = null; state.draft.activeSpareSwap = null; }
       saveDraftStorage();
       closePicker(() => { renderDraftTab(); refreshAnalysisIfOpen(); }, true);
@@ -261,6 +262,7 @@ document.addEventListener('click', ev => {
       const prevIdx = state.draft.enemies.indexOf(slug);
       if (prevIdx !== -1 && prevIdx !== curIdx) state.draft.enemies[prevIdx] = null;
       state.draft.enemies[curIdx] = slug;
+      recordChampPick('enemy', slug, LANES[curIdx]);
       saveDraftStorage();
       const nxt = nextEmptyEnemySlot(curIdx);
       if (nxt !== null) {
@@ -268,6 +270,7 @@ document.addEventListener('click', ev => {
         state.picker.lane = LANES[nxt];
         state.picker.q = ''; $('picker-search').value = '';
         renderPickerModal();
+        $('picker-grid').scrollTop = 0;
         renderDraftTab();
       } else {
         // All 5 enemies filled -> auto-close & auto-compute immediately (WRF style)!
@@ -394,7 +397,7 @@ document.addEventListener('click', ev => {
     state.draft.you = slug;
     state.draft.selectedBuildId = 'auto';
     state.draft.activeSpareSwap = null;
-    recordChampPick(slug);
+    recordChampPick('my', slug);
     saveDraftStorage();
     runAnalysis({ scroll: false, quiet: true });
     showToast(`🔒 Locked ${getHero(slug)?.name || slug}`);

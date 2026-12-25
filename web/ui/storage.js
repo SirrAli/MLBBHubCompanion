@@ -13,6 +13,7 @@ function loadStorage() {
   try { const c = JSON.parse(localStorage.getItem(STORE_CUSTOM_KEY) || localStorage.getItem('mlbbhub_custom_v2') || '{}'); if (c && typeof c === 'object') state.customBuilds = c; } catch (_) {}
   try { const fv = JSON.parse(localStorage.getItem(STORE_FAVS_KEY) || localStorage.getItem('mlbbhub_favs_v2') || '[]'); if (Array.isArray(fv)) state.favorites = fv; } catch (_) {}
   try { const rc = JSON.parse(localStorage.getItem(STORE_RECENT_KEY) || '[]'); if (Array.isArray(rc)) state.recentPicks = rc; } catch (_) {}
+  loadPickHistory();
   try { const p = JSON.parse(localStorage.getItem(STORE_PREFS_KEY) || '{}'); if (p && typeof p === 'object') Object.assign(state.prefs, p); } catch (_) {}
 }
 const saveDraftStorage = () => { try { localStorage.setItem(STORE_DRAFT_KEY, JSON.stringify(state.draft)); } catch (_) {} };

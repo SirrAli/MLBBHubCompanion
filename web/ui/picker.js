@@ -7,11 +7,14 @@ function openPicker(opts) {
     else if (slot === 'ally') defaultLane = state.draft.lane === 'Gold' ? 'Roam' : 'Gold';
     else if (slot.startsWith('e')) defaultLane = LANES[parseInt(slot.slice(1), 10)] || 'All';
   }
-  state.picker = Object.assign({ mode:'draft', slot, lane:defaultLane, q:'', searchOpen:true, sort:'smart', simTarget:null }, opts || {});
+  loadPickHistory();
+  const sort = ['smart', 'az', 'wr'].includes(state.prefs.pickerSort) ? state.prefs.pickerSort : 'smart';
+  state.picker = Object.assign({ mode:'draft', slot, lane:defaultLane, q:'', searchOpen:true, sort, simTarget:null }, opts || {});
   if (!opts || !opts.lane) state.picker.lane = defaultLane;
   $('picker-search').value = '';
   renderPickerModal();
   animateModalOpen($('picker-modal'));
+  $('picker-grid').scrollTop = 0;
   haptic('light');
 }
 function closePicker(cb, picked = false) {
@@ -134,7 +137,15 @@ function renderPickerModal() {
     return true;
   }).map(h => getPickerSmartScore(h, d.lane, d.enemies, d.fed, d.ally, d.safeLane1v2, d.useGloryMeta));
 
-  // ALWAYS sort ★ Favorites to the very top (unless picking enemies where lane meta matters more, still favorites first in Your Hero/Ally/Base!)
+  const bucket = isEnemyMode ? 'enemy' : isAllyMode ? 'ally' : pk.mode === 'sim' ? 'sim' : 'my';
+  const orderLane = getOrderLane(pk.lane, isEnemyMode ? LANES[parseInt(pk.slot.slice(1), 10)] : '');
+  const now = Date.now();
+  // Your own heroes you have not picked before stay in order of how well they do against this team.
+  if (pk.sort === 'smart') list.forEach(x => {
+    x.order = getPickHistoryPoints(bucket, x.hero.slug, orderLane, now) + (isYouMode ? x.score : getPopularityPoints(x.hero, d.useGloryMeta));
+  });
+
+  // ★ Favorites come first, except when picking enemies.
   list.sort((a, b) => {
     if (pk.q) {
       const an = a.hero.name.toLowerCase(), bn = b.hero.name.toLowerCase();
@@ -145,10 +156,9 @@ function renderPickerModal() {
     if (!isEnemyMode) {
       const fa = isFav(a.hero.slug) ? 0 : 1, fb = isFav(b.hero.slug) ? 0 : 1;
       if (fa !== fb) return fa - fb;
-      if (fa === 0) return state.favorites.indexOf(a.hero.slug) - state.favorites.indexOf(b.hero.slug);
     }
-    if (pk.sort === 'smart' && isYouMode) return b.score - a.score;
-    if (pk.sort === 'wr') return b.wr - a.wr;
+    if (pk.sort === 'smart' && a.order !== b.order) return b.order - a.order;
+    if (pk.sort === 'wr' && a.wr !== b.wr) return b.wr - a.wr;
     return a.hero.name.localeCompare(b.hero.name);
   });
 
@@ -158,13 +168,16 @@ function renderPickerModal() {
   $('picker-grid').innerHTML = list.map(x => {
     const h = x.hero, fav = isFav(h.slug);
     const pickedTag = isEnemyMode ? pickedLaneMap.get(h.slug) : null;
+    const recent = pk.sort === 'smart' && !pk.q && wasPickedBefore(bucket, h.slug, orderLane);
     const badge = pickedTag
       ? `<span class="absolute top-0.5 left-0.5 px-1 rounded bg-rose-500 text-white text-[9.5px] font-black">${pickedTag}</span>`
       : (isYouMode && x.netAdv !== 0)
         ? `<span class="absolute top-0.5 left-0.5 px-1 rounded text-[9.5px] font-black ${x.netAdv > 0 ? 'bg-emerald-500 text-obsidian' : 'bg-rose-500 text-white'}">${x.netAdv > 0 ? '+' : ''}${x.netAdv.toFixed(1)}</span>`
-        : '';
+        : recent
+          ? `<span title="Picked before" class="absolute top-0.5 left-0.5 px-1 rounded bg-obsidian/85 border border-hexCyan/70 text-hexCyan text-[9.5px] font-black">↻</span>`
+          : '';
     return `
-      <div class="relative rounded-xl bg-obsidian/90 border ${fav ? 'border-hexGold shadow-goldGlow' : pickedTag ? 'border-rose-500/70' : 'border-slate-800'} hover:border-hexGold p-1.5 flex flex-col items-center gap-1 transition cursor-pointer" data-action="picker-choose-hero" data-slug="${h.slug}">
+      <div class="relative rounded-xl bg-obsidian/90 border ${fav ? 'border-hexGold shadow-goldGlow' : pickedTag ? 'border-rose-500/70' : recent ? 'border-hexCyan/75' : 'border-slate-800'} hover:border-hexGold p-1.5 flex flex-col items-center gap-1 transition cursor-pointer" data-action="picker-choose-hero" data-slug="${h.slug}">
         ${badge}
         <button type="button" data-action="toggle-fav" data-slug="${h.slug}" title="Favorite ★" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-md border flex items-center justify-center text-[11px] font-black z-10 ${fav ? 'bg-hexGold/30 border-hexGold text-hexGold' : 'bg-card/85 border-slate-700 text-slate-400'}">${fav ? '★' : '☆'}</button>
         ${imgTag(heroIcon(h), heroFb(h), 'w-12 h-12 rounded-xl object-cover bg-cardLight', h.name)}
