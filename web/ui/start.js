@@ -37,6 +37,7 @@ async function loadDatabase() {
       if (HAS_BRIDGE && window.AndroidBridge.onOverlayWebReady) window.AndroidBridge.onOverlayWebReady();
     } else {
       switchTab(state.tab);
+      window.appStarted = true;
       silentDailyOtaCheck();
     }
   } catch (err) {
