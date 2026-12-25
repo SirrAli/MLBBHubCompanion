@@ -25,6 +25,17 @@ const BOOTS_WHEN = {
 };
 const SPARES_SHOWN = 6;
 
+// A spare goes only when no enemy at all stands behind its need. One is enough to keep it, and so is a mark by hand.
+const NEED_ENEMIES = { HEAL: t => t.healing, MAGIC: t => t.magic, TANKS: t => t.tanks, PHYS: t => t.physical };
+/** Nobody on this enemy team gives a reason for the need. Until all five are known, someone still may. */
+const isNeedIdle = (need, threat) => threat.count === DRAFT_SIZE && !NEED_ENEMIES[need.tag](threat) && !need.threats.some(k => threat.manual.has(k));
+/** Every need this item or pair of boots is for is idle. */
+function isSpareIdle(slug, threat) {
+  const answers = answersOf(slug), needs = SPARE_NEEDS.filter(n => n.items.includes(slug) || n.threats.some(k => answers.includes(k)));
+  if (!needs.length || (answers.includes('heavyCC') && (threat.who.heavyCC.length || threat.manual.has('heavyCC')))) return false;
+  return needs.every(n => isNeedIdle(n, threat));
+}
+
 const spareTag = slug => BOOTS_SLUGS.has(slug) ? 'BOOTS' : (SPARE_NEEDS.find(n => n.items.includes(slug))?.tag || 'FLEX');
 
 /** Items that cannot be worn together. */
@@ -54,6 +65,7 @@ function pickSpares({ hero, lane, enemies, path, items, coreSet, appliedSpares, 
   const nameOf = s => getItem(s)?.name || s;
   const written = [path, ...buildsForLane(hero, lane).filter(b => b !== path)].flatMap(b => b.flexItems || []).filter(fx => getItem(fx.item));
   const add = (item, tag, need, when) => {
+    if (item && isSpareIdle(item, threat)) return false;
     const replace = item && getItem(item) && !spares.some(s => s.item === item) ? itemToDrop(item, build) : null;
     if (!replace) return false;
     // The guide's own words, unless they speak of an item that is not in this build.
@@ -67,7 +79,7 @@ function pickSpares({ hero, lane, enemies, path, items, coreSet, appliedSpares, 
   // A tank deals too little damage for penetration to matter.
   // Winter Crown saves its wearer from burst, but gives no Magic Defense against damage that keeps coming.
   const meets = (n, s) => n.met.includes(s) && !(n.tag === 'MAGIC' && s === 'winter-crown' && threat.active.has('magicDps'));
-  SPARE_NEEDS.filter(n => n.usual[type].length && !items.some(s => meets(n, s))).forEach(n => {
+  SPARE_NEEDS.filter(n => n.usual[type].length && !isNeedIdle(n, threat) && !items.some(s => meets(n, s))).forEach(n => {
     const who = (enemies || []).filter(s => { const t = getHero(s) && analyzeEnemies([s], {}, []); return t && n.traits.some(k => t[k] >= (k === 'healing' ? 0.5 : 1)) && !(n.tag === 'TANKS' && getHero(s).role?.[0] === 'Support'); }).map(s => getHero(s).name);
     const when = `${n.when}${who.length ? ` (${who.join(', ')})` : ''}.`;
     // First what is good against the kind of threat this team has, then what the hero buys most.

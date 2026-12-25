@@ -43,6 +43,7 @@ function makeChecker(e = load({ names: NAMES }), seed = 7) {
     builds++;
     const hero = e.state.heroMap.get(slug), r = e.computeCounterBuild(slug, lane, foes, fed, false, 'auto', marked), { items, threat, spareItems } = r;
     const base = usualBuild(slug, lane), manual = new Set(marked);
+    const n = k => threat.who[k].length;
     const { type } = r, fit = e.getItemFit(hero, lane, hero.builds.find(b => b.id === r.pathId) || null, threat);
 
     // 1. The items that make the hero never change, nor their place.
@@ -67,8 +68,16 @@ function makeChecker(e = load({ names: NAMES }), seed = 7) {
       if (!room && !marked.length && clear && counters.some(s => !fixed.includes(s.item) && !gunToRoar(s.item) && worth(s.item) < level - 1e-9) && spareItems.some(s => e.answersOf(s.item).includes(k))) note(`a spare is needed more than the build's counter: ${k}`, `${items} | swaps ${counters.map(s => s.item)}`);
       if (!items.some(s => need.met.includes(s)) && !spareItems.some(s => need.items.includes(s.item))) note(`need without an item or a spare: ${k}`, `${items} | spares ${spareItems.map(s => s.item)}`);
     });
+    // A spare for a need nobody on a full enemy team gives, such as Magic Defense against no magic. One enemy is enough to keep it.
+    if (threat.count === 5 && !marked.length) {
+      const traits = foes.map(f => e.getHeroTraits(e.state.heroMap.get(f))), nobody = { antiHeal: t => !t.healing, tanks: t => !t.tank, magicBurst: t => !t.magic, magicDps: t => !t.magic, physBurst: t => t.magic, asBasic: t => t.magic };
+      spareItems.forEach(s => {
+        const answers = e.answersOf(s.item).filter(k => k !== 'heavyCC' || n('heavyCC'));
+        if (answers.length && answers.every(k => nobody[k] && traits.every(nobody[k]))) note('a spare nobody calls for', s.item);
+      });
+    }
     // 5. The boots go with the threat that has more enemies behind it, if the hero buys them, or ever does and four enemies control or all five are of one kind.
-    const worn = items.find(isBoots), n = k => threat.who[k].length, bought = (s, oneSided) => fit(s) >= e.BOOTS_SHARE * fit(base.find(isBoots)) || (oneSided && fit(s) >= e.BOOTS_EVER);
+    const worn = items.find(isBoots), bought = (s, oneSided) => fit(s) >= e.BOOTS_SHARE * fit(base.find(isBoots)) || (oneSided && fit(s) >= e.BOOTS_EVER);
     const tough = Math.max(n('heavyCC') >= 3 ? n('heavyCC') : 0, n('magic') >= 4 || n('magicBurst') >= 2 || (n('magic') >= 3 && n('heavyCC') >= 2) ? n('magic') : 0), warrior = n('physical') >= 4 || n('physBurst') >= 2 ? n('physical') : 0;
     if (worn && !marked.length && !Object.keys(fed).length) {
       if (tough && tough >= warrior && worn !== 'tough-boots' && bought('tough-boots', n('heavyCC') >= 4 || n('magic') === 5)) note('boots against the smaller threat', `${worn}, control or magic ${tough}, physical ${warrior}`);

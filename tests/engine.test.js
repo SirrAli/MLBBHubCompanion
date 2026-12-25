@@ -553,3 +553,18 @@ test('Purify and Aegis go when the enemy team does not call for them, and the ju
   assert.equal(spell('hanabi', 'Gold', ['layla', 'bruno', 'miya', 'irithel', 'esmeralda']), 'flicker', 'Aegis without burst');
   for (const foes of [none, ['tigreal', 'atlas', 'chou', 'eudora', 'franco']]) for (const marked of [[], ['heavyCC'], ['physBurst']]) assert.equal(spell('ling', 'Jungle', foes, marked), 'retribution');
 });
+
+test('a spare goes only when no enemy at all gives a reason for it', () => {
+  const e = load(), spares = (hero, lane, foes, marked = []) => e.computeCounterBuild(hero, lane, foes, {}, false, 'auto', marked).spareItems.map(s => s.item);
+  // Nobody deals magic damage and nobody is a tank, not even half of one.
+  const plain = ['bruno', 'clint', 'fanny', 'saber', 'hanabi'], team = e.analyzeEnemies(plain, {}, []);
+  assert.deepEqual([team.magic, team.tanks], [0, 0]);
+  const now = spares('obsidia', 'Gold', plain);
+  assert.ok(!now.includes('rose-gold-meteor') && !now.includes('malefic-roar'), now.join());
+  assert.ok(spares('obsidia', 'Gold', ['zhask', ...plain.slice(1)]).includes('rose-gold-meteor'), 'one mage is enough');
+  assert.ok(spares('obsidia', 'Gold', ['tigreal', ...plain.slice(1)]).includes('malefic-roar'), 'one tank is enough');
+  assert.ok(spares('obsidia', 'Gold', plain.slice(1)).includes('malefic-roar'), 'the fifth enemy may still be a tank');
+  assert.ok([...e.computeCounterBuild('obsidia', 'Gold', plain, {}, false, 'auto', ['tanks']).items, ...spares('obsidia', 'Gold', plain, ['tanks'])].includes('malefic-roar'), 'marked by hand');
+  // The usual build keeps Malefic Gun, tanks or not.
+  assert.ok(e.computeCounterBuild('obsidia', 'Gold', plain, {}, false, 'auto', []).items.includes('malefic-gun'));
+});
