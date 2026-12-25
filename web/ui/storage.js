@@ -29,5 +29,5 @@ function silentDailyOtaCheck() {
   state.prefs.lastOtaTry = now;
   savePrefsStorage();
   otaCheckSilent = true;
-  try { window.AndroidBridge.syncOtaDatabase(state.prefs.otaUrl || DEFAULT_OTA_URL); } catch (_) { otaCheckSilent = false; }
+  try { window.AndroidBridge.syncOtaDatabase(DEFAULT_OTA_URL); } catch (_) { otaCheckSilent = false; }
 }

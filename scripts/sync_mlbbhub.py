@@ -637,6 +637,22 @@ def validate_bundle(bundle: dict, previous: dict, failed: list):
     for key, old in before.items():
         if old and now[key] < 0.9 * old:
             raise SyncRejected(f"{key} dropped from {old} to {now[key]}")
+    # The app puts these straight into its page, as addresses and names of things.
+    odd = [slug for slug in _slugs({k: v for k, v in bundle.items() if k != "laneSvgs"}) if not re.fullmatch(r"[a-z0-9-]+", slug)]
+    if odd:
+        raise SyncRejected(f"Unexpected characters in names: {odd[:5]}")
+
+
+def _slugs(node):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key.lower().endswith("slug") and value:
+                yield str(value)
+            else:
+                yield from _slugs(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _slugs(value)
 
 
 def fetch_rank_stats(session) -> dict:

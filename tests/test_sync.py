@@ -33,6 +33,13 @@ class ValidateBundle(unittest.TestCase):
             with self.subTest(key), self.assertRaises(SyncRejected):
                 validate_bundle(broken, DB, [])
 
+    def test_names_that_could_change_the_page_are_rejected(self):
+        for key, rows in (("slug", lambda h: h["builds"][0]["items"]), ("heroSlug", lambda h: h["synergies"])):
+            broken = copy.deepcopy(DB)
+            rows(next(h for h in broken["heroes"] if rows(h)))[0][key] = 'x" onerror="'
+            with self.subTest(key), self.assertRaises(SyncRejected):
+                validate_bundle(broken, DB, [])
+
 
 class BuildsMatchPage(unittest.TestCase):
     BUILDS = [{"items": [{"slug": "swift-boots"}, {"slug": "windtalker"}], "emblem": {"slug": "marksman", "talents": [{"slug": "thrill"}]},

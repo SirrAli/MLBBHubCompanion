@@ -14,7 +14,9 @@ import android.view.Display
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.inputmethod.InputMethodManager
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -25,6 +27,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.webkit.WebViewAssetLoader
 import com.companion.overlay.OverlayService
 import com.mlbbhub.companion.overlay.MlbbOverlayService
@@ -33,6 +36,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 import org.json.JSONObject
 import java.io.File
@@ -42,6 +47,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private var pendingOverlayJson: String? = null
+    private var pageLost = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
@@ -49,6 +55,9 @@ class MainActivity : AppCompatActivity() {
         .build()
 
     companion object {
+        // The automatic check and the Sync button write the same files, so one waits for the other.
+        private val updateLock = Mutex()
+
         const val DEFAULT_OTA_JSON_URL =
             "https://raw.githubusercontent.com/SirrAli/MLBBHubCompanion/main/app/src/main/assets/master_mlbb.json"
         const val DEFAULT_OTA_HTML_URL =
@@ -92,6 +101,16 @@ class MainActivity : AppCompatActivity() {
             webChromeClient = WebChromeClient()
 
             webViewClient = object : WebViewClient() {
+                // Android can end the page's own process while a game needs the memory. Without this it
+                // would end the whole app, and the floating window with it.
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail?): Boolean {
+                    (view.parent as? ViewGroup)?.removeView(view)
+                    view.destroy()
+                    pageLost = true
+                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) recreate()
+                    return true
+                }
+
                 override fun shouldInterceptRequest(
                     view: WebView,
                     request: WebResourceRequest
@@ -144,13 +163,20 @@ class MainActivity : AppCompatActivity() {
                         if (webView.canGoBack()) {
                             webView.goBack()
                         } else {
+                            // Android 12 and later keep the app open behind the home screen, so Back must work again after it.
                             isEnabled = false
                             onBackPressedDispatcher.onBackPressed()
+                            isEnabled = true
                         }
                     }
                 }
             }
         })
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (pageLost) recreate()
     }
 
     override fun onResume() {
@@ -196,6 +222,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         scope.cancel()
+        if (!pageLost) {
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            webView.destroy()
+        }
         super.onDestroy()
     }
 
@@ -347,18 +377,14 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun syncOtaDatabase(url: String) {
-            scope.launch(Dispatchers.IO) {
+            scope.launch(Dispatchers.IO) { updateLock.withLock {
                 try {
                     val targetUrl = url.trim().ifEmpty { DEFAULT_OTA_JSON_URL }
-                    if (!targetUrl.startsWith("https://")) {
-                        notifyOtaResult(false, "OTA URL must start with https://")
+                    if (!OtaFetch.isOwnUpdate(targetUrl)) {
+                        notifyOtaResult(false, "Updates only come from this app's own GitHub page.")
                         return@launch
                     }
                     val body = OtaFetch.text(httpClient, targetUrl, "MLBBHubCompanion/3.5.0")
-                    if (body.length > 12 * 1024 * 1024) {
-                        notifyOtaResult(false, "OTA file exceeds 12MB safety limit.")
-                        return@launch
-                    }
                     val parsed = JSONObject(body)
                     val items = parsed.optJSONArray("items")
                     val heroes = parsed.optJSONArray("heroes")
@@ -428,7 +454,7 @@ class MainActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     notifyOtaResult(false, "OTA sync error: ${e.message ?: "unknown"}")
                 }
-            }
+            } }
         }
 
         @JavascriptInterface

@@ -28,4 +28,3 @@ const STORE_RECENT_KEY = 'mlbbhub_recent_v3';
 const STORE_PREFS_KEY = 'mlbbhub_prefs_v3';
 
 if (IS_OVERLAY) state.tab = 'draft';
-state.prefs.otaUrl = DEFAULT_OTA_URL;
