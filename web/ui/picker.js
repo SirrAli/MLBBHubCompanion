@@ -151,7 +151,7 @@ function renderPickerModal() {
         ✓ Done ${pickedCnt}/5
       </button>
     `;
-    if (!swapOn) wireEnemyDragDrop('#picker-enemy-chain .picker-chain-drag', 'chainIdx', () => { renderPickerModal(); renderDraftTab(); });
+    if (!swapOn) wireEnemyDragDrop('#picker-enemy-chain .picker-chain-drag', 'chainIdx', () => { renderPickerModal(); renderDraftTab(); refreshAnalysisIfOpen(); });
     const actBtn = chainBar.querySelector('.active-gold-pulse');
     if (actBtn) actBtn.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
   } else {

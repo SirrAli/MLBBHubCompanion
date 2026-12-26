@@ -39,7 +39,9 @@ window.pinFromOverlayHeader = () => { if (!state.lastAnalysis && (state.draft.yo
 window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.safeLane1v2 = false; state.lastAnalysis = null; state.inGameFocus = false; document.body.classList.remove('ingame-focus'); state.draft.setupCollapsed = false; saveDraftStorage(); renderDraftTab(); };
 window.handleAndroidBack = () => {
   for (const id of ['more-sheet','item-modal','editor-modal','picker-modal','guide-modal','sync-modal']) {
-    if (!$(id).classList.contains('hidden')) { animateModalClose($(id)); return 'handled'; }
+    if ($(id).classList.contains('hidden')) continue;
+    if (id === 'picker-modal') closePicker(); else animateModalClose($(id));
+    return 'handled';
   }
   if (state.tab !== 'builds') { switchTab('builds'); return 'handled'; }
   return 'exit';
