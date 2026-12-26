@@ -48,6 +48,9 @@ function wireEnemyDragDrop(selector, dataAttr, onSwapped) {
   cards.forEach(card => {
     const idx = parseInt(card.dataset[dataAttr], 10);
     if (isNaN(idx) || !state.draft.enemies[idx]) return;
+    card.addEventListener('contextmenu', ev => ev.preventDefault());
+    // Otherwise the browser takes the drag for a scroll, ends it when the finger moves up or down, and swallows the next tap.
+    card.addEventListener('touchmove', ev => { if (dragging) ev.preventDefault(); }, { passive: false });
     card.addEventListener('pointerdown', ev => {
       if (ev.button && ev.button !== 0) return;
       if (ev.target.closest('button[data-action="clear-draft-slot"],button[data-action="toggle-enemy-fed"],button[data-action="picker-clear-enemy-slot"]')) return;

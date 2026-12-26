@@ -35,9 +35,11 @@ async function loadDatabase() {
       document.body.classList.add('overlay-compact');
       switchTab('draft');
       if (HAS_BRIDGE && window.AndroidBridge.onOverlayWebReady) window.AndroidBridge.onOverlayWebReady();
+      refreshAnalysisIfOpen(); // new data can change a build that is already shown
     } else {
       switchTab(state.tab);
       window.appStarted = true;
+      refreshAnalysisIfOpen();
       silentDailyOtaCheck();
     }
   } catch (err) {

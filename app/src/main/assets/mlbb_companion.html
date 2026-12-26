@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- OTA_ENGINE_VER: 3.29.1 -->
+<!-- OTA_ENGINE_VER: 3.29.2 -->
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MLBBHub Companion v3.29.1 ULTIMATE — Mobile Legends Builds, 7-Tab Guides, Draft Coach & Overlay</title>
+  <title>MLBBHub Companion v3.29.2 ULTIMATE — Mobile Legends Builds, 7-Tab Guides, Draft Coach & Overlay</title>
   <!-- A page that fails to start never reaches its own update check. This gets the repaired version then. -->
   <script>
     (function () {
@@ -570,7 +570,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <h1 class="text-xs sm:text-sm md:text-base font-black tracking-tight text-champagne leading-tight truncate">MLBB<span class="text-hexGold">HUB</span></h1>
-              <span id="app-version" class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[10px] font-black tracking-wide shrink-0">v3.29.1</span>
+              <span id="app-version" class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[10px] font-black tracking-wide shrink-0">v3.29.2</span>
               <span id="live-sync-dot" title="Database status" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
             </div>
             <p id="header-meta-sub" class="text-[11px] text-slate-400 font-semibold truncate">134 Heroes • 104 Items • Ultimate HD Pack</p>
@@ -916,7 +916,7 @@
   <div id="sync-modal" style="z-index: 1000;" class="fixed inset-0 hidden bg-obsidian/90 flex items-center justify-center p-2.5">
     <div class="bg-card border border-hexGold/50 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="shrink-0 px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-obsidian/90">
-        <span class="text-sm font-black text-hexGold"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> MLBBHub v3.29.1 Sync, OTA &amp; HUD</span>
+        <span class="text-sm font-black text-hexGold"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> MLBBHub v3.29.2 Sync, OTA &amp; HUD</span>
         <button type="button" data-action="close-sync-modal" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-black">✕</button>
       </div>
       <div class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
@@ -3511,6 +3511,9 @@
       cards.forEach(card => {
         const idx = parseInt(card.dataset[dataAttr], 10);
         if (isNaN(idx) || !state.draft.enemies[idx]) return;
+        card.addEventListener('contextmenu', ev => ev.preventDefault());
+        // Otherwise the browser takes the drag for a scroll, ends it when the finger moves up or down, and swallows the next tap.
+        card.addEventListener('touchmove', ev => { if (dragging) ev.preventDefault(); }, { passive: false });
         card.addEventListener('pointerdown', ev => {
           if (ev.button && ev.button !== 0) return;
           if (ev.target.closest('button[data-action="clear-draft-slot"],button[data-action="toggle-enemy-fed"],button[data-action="picker-clear-enemy-slot"]')) return;
@@ -3882,7 +3885,7 @@
             ✓ Done ${pickedCnt}/5
           </button>
         `;
-        if (!swapOn) wireEnemyDragDrop('#picker-enemy-chain .picker-chain-drag', 'chainIdx', () => { renderPickerModal(); renderDraftTab(); });
+        if (!swapOn) wireEnemyDragDrop('#picker-enemy-chain .picker-chain-drag', 'chainIdx', () => { renderPickerModal(); renderDraftTab(); refreshAnalysisIfOpen(); });
         const actBtn = chainBar.querySelector('.active-gold-pulse');
         if (actBtn) actBtn.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
       } else {
@@ -4471,6 +4474,8 @@
           // Prevent duplicate enemy across lanes by moving if already placed
           const prevIdx = state.draft.enemies.indexOf(slug);
           if (prevIdx !== -1 && prevIdx !== curIdx) state.draft.enemies[prevIdx] = null;
+          const replaced = state.draft.enemies[curIdx];
+          if (replaced && replaced !== slug) delete state.draft.fed[replaced];
           state.draft.enemies[curIdx] = slug;
           recordChampPick('enemy', slug, LANES[curIdx]);
           saveDraftStorage();
@@ -4482,6 +4487,8 @@
             renderPickerModal();
             $('picker-grid').scrollTop = 0;
             renderDraftTab();
+            // The picker can also be left with the arrow or the back button, so a shown result must not wait for Done.
+            refreshAnalysisIfOpen();
           } else {
             // All 5 enemies filled -> auto-close & auto-compute immediately (WRF style)!
             closePicker(() => runAnalysis({ scroll: true }));
@@ -4752,7 +4759,9 @@
     window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.safeLane1v2 = false; state.lastAnalysis = null; state.inGameFocus = false; document.body.classList.remove('ingame-focus'); state.draft.setupCollapsed = false; saveDraftStorage(); renderDraftTab(); };
     window.handleAndroidBack = () => {
       for (const id of ['more-sheet','item-modal','editor-modal','picker-modal','guide-modal','sync-modal']) {
-        if (!$(id).classList.contains('hidden')) { animateModalClose($(id)); return 'handled'; }
+        if ($(id).classList.contains('hidden')) continue;
+        if (id === 'picker-modal') closePicker(); else animateModalClose($(id));
+        return 'handled';
       }
       if (state.tab !== 'builds') { switchTab('builds'); return 'handled'; }
       return 'exit';
@@ -4794,9 +4803,11 @@
           document.body.classList.add('overlay-compact');
           switchTab('draft');
           if (HAS_BRIDGE && window.AndroidBridge.onOverlayWebReady) window.AndroidBridge.onOverlayWebReady();
+          refreshAnalysisIfOpen(); // new data can change a build that is already shown
         } else {
           switchTab(state.tab);
           window.appStarted = true;
+          refreshAnalysisIfOpen();
           silentDailyOtaCheck();
         }
       } catch (err) {

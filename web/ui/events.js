@@ -268,6 +268,8 @@ document.addEventListener('click', ev => {
       // Prevent duplicate enemy across lanes by moving if already placed
       const prevIdx = state.draft.enemies.indexOf(slug);
       if (prevIdx !== -1 && prevIdx !== curIdx) state.draft.enemies[prevIdx] = null;
+      const replaced = state.draft.enemies[curIdx];
+      if (replaced && replaced !== slug) delete state.draft.fed[replaced];
       state.draft.enemies[curIdx] = slug;
       recordChampPick('enemy', slug, LANES[curIdx]);
       saveDraftStorage();
@@ -279,6 +281,8 @@ document.addEventListener('click', ev => {
         renderPickerModal();
         $('picker-grid').scrollTop = 0;
         renderDraftTab();
+        // The picker can also be left with the arrow or the back button, so a shown result must not wait for Done.
+        refreshAnalysisIfOpen();
       } else {
         // All 5 enemies filled -> auto-close & auto-compute immediately (WRF style)!
         closePicker(() => runAnalysis({ scroll: true }));
