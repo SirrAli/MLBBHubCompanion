@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- OTA_ENGINE_VER: 3.29.0 -->
+<!-- OTA_ENGINE_VER: 3.29.1 -->
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MLBBHub Companion v3.29.0 ULTIMATE — Mobile Legends Builds, 7-Tab Guides, Draft Coach & Overlay</title>
+  <title>MLBBHub Companion v3.29.1 ULTIMATE — Mobile Legends Builds, 7-Tab Guides, Draft Coach & Overlay</title>
   <!-- A page that fails to start never reaches its own update check. This gets the repaired version then. -->
   <script>
     (function () {
@@ -567,7 +567,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <h1 class="text-xs sm:text-sm md:text-base font-black tracking-tight text-champagne leading-tight truncate">MLBB<span class="text-hexGold">HUB</span></h1>
-              <span id="app-version" class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[10px] font-black tracking-wide shrink-0">v3.29.0</span>
+              <span id="app-version" class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[10px] font-black tracking-wide shrink-0">v3.29.1</span>
               <span id="live-sync-dot" title="Database status" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
             </div>
             <p id="header-meta-sub" class="text-[11px] text-slate-400 font-semibold truncate">134 Heroes • 104 Items • Ultimate HD Pack</p>
@@ -913,7 +913,7 @@
   <div id="sync-modal" style="z-index: 1000;" class="fixed inset-0 hidden bg-obsidian/90 flex items-center justify-center p-2.5">
     <div class="bg-card border border-hexGold/50 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="shrink-0 px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-obsidian/90">
-        <span class="text-sm font-black text-hexGold"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> MLBBHub v3.29.0 Sync, OTA &amp; HUD</span>
+        <span class="text-sm font-black text-hexGold"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> MLBBHub v3.29.1 Sync, OTA &amp; HUD</span>
         <button type="button" data-action="close-sync-modal" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-black">✕</button>
       </div>
       <div class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
@@ -3729,7 +3729,31 @@
     // ==================== CHAIN PICKER MODAL (5 REAL LANES + ✓ DONE AUTO-COMPUTE + ★ STAR!) ====================
     // A floating window in landscape is too low for a title bar and a search box above the heroes.
     const isSlimPicker = () => IS_OVERLAY && window.matchMedia('(max-height: 480px)').matches;
+    // A tap counts only on what the finger went down on. The page can redraw, or the picker can open, between the press
+    // and the click, and that click would pick whatever appeared under the finger. The second half of a double tap on a
+    // slot is ignored too: nobody finds a hero this soon after the picker opens.
+    const PICKER_SETTLE_MS = 250;
+    let _pickerOpenedAt = 0;
+    let _pressStartedAt = 0;
+    let _pressedOn = '';
+    const actionUnder = (target) => {
+      const el = target.closest('[data-action]');
+      return el ? JSON.stringify(el.dataset) : '';
+    };
+    document.addEventListener('pointerdown', (e) => { _pressStartedAt = Date.now(); _pressedOn = actionUnder(e.target); }, true);
+    document.addEventListener('click', (e) => {
+      const startedAt = _pressStartedAt;
+      _pressStartedAt = 0;
+      if (!startedAt) return; // a click without a press, as from a screen reader
+      const opening = startedAt < _pickerOpenedAt + PICKER_SETTLE_MS && e.target.closest('#picker-modal');
+      if (opening || (_pressedOn && _pressedOn !== actionUnder(e.target))) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
     function openPicker(opts) {
+      if ($('picker-modal').matches('.hidden, .modal-backdrop-closing')) _pickerOpenedAt = Date.now();
       const slot = (opts && opts.slot) || 'you';
       let defaultLane = 'All';
       if (!opts || opts.mode === 'draft') {
@@ -3767,13 +3791,6 @@
     function openNextEnemyPicker() {
       const idx = nextEmptyEnemySlot(4);
       if (idx !== null) openPicker({ mode:'draft', slot:'e' + idx });
-    }
-
-    // The first thing a new draft needs is the enemies, so the floating window starts there.
-    function offerFirstEnemy() {
-      if (!IS_OVERLAY || !state.db || state.lastAnalysis || state.draft.enemies.some(Boolean)) return;
-      if (state.tab !== 'draft' || document.querySelector('div[id$="-modal"]:not(.hidden)')) return;
-      openNextEnemyPicker();
     }
 
     function renderPickerModal() {
@@ -4717,7 +4734,6 @@
     window.syncUserPrefsFromStorage = reload => {
       if (reload) { loadStorage(); loadDatabase(); return; }
       syncActiveViewsFromStorage();
-      offerFirstEnemy();
     };
     window.onAppResumeInstantSync = () => { syncActiveViewsFromStorage(); silentDailyOtaCheck(); };
     window.openBaseBuildPickerFromOverlay = () => { switchTab('draft'); openPicker({ mode:'base', slot:'base', lane:'All' }); };
@@ -4730,7 +4746,7 @@
     window.enterInGameFocusFromOverlay = () => { if (!state.lastAnalysis || state.draft.enemies.filter(Boolean).length < 5) return; state.inGameFocus = true; document.body.classList.add('ingame-focus'); state.draft.setupCollapsed = true; renderDraftTab(); if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(true); } catch (_) {} };
     window.toggleInGameFocusFromOverlay = () => { state.inGameFocus = !state.inGameFocus; document.body.classList.toggle('ingame-focus', state.inGameFocus); state.draft.setupCollapsed = state.inGameFocus; renderDraftTab(); if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(state.inGameFocus); } catch (_) {} };
     window.pinFromOverlayHeader = () => { if (!state.lastAnalysis && (state.draft.you || state.draft.enemies.some(Boolean))) runAnalysis({ scroll:false, quiet:true }); if (state.lastAnalysis && HAS_BRIDGE && window.AndroidBridge.pinToOverlay) pinDraftBuild(state.lastAnalysis); else if (HAS_BRIDGE && window.AndroidBridge.returnToOverlayBar) window.AndroidBridge.returnToOverlayBar(); };
-    window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.safeLane1v2 = false; state.lastAnalysis = null; state.inGameFocus = false; document.body.classList.remove('ingame-focus'); state.draft.setupCollapsed = false; saveDraftStorage(); renderDraftTab(); offerFirstEnemy(); };
+    window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.safeLane1v2 = false; state.lastAnalysis = null; state.inGameFocus = false; document.body.classList.remove('ingame-focus'); state.draft.setupCollapsed = false; saveDraftStorage(); renderDraftTab(); };
     window.handleAndroidBack = () => {
       for (const id of ['more-sheet','item-modal','editor-modal','picker-modal','guide-modal','sync-modal']) {
         if (!$(id).classList.contains('hidden')) { animateModalClose($(id)); return 'handled'; }
@@ -4739,7 +4755,6 @@
       return 'exit';
     };
     async function loadDatabase() {
-      const firstLoad = !state.db;
       try {
         const r = await fetch('master_mlbb.json?t=' + Date.now());
         const data = await r.json();
@@ -4776,7 +4791,6 @@
           document.body.classList.add('overlay-compact');
           switchTab('draft');
           if (HAS_BRIDGE && window.AndroidBridge.onOverlayWebReady) window.AndroidBridge.onOverlayWebReady();
-          if (firstLoad) offerFirstEnemy();
         } else {
           switchTab(state.tab);
           window.appStarted = true;
