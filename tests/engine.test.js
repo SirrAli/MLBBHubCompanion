@@ -449,9 +449,31 @@ test('talents follow the enemy team and stay in their own row', () => {
   const e = load(), rows = [new Set(), new Set(), new Set()];
   const hero = e.state.heroMap.get('miya'), r = e.computeCounterBuild('miya', 'Gold', ['fanny', 'ling', 'kagura', 'miya', 'tigreal'], {}, false, 'auto', []);
   e.state.db.heroes.forEach(h => h.builds.forEach(b => b.emblem?.talents.forEach((t, i) => rows[i].add(t.slug))));
-  assert.deepEqual(r.loadoutSwaps.talents.map(c => c.to).sort(), ['Firmness', 'Weakness Finder']);
+  assert.deepEqual(r.loadoutSwaps.talents.map(c => c.to).sort(), ['Tenacity', 'Weakness Finder']);
   r.emblem.talents.forEach((t, i) => assert.ok(rows[i].has(t.slug), t.slug));
-  assert.ok(!hero.builds.some(b => b.emblem.talents[0].slug === 'firmness'), 'the guide itself must not change');
+  assert.ok(!hero.builds.some(b => b.emblem.talents[1].slug === 'tenacity'), 'the guide itself must not change');
+});
+
+test('talents that raise damage stay: no Rupture against tanks, no Purify or Tenacity for Weapon Master', () => {
+  const e = load(), talents = (hero, lane, foes, b) => [...e.computeCounterBuild(hero, lane, foes, {}, false, b || 'auto', []).emblem.talents.map(t => t.slug)];
+  const wear = (slug, role, lane, list) => e.addHero({ slug, name: slug, role: [role], lane: [lane], builds: [build(BRUISER, { id: slug, roleContext: lane, spell: { slug: 'purify', name: 'Purify' }, emblem: { slug: 'common', name: 'Common', talents: list.map(t => ({ slug: t, name: t, bucket: 'standard' })) } })] });
+  wear('mm', 'Marksman', 'Gold', ['thrill', 'weapon-master', 'quantum-charge']);
+  wear('mage', 'Mage', 'Mid', ['inspire', 'bargain-hunter', 'lethal-ignition']);
+  wear('killer', 'Assassin', 'Mid', ['rupture', 'weapon-master', 'killing-spree']);
+  const tanks = ['tigreal', 'atlas', 'belerick', 'hylos', 'khufra'], burst = ['fanny', 'ling', 'eudora', 'lancelot', 'gusion'];
+  assert.deepEqual(talents('mm', 'Gold', tanks), ['thrill', 'weapon-master', 'quantum-charge']);
+  assert.deepEqual(talents('mm', 'Gold', burst), ['thrill', 'weapon-master', 'quantum-charge']);
+  assert.equal(talents('mage', 'Mid', tanks)[2], 'impure-rage');
+  assert.equal(talents('mage', 'Mid', burst)[1], 'tenacity');
+  assert.equal(talents('killer', 'Mid', tanks)[2], 'killing-spree');
+});
+
+test('the build of a hero MLBBHub has no guide for wears real talents, each in its own row', () => {
+  const e = load(), row = new Map(e.state.db.heroes.flatMap(h => h.builds.flatMap(b => b.emblem.talents.map((t, i) => [t.slug, i]))));
+  for (const role of ['Marksman', 'Mage', 'Tank', 'Assassin', 'Fighter']) {
+    e.addHero({ slug: `new-${role}`, name: role, role: [role], lane: ['Mid'], builds: [] });
+    e.computeCounterBuild(`new-${role}`, 'Mid', [], {}, false, 'auto', []).emblem.talents.forEach((t, i) => assert.equal(row.get(t.slug), i, `${role} ${t.slug}`));
+  }
 });
 
 test('a team that lives off healing gets anti-heal in the build itself, without a button', () => {

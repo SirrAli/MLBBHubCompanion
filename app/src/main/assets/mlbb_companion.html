@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- OTA_ENGINE_VER: 3.30.0 -->
+<!-- OTA_ENGINE_VER: 3.31.0 -->
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MLBBHub Companion v3.30.0 ULTIMATE — Mobile Legends Builds, 7-Tab Guides, Draft Coach & Overlay</title>
+  <title>MLBBHub Companion v3.31.0 ULTIMATE — Mobile Legends Builds, 7-Tab Guides, Draft Coach & Overlay</title>
   <!-- A page that fails to start never reaches its own update check. This gets the repaired version then. -->
   <script>
     (function () {
@@ -570,7 +570,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <h1 class="text-xs sm:text-sm md:text-base font-black tracking-tight text-champagne leading-tight truncate">MLBB<span class="text-hexGold">HUB</span></h1>
-              <span id="app-version" class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[10px] font-black tracking-wide shrink-0">v3.30.0</span>
+              <span id="app-version" class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[10px] font-black tracking-wide shrink-0">v3.31.0</span>
               <span id="live-sync-dot" title="Database status" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
             </div>
             <p id="header-meta-sub" class="text-[11px] text-slate-400 font-semibold truncate">134 Heroes • 104 Items • Ultimate HD Pack</p>
@@ -916,7 +916,7 @@
   <div id="sync-modal" style="z-index: 1000;" class="fixed inset-0 hidden bg-obsidian/90 flex items-center justify-center p-2.5">
     <div class="bg-card border border-hexGold/50 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="shrink-0 px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-obsidian/90">
-        <span class="text-sm font-black text-hexGold"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> MLBBHub v3.30.0 Sync, OTA &amp; HUD</span>
+        <span class="text-sm font-black text-hexGold"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> MLBBHub v3.31.0 Sync, OTA &amp; HUD</span>
         <button type="button" data-action="close-sync-modal" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-black">✕</button>
       </div>
       <div class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
@@ -1339,7 +1339,7 @@
     function inferFallbackBuild(h, lane) {
       const r = h.role || [], magic = isMagicHero(h), eff = lane || (h.lane && h.lane[0]) || 'Gold';
       if (r.includes('Marksman')) return { id:'auto-mm', name:'Gold Lane Crit Default', roleContext:eff, notes:'Balanced crit core with sustain and armor penetration.', items:['swift-boots','windtalker','berserkers-fury','haass-claws','malefic-gun','rose-gold-meteor'], coreItems:['windtalker','berserkers-fury','haass-claws'], emblem:{slug:'marksman',name:'Marksman Emblem',talents:[{slug:'fatal',name:'Fatal',bucket:'standard'},{slug:'bargain-hunter',name:'Bargain Hunter',bucket:'standard'},{slug:'quantum-charge',name:'Quantum Charge',bucket:'core'}]}, spell:{slug:eff==='Jungle'?'retribution':'flicker',name:eff==='Jungle'?'Retribution':'Flicker'}, blessing:null, flexItems:[] };
-      if (magic && !r.includes('Tank')) return { id:'auto-mage', name:'Mid Burst Default', roleContext:eff, notes:'Standard magic damage progression with burn and penetration.', items:['arcane-boots','glowing-wand','lightning-truncheon','holy-crystal','divine-glaive','blood-wings'], coreItems:['glowing-wand','holy-crystal','divine-glaive'], emblem:{slug:'mage',name:'Mage Emblem',talents:[{slug:'rupture',name:'Rupture',bucket:'standard'},{slug:'weapons-master',name:'Weapons Master',bucket:'standard'},{slug:'lethal-ignition',name:'Lethal Ignition',bucket:'core'}]}, spell:{slug:eff==='Jungle'?'retribution':'flicker',name:eff==='Jungle'?'Retribution':'Flicker'}, blessing:null, flexItems:[] };
+      if (magic && !r.includes('Tank')) return { id:'auto-mage', name:'Mid Burst Default', roleContext:eff, notes:'Standard magic damage progression with burn and penetration.', items:['arcane-boots','glowing-wand','lightning-truncheon','holy-crystal','divine-glaive','blood-wings'], coreItems:['glowing-wand','holy-crystal','divine-glaive'], emblem:{slug:'mage',name:'Mage Emblem',talents:[{slug:'rupture',name:'Rupture',bucket:'standard'},{slug:'weapon-master',name:'Weapon Master',bucket:'standard'},{slug:'lethal-ignition',name:'Lethal Ignition',bucket:'core'}]}, spell:{slug:eff==='Jungle'?'retribution':'flicker',name:eff==='Jungle'?'Retribution':'Flicker'}, blessing:null, flexItems:[] };
       if (r.includes('Tank') || r.includes('Support')) return { id:'auto-tank', name:'Roam Frontline Default', roleContext:eff, notes:'Durable teamfight engagement with anti-heal and mixed resistances.', items:['tough-boots','dominance-ice','antique-cuirass','athenas-shield','immortality','guardian-helmet'], coreItems:['dominance-ice','antique-cuirass','athenas-shield'], emblem:{slug:'tank',name:'Tank Emblem',talents:[{slug:'vitality',name:'Vitality',bucket:'standard'},{slug:'tenacity',name:'Tenacity',bucket:'standard'},{slug:'concussive-blast',name:'Concussive Blast',bucket:'core'}]}, spell:{slug:'flicker',name:'Flicker'}, blessing:eff==='Roam'?ROAM_BLESSINGS[0]:null, flexItems:[] };
       if (r.includes('Assassin')) return { id:'auto-assn', name:'Jungle Burst Default', roleContext:eff, notes:'High mobility burst core targeting backline carries.', items:['magic-boots','hunter-strike','blade-of-the-heptaseas','malefic-roar','blade-of-despair','rose-gold-meteor'], coreItems:['hunter-strike','malefic-roar','blade-of-despair'], emblem:{slug:'assassin',name:'Assassin Emblem',talents:[{slug:'thrill',name:'Thrill',bucket:'standard'},{slug:'seasoned-hunter',name:'Seasoned Hunter',bucket:'standard'},{slug:'lethal-ignition',name:'Lethal Ignition',bucket:'core'}]}, spell:{slug:eff==='Jungle'?'retribution':'execute',name:eff==='Jungle'?'Retribution':'Execute'}, blessing:eff==='Jungle'?JUNGLE_BLESSINGS[0]:null, flexItems:[] };
       return { id:'auto-fighter', name:'EXP Sustain Bruiser', roleContext:eff, notes:'Balanced fighter sustain and frontline durability.', items:['tough-boots','war-axe','brute-force-breastplate','queens-wings','malefic-roar','immortality'], coreItems:['war-axe','brute-force-breastplate','queens-wings'], emblem:{slug:'fighter',name:'Fighter Emblem',talents:[{slug:'thrill',name:'Thrill',bucket:'standard'},{slug:'festival-of-blood',name:'Festival of Blood',bucket:'standard'},{slug:'brave-smite',name:'Brave Smite',bucket:'core'}]}, spell:{slug:eff==='Jungle'?'retribution':'vengeance',name:eff==='Jungle'?'Retribution':'Vengeance'}, blessing:null, flexItems:[] };
@@ -1900,7 +1900,14 @@
         : `Kept ${nameOf(worn)}, the usual boots: ${n('magic')} magic, ${n('physical')} physical, ${n('heavyCC')} with heavy crowd control${first ? `. ${nameOf(first.boots)} would help, but this hero rarely gives up ${nameOf(worn)}` : ''}`, safe: true });
     }
     // The battle spell and emblem talents against this enemy team. What each talent does is from MLBBHub's build simulator
-    // (December 2026). No public data says which talents pros take against whom, so the lines here are our own judgement.
+    // (December 2026). No public data says which talents pros take against whom. What MLBBHub's guides change in their paths
+    // against dive and tanks, compared with the same hero's ordinary path, is the best there is: Tenacity for Bargain Hunter
+    // or Festival of Blood, and Impure Rage for Lethal Ignition or Temporal Reign. See eval/README.md, "Talents".
+    const GIVES_WAY = {
+      tenacity: new Set(['bargain-hunter', 'festival-of-blood']),
+      'impure-rage': new Set(['lethal-ignition', 'temporal-reign']),
+    };
+    const KEEPS_FROM_PURIFY = new Set(['weapon-master']);   // 8% more attack is worth more than Purify 11 seconds sooner
     // Spells that only add damage or speed, so a defensive one may take their place. Flicker stays: it is an escape already.
     const SPELLS_TO_GIVE_UP = new Set(['inspire', 'execute', 'flameshot', 'sprint', 'arrival']);
     const BURST_TEAM = 3, TANK_TEAM = 3, CONTROL_TEAM = 3;
@@ -1921,13 +1928,10 @@
       const burstWho = manual.has('physBurst') || manual.has('magicBurst') ? 'the threat you marked' : `${burst.length} burst heroes (${burst.join(', ')})`;
 
       // The jungler's second talent is for the Lord and the Turtle, whoever the enemy is.
-      if (lane !== 'Jungle' && spell?.slug === 'purify' && threat.active.has('heavyCC')) take(1, 'pull-yourself-together', 'brings Purify back sooner');
-      if (burstTeam && isFrontline && lane !== 'Jungle') take(1, 'tenacity', `5% less damage taken below half HP, vs ${burstWho}`);
-      if (burstTeam && !isFrontline) take(0, 'firmness', `8 Physical and Magic Defense, vs ${burstWho}`);
-      if (tanks && !isFrontline) {
-        if (marksman) take(0, 'rupture', `penetration, vs ${said('tanks', 'tanks')}`);
-        else take(2, 'impure-rage', `skills deal 4% of the target's Max HP, vs ${said('tanks', 'tanks')}`);
-      }
+      if (lane !== 'Jungle' && spell?.slug === 'purify' && threat.active.has('heavyCC') && !KEEPS_FROM_PURIFY.has(talents[1]?.slug)) take(1, 'pull-yourself-together', 'brings Purify back sooner');
+      if (burstTeam && lane !== 'Jungle' && (isFrontline || GIVES_WAY.tenacity.has(talents[1]?.slug))) take(1, 'tenacity', `5% less damage taken below half HP, vs ${burstWho}`);
+      // Rupture is no answer to tanks: its 5 penetration is a fixed number, so it does the least where defense is high.
+      if (tanks && !isFrontline && !marksman && GIVES_WAY['impure-rage'].has(talents[2]?.slug)) take(2, 'impure-rage', `skills deal 4% of the target's Max HP, vs ${said('tanks', 'tanks')}`);
       if (marksman && !magic && (manual.has('asBasic') || threat.who.asBasic.length >= 2)) take(2, 'weakness-finder', `your basic attacks slow them and cut their Attack Speed, vs ${said('asBasic', 'asBasic')}`);
       return changes;
     }
