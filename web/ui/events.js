@@ -64,13 +64,7 @@ document.addEventListener('click', ev => {
 
   if (act === 'toggle-ingame-focus') {
     haptic('light');
-    state.inGameFocus = !state.inGameFocus;
-    document.body.classList.toggle('ingame-focus', state.inGameFocus);
-    if (state.inGameFocus) { state.draft.setupCollapsed = true; state.draft.threatsOpen = false; }
-    else { state.draft.setupCollapsed = false; }
-    renderDraftTab();
-    if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis);
-    try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(state.inGameFocus); } catch (_) {}
+    toggleInGameFocus();
     return;
   }
 
@@ -98,6 +92,7 @@ document.addEventListener('click', ev => {
   }
   if (act === 'clear-enemies') {
     haptic('medium');
+    leaveInGameFocus();
     state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = [];
     state.swapEnemyMode = false; state.swapEnemySourceIdx = null;
     saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen();
@@ -115,6 +110,7 @@ document.addEventListener('click', ev => {
   if (act === 'toggle-enemy-fed') { ev.stopPropagation(); haptic('medium'); const s = el.dataset.slug; state.draft.fed[s] = !state.draft.fed[s]; if (state.draft.fed[s]) state.lastFedFlashSlug = s; saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
   if (act === 'reset-draft') {
     haptic('medium');
+    leaveInGameFocus();
     state.draft.you = null; state.draft.ally = null; state.draft.allySpell = '';
     state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = [];
     state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.lastAnalysis = null;
@@ -184,6 +180,7 @@ document.addEventListener('click', ev => {
   if (act === 'picker-clear-all-enemies') {
     ev.stopPropagation();
     haptic('medium');
+    leaveInGameFocus();
     state.draft.enemies = [null, null, null, null, null];
     state.draft.fed = {};
     state.draft.manualThreats = [];
@@ -360,12 +357,12 @@ document.addEventListener('click', ev => {
   if (act === 'pin-current-hud') {
     haptic('heavy');
     if (!state.lastAnalysis) runAnalysis({ scroll: false, quiet: true });
-    if (state.lastAnalysis && HAS_BRIDGE && window.AndroidBridge.pinToOverlay) pinDraftBuild(state.lastAnalysis);
+    if (state.lastAnalysis && HAS_BRIDGE && window.AndroidBridge.pinToOverlay) pinDraftBuild();
     else showToast(state.lastAnalysis ? 'Pinned to Floating HUD!' : 'Compute a build first.');
     return;
   }
-  if (act === 'toggle-hud') { haptic('medium'); const p = state.lastAnalysis ? buildHudPayload(state.lastAnalysis, false) : ''; if (HAS_BRIDGE && window.AndroidBridge.toggleSystemOverlay) window.AndroidBridge.toggleSystemOverlay(p); else showToast('Floating HUD runs natively inside Android.'); return; }
-  if (act === 'launch-mlbb') { haptic('heavy'); const p = state.lastAnalysis ? buildHudPayload(state.lastAnalysis, false) : ''; if (HAS_BRIDGE && window.AndroidBridge.launchMlbbWithHud) window.AndroidBridge.launchMlbbWithHud(p); return; }
+  if (act === 'toggle-hud') { haptic('medium'); const p = draftHud(); if (HAS_BRIDGE && window.AndroidBridge.toggleSystemOverlay) window.AndroidBridge.toggleSystemOverlay(p); else showToast('Floating HUD runs natively inside Android.'); return; }
+  if (act === 'launch-mlbb') { haptic('heavy'); const p = draftHud(); if (HAS_BRIDGE && window.AndroidBridge.launchMlbbWithHud) window.AndroidBridge.launchMlbbWithHud(p); return; }
   if (act === 'clear-hud') { if (HAS_BRIDGE && window.AndroidBridge.clearOverlayHud) window.AndroidBridge.clearOverlayHud(); showToast('Floating HUD cleared.'); return; }
   if (act === 'open-sync-modal') { renderSyncModal(); animateModalOpen($('sync-modal')); return; }
   if (act === 'close-sync-modal') { animateModalClose($('sync-modal')); return; }

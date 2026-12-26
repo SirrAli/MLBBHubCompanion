@@ -32,11 +32,22 @@ window.pinBaseBuildForLaneFromOverlay = (champName, targetLane) => {
   const h = state.db.heroes.find(x => x.name.toLowerCase() === String(champName || '').toLowerCase()); if (!h) return;
   pinBaseBuild(h.slug, targetLane);
 };
-// Focus hides the hero picks, so it waits until the draft is complete.
-window.enterInGameFocusFromOverlay = () => { if (!state.lastAnalysis || state.draft.enemies.filter(Boolean).length < 5) return; state.inGameFocus = true; document.body.classList.add('ingame-focus'); state.draft.setupCollapsed = true; renderDraftTab(); if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(true); } catch (_) {} };
-window.toggleInGameFocusFromOverlay = () => { state.inGameFocus = !state.inGameFocus; document.body.classList.toggle('ingame-focus', state.inGameFocus); state.draft.setupCollapsed = state.inGameFocus; renderDraftTab(); if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(state.inGameFocus); } catch (_) {} };
-window.pinFromOverlayHeader = () => { if (!state.lastAnalysis && (state.draft.you || state.draft.enemies.some(Boolean))) runAnalysis({ scroll:false, quiet:true }); if (state.lastAnalysis && HAS_BRIDGE && window.AndroidBridge.pinToOverlay) pinDraftBuild(state.lastAnalysis); else if (HAS_BRIDGE && window.AndroidBridge.returnToOverlayBar) window.AndroidBridge.returnToOverlayBar(); };
-window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.safeLane1v2 = false; state.lastAnalysis = null; state.inGameFocus = false; document.body.classList.remove('ingame-focus'); state.draft.setupCollapsed = false; saveDraftStorage(); renderDraftTab(); };
+// Android calls this when the draft is opened with a build on the bar. Focus hides the hero picks, so it waits for all five enemies.
+window.enterInGameFocusFromOverlay = () => {
+  if (!state.db || state.draft.enemies.filter(Boolean).length < 5) return;
+  if (!state.lastAnalysis) {
+    // This page is new: Android stopped the old one, or the app itself pinned the build. Go on with the draft it was for.
+    if (!isMatchOn()) return;
+    draftUnderBase = draftPicks(); // opening the draft must not change what is on the bar
+    if (!runAnalysis({ scroll: false, quiet: true })) return;
+  }
+  setInGameFocus(true);
+  renderDraftTab();
+  renderDraftOutput(state.lastAnalysis);
+};
+window.toggleInGameFocusFromOverlay = () => toggleInGameFocus();
+window.pinFromOverlayHeader = () => { if (!state.lastAnalysis && (state.draft.you || state.draft.enemies.some(Boolean))) runAnalysis({ scroll:false, quiet:true }); if (state.lastAnalysis && HAS_BRIDGE && window.AndroidBridge.pinToOverlay) pinDraftBuild(); else if (HAS_BRIDGE && window.AndroidBridge.returnToOverlayBar) window.AndroidBridge.returnToOverlayBar(); };
+window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.safeLane1v2 = false; state.lastAnalysis = null; setInGameFocus(false); saveDraftStorage(); renderDraftTab(); };
 window.handleAndroidBack = () => {
   for (const id of ['more-sheet','item-modal','editor-modal','picker-modal','guide-modal','sync-modal']) {
     if ($(id).classList.contains('hidden')) continue;
