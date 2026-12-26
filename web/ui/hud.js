@@ -64,9 +64,16 @@ function pinBaseBuild(heroSlug, wanted) {
   draftUnderBase = draftPicks();
   return true;
 }
-function pinDraftBuild(analysis) {
+/** The draft's build for a button that puts it on the bar, or '' without one. */
+function draftHud() {
+  if (!state.lastAnalysis) return '';
+  const payload = buildHudPayload(state.lastAnalysis, showsEmblems());
+  emblemsWereShown();
+  return payload;
+}
+function pinDraftBuild() {
   draftUnderBase = null;
-  window.AndroidBridge.pinToOverlay(buildHudPayload(analysis, false));
+  window.AndroidBridge.pinToOverlay(draftHud());
 }
 
 function pushLiveOverlayUpdate(asked) {

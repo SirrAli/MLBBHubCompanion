@@ -20,7 +20,7 @@ const state = {
     poolOnly: false, safeLane1v2: false, useGloryMeta: true,
     selectedBuildId: 'auto',
     setupCollapsed: false, threatsOpen: false, compareOpen: false,
-    emblemCollapsed: false, countersCollapsed: false, skillsCollapsed: false, activeSpareSwap: null,
+    emblemsShownFor: '', emblemsShownAt: 0, emblemCollapsed: false, countersCollapsed: false, skillsCollapsed: false, activeSpareSwap: null,
   },
   swapEnemyMode: false,
   swapEnemySourceIdx: null,

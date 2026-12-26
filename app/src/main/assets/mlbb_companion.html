@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- OTA_ENGINE_VER: 3.29.2 -->
+<!-- OTA_ENGINE_VER: 3.30.0 -->
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MLBBHub Companion v3.29.2 ULTIMATE — Mobile Legends Builds, 7-Tab Guides, Draft Coach & Overlay</title>
+  <title>MLBBHub Companion v3.30.0 ULTIMATE — Mobile Legends Builds, 7-Tab Guides, Draft Coach & Overlay</title>
   <!-- A page that fails to start never reaches its own update check. This gets the repaired version then. -->
   <script>
     (function () {
@@ -570,7 +570,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <h1 class="text-xs sm:text-sm md:text-base font-black tracking-tight text-champagne leading-tight truncate">MLBB<span class="text-hexGold">HUB</span></h1>
-              <span id="app-version" class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[10px] font-black tracking-wide shrink-0">v3.29.2</span>
+              <span id="app-version" class="px-1.5 py-0.5 rounded-md bg-hexCyan/20 border border-hexCyan/50 text-hexCyan text-[10px] font-black tracking-wide shrink-0">v3.30.0</span>
               <span id="live-sync-dot" title="Database status" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
             </div>
             <p id="header-meta-sub" class="text-[11px] text-slate-400 font-semibold truncate">134 Heroes • 104 Items • Ultimate HD Pack</p>
@@ -916,7 +916,7 @@
   <div id="sync-modal" style="z-index: 1000;" class="fixed inset-0 hidden bg-obsidian/90 flex items-center justify-center p-2.5">
     <div class="bg-card border border-hexGold/50 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="shrink-0 px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-obsidian/90">
-        <span class="text-sm font-black text-hexGold"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> MLBBHub v3.29.2 Sync, OTA &amp; HUD</span>
+        <span class="text-sm font-black text-hexGold"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> MLBBHub v3.30.0 Sync, OTA &amp; HUD</span>
         <button type="button" data-action="close-sync-modal" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-black">✕</button>
       </div>
       <div class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
@@ -1086,7 +1086,7 @@
         poolOnly: false, safeLane1v2: false, useGloryMeta: true,
         selectedBuildId: 'auto',
         setupCollapsed: false, threatsOpen: false, compareOpen: false,
-        emblemCollapsed: false, countersCollapsed: false, skillsCollapsed: false, activeSpareSwap: null,
+        emblemsShownFor: '', emblemsShownAt: 0, emblemCollapsed: false, countersCollapsed: false, skillsCollapsed: false, activeSpareSwap: null,
       },
       swapEnemyMode: false,
       swapEnemySourceIdx: null,
@@ -2681,6 +2681,34 @@
       }).join('');
       return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block">${grid}${xTicks}${lines}</svg>`;
     }
+    // ==================== BEFORE THE MATCH, OR IN IT ====================
+    // Emblems, talents and the spell can be changed until the match starts, so the first pin against a team shows them.
+    // Once they were shown and the draft is in In-Game mode, the bar needs only the items.
+    const MATCH_MS = 40 * 60 * 1000;   // longer than a match: an older draft is not the one being played
+    const enemyTeam = () => state.draft.enemies.filter(Boolean).sort().join();
+    const showsEmblems = () => !state.inGameFocus || state.draft.emblemsShownFor !== enemyTeam();
+    const isMatchOn = () => state.draft.emblemsShownFor === enemyTeam() && Date.now() - state.draft.emblemsShownAt < MATCH_MS;
+    function emblemsWereShown() {
+      state.draft.emblemsShownFor = enemyTeam();
+      state.draft.emblemsShownAt = Date.now();
+      saveDraftStorage();
+    }
+
+    // In-Game mode leaves only what is needed once the match has started. A new enemy team ends it.
+    function setInGameFocus(on) {
+      state.inGameFocus = on;
+      document.body.classList.toggle('ingame-focus', on);
+      state.draft.setupCollapsed = on;
+      if (on) state.draft.threatsOpen = false;
+      try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(on); } catch (_) {}
+    }
+    const leaveInGameFocus = () => { if (state.inGameFocus) setInGameFocus(false); };
+    function toggleInGameFocus() {
+      setInGameFocus(!state.inGameFocus);
+      if (state.inGameFocus) emblemsWereShown(); // the player says the match has started
+      renderDraftTab();
+      if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis);
+    }
     // ==================== NATIVE HUD PAYLOAD BUILDER ====================
     const itemTip = (why, from, proOver) => [from ? `instead of ${from}` : (proOver && `pros prefer it to ${proOver}`), why?.answers, reasonLine(why?.basis)].filter(Boolean).join(' • ');
     const HUD_SPARES = 4; // as many as fit next to six items; app versions before 3.17.0 show only the first
@@ -2747,9 +2775,16 @@
       draftUnderBase = draftPicks();
       return true;
     }
-    function pinDraftBuild(analysis) {
+    /** The draft's build for a button that puts it on the bar, or '' without one. */
+    function draftHud() {
+      if (!state.lastAnalysis) return '';
+      const payload = buildHudPayload(state.lastAnalysis, showsEmblems());
+      emblemsWereShown();
+      return payload;
+    }
+    function pinDraftBuild() {
       draftUnderBase = null;
-      window.AndroidBridge.pinToOverlay(buildHudPayload(analysis, false));
+      window.AndroidBridge.pinToOverlay(draftHud());
     }
 
     function pushLiveOverlayUpdate(asked) {
@@ -4270,13 +4305,7 @@
 
       if (act === 'toggle-ingame-focus') {
         haptic('light');
-        state.inGameFocus = !state.inGameFocus;
-        document.body.classList.toggle('ingame-focus', state.inGameFocus);
-        if (state.inGameFocus) { state.draft.setupCollapsed = true; state.draft.threatsOpen = false; }
-        else { state.draft.setupCollapsed = false; }
-        renderDraftTab();
-        if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis);
-        try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(state.inGameFocus); } catch (_) {}
+        toggleInGameFocus();
         return;
       }
 
@@ -4304,6 +4333,7 @@
       }
       if (act === 'clear-enemies') {
         haptic('medium');
+        leaveInGameFocus();
         state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = [];
         state.swapEnemyMode = false; state.swapEnemySourceIdx = null;
         saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen();
@@ -4321,6 +4351,7 @@
       if (act === 'toggle-enemy-fed') { ev.stopPropagation(); haptic('medium'); const s = el.dataset.slug; state.draft.fed[s] = !state.draft.fed[s]; if (state.draft.fed[s]) state.lastFedFlashSlug = s; saveDraftStorage(); renderDraftTab(); refreshAnalysisIfOpen(); return; }
       if (act === 'reset-draft') {
         haptic('medium');
+        leaveInGameFocus();
         state.draft.you = null; state.draft.ally = null; state.draft.allySpell = '';
         state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = [];
         state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.lastAnalysis = null;
@@ -4390,6 +4421,7 @@
       if (act === 'picker-clear-all-enemies') {
         ev.stopPropagation();
         haptic('medium');
+        leaveInGameFocus();
         state.draft.enemies = [null, null, null, null, null];
         state.draft.fed = {};
         state.draft.manualThreats = [];
@@ -4566,12 +4598,12 @@
       if (act === 'pin-current-hud') {
         haptic('heavy');
         if (!state.lastAnalysis) runAnalysis({ scroll: false, quiet: true });
-        if (state.lastAnalysis && HAS_BRIDGE && window.AndroidBridge.pinToOverlay) pinDraftBuild(state.lastAnalysis);
+        if (state.lastAnalysis && HAS_BRIDGE && window.AndroidBridge.pinToOverlay) pinDraftBuild();
         else showToast(state.lastAnalysis ? 'Pinned to Floating HUD!' : 'Compute a build first.');
         return;
       }
-      if (act === 'toggle-hud') { haptic('medium'); const p = state.lastAnalysis ? buildHudPayload(state.lastAnalysis, false) : ''; if (HAS_BRIDGE && window.AndroidBridge.toggleSystemOverlay) window.AndroidBridge.toggleSystemOverlay(p); else showToast('Floating HUD runs natively inside Android.'); return; }
-      if (act === 'launch-mlbb') { haptic('heavy'); const p = state.lastAnalysis ? buildHudPayload(state.lastAnalysis, false) : ''; if (HAS_BRIDGE && window.AndroidBridge.launchMlbbWithHud) window.AndroidBridge.launchMlbbWithHud(p); return; }
+      if (act === 'toggle-hud') { haptic('medium'); const p = draftHud(); if (HAS_BRIDGE && window.AndroidBridge.toggleSystemOverlay) window.AndroidBridge.toggleSystemOverlay(p); else showToast('Floating HUD runs natively inside Android.'); return; }
+      if (act === 'launch-mlbb') { haptic('heavy'); const p = draftHud(); if (HAS_BRIDGE && window.AndroidBridge.launchMlbbWithHud) window.AndroidBridge.launchMlbbWithHud(p); return; }
       if (act === 'clear-hud') { if (HAS_BRIDGE && window.AndroidBridge.clearOverlayHud) window.AndroidBridge.clearOverlayHud(); showToast('Floating HUD cleared.'); return; }
       if (act === 'open-sync-modal') { renderSyncModal(); animateModalOpen($('sync-modal')); return; }
       if (act === 'close-sync-modal') { animateModalClose($('sync-modal')); return; }
@@ -4752,11 +4784,22 @@
       const h = state.db.heroes.find(x => x.name.toLowerCase() === String(champName || '').toLowerCase()); if (!h) return;
       pinBaseBuild(h.slug, targetLane);
     };
-    // Focus hides the hero picks, so it waits until the draft is complete.
-    window.enterInGameFocusFromOverlay = () => { if (!state.lastAnalysis || state.draft.enemies.filter(Boolean).length < 5) return; state.inGameFocus = true; document.body.classList.add('ingame-focus'); state.draft.setupCollapsed = true; renderDraftTab(); if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(true); } catch (_) {} };
-    window.toggleInGameFocusFromOverlay = () => { state.inGameFocus = !state.inGameFocus; document.body.classList.toggle('ingame-focus', state.inGameFocus); state.draft.setupCollapsed = state.inGameFocus; renderDraftTab(); if (state.lastAnalysis) renderDraftOutput(state.lastAnalysis); try { if (HAS_BRIDGE && window.AndroidBridge.syncDraftInGameState) window.AndroidBridge.syncDraftInGameState(state.inGameFocus); } catch (_) {} };
-    window.pinFromOverlayHeader = () => { if (!state.lastAnalysis && (state.draft.you || state.draft.enemies.some(Boolean))) runAnalysis({ scroll:false, quiet:true }); if (state.lastAnalysis && HAS_BRIDGE && window.AndroidBridge.pinToOverlay) pinDraftBuild(state.lastAnalysis); else if (HAS_BRIDGE && window.AndroidBridge.returnToOverlayBar) window.AndroidBridge.returnToOverlayBar(); };
-    window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.safeLane1v2 = false; state.lastAnalysis = null; state.inGameFocus = false; document.body.classList.remove('ingame-focus'); state.draft.setupCollapsed = false; saveDraftStorage(); renderDraftTab(); };
+    // Android calls this when the draft is opened with a build on the bar. Focus hides the hero picks, so it waits for all five enemies.
+    window.enterInGameFocusFromOverlay = () => {
+      if (!state.db || state.draft.enemies.filter(Boolean).length < 5) return;
+      if (!state.lastAnalysis) {
+        // This page is new: Android stopped the old one, or the app itself pinned the build. Go on with the draft it was for.
+        if (!isMatchOn()) return;
+        draftUnderBase = draftPicks(); // opening the draft must not change what is on the bar
+        if (!runAnalysis({ scroll: false, quiet: true })) return;
+      }
+      setInGameFocus(true);
+      renderDraftTab();
+      renderDraftOutput(state.lastAnalysis);
+    };
+    window.toggleInGameFocusFromOverlay = () => toggleInGameFocus();
+    window.pinFromOverlayHeader = () => { if (!state.lastAnalysis && (state.draft.you || state.draft.enemies.some(Boolean))) runAnalysis({ scroll:false, quiet:true }); if (state.lastAnalysis && HAS_BRIDGE && window.AndroidBridge.pinToOverlay) pinDraftBuild(); else if (HAS_BRIDGE && window.AndroidBridge.returnToOverlayBar) window.AndroidBridge.returnToOverlayBar(); };
+    window.resetDraftFromOverlay = () => { state.draft.you = null; state.draft.ally = null; state.draft.allySpell = ''; state.draft.enemies = [null,null,null,null,null]; state.draft.fed = {}; state.draft.manualThreats = []; state.draft.excludedCounters = []; state.draft.selectedBuildId = 'auto'; state.draft.activeSpareSwap = null; state.draft.safeLane1v2 = false; state.lastAnalysis = null; setInGameFocus(false); saveDraftStorage(); renderDraftTab(); };
     window.handleAndroidBack = () => {
       for (const id of ['more-sheet','item-modal','editor-modal','picker-modal','guide-modal','sync-modal']) {
         if ($(id).classList.contains('hidden')) continue;
