@@ -1,5 +1,12 @@
 // The battle spell and emblem talents against this enemy team. What each talent does is from MLBBHub's build simulator
-// (December 2026). No public data says which talents pros take against whom, so the lines here are our own judgement.
+// (December 2026). No public data says which talents pros take against whom. What MLBBHub's guides change in their paths
+// against dive and tanks, compared with the same hero's ordinary path, is the best there is: Tenacity for Bargain Hunter
+// or Festival of Blood, and Impure Rage for Lethal Ignition or Temporal Reign. See eval/README.md, "Talents".
+const GIVES_WAY = {
+  tenacity: new Set(['bargain-hunter', 'festival-of-blood']),
+  'impure-rage': new Set(['lethal-ignition', 'temporal-reign']),
+};
+const KEEPS_FROM_PURIFY = new Set(['weapon-master']);   // 8% more attack is worth more than Purify 11 seconds sooner
 // Spells that only add damage or speed, so a defensive one may take their place. Flicker stays: it is an escape already.
 const SPELLS_TO_GIVE_UP = new Set(['inspire', 'execute', 'flameshot', 'sprint', 'arrival']);
 const BURST_TEAM = 3, TANK_TEAM = 3, CONTROL_TEAM = 3;
@@ -20,13 +27,10 @@ function counterTalents({ hero, lane, emblem, spell, threat, manual, magic, isFr
   const burstWho = manual.has('physBurst') || manual.has('magicBurst') ? 'the threat you marked' : `${burst.length} burst heroes (${burst.join(', ')})`;
 
   // The jungler's second talent is for the Lord and the Turtle, whoever the enemy is.
-  if (lane !== 'Jungle' && spell?.slug === 'purify' && threat.active.has('heavyCC')) take(1, 'pull-yourself-together', 'brings Purify back sooner');
-  if (burstTeam && isFrontline && lane !== 'Jungle') take(1, 'tenacity', `5% less damage taken below half HP, vs ${burstWho}`);
-  if (burstTeam && !isFrontline) take(0, 'firmness', `8 Physical and Magic Defense, vs ${burstWho}`);
-  if (tanks && !isFrontline) {
-    if (marksman) take(0, 'rupture', `penetration, vs ${said('tanks', 'tanks')}`);
-    else take(2, 'impure-rage', `skills deal 4% of the target's Max HP, vs ${said('tanks', 'tanks')}`);
-  }
+  if (lane !== 'Jungle' && spell?.slug === 'purify' && threat.active.has('heavyCC') && !KEEPS_FROM_PURIFY.has(talents[1]?.slug)) take(1, 'pull-yourself-together', 'brings Purify back sooner');
+  if (burstTeam && lane !== 'Jungle' && (isFrontline || GIVES_WAY.tenacity.has(talents[1]?.slug))) take(1, 'tenacity', `5% less damage taken below half HP, vs ${burstWho}`);
+  // Rupture is no answer to tanks: its 5 penetration is a fixed number, so it does the least where defense is high.
+  if (tanks && !isFrontline && !marksman && GIVES_WAY['impure-rage'].has(talents[2]?.slug)) take(2, 'impure-rage', `skills deal 4% of the target's Max HP, vs ${said('tanks', 'tanks')}`);
   if (marksman && !magic && (manual.has('asBasic') || threat.who.asBasic.length >= 2)) take(2, 'weakness-finder', `your basic attacks slow them and cut their Attack Speed, vs ${said('asBasic', 'asBasic')}`);
   return changes;
 }

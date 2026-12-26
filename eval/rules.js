@@ -17,6 +17,8 @@ function makeChecker(e = load({ names: NAMES }), seed = 7) {
   const broken = {}, rnd = n => (seed = (seed * 48271) % 2147483647) % n, usual = new Map();
   let builds = 0;
   const isBoots = s => e.BOOTS_SLUGS.has(s);
+  // Each talent belongs to one of the three rows. The guides show which.
+  const row = new Map(heroes.flatMap(h => h.builds.flatMap(b => (b.emblem?.talents || []).map((t, i) => [t.slug, i]))));
   const usualBuild = (slug, lane) => {
     const key = `${slug}|${lane}`;
     if (!usual.has(key)) usual.set(key, e.computeCounterBuild(slug, lane, [], {}, false, 'auto', []).items);
@@ -95,6 +97,13 @@ function makeChecker(e = load({ names: NAMES }), seed = 7) {
       if (r.spell.slug === 'aegis' && !burstHeroes) note('Aegis without a burst hero', '');
       if (e.computeCounterBuild(slug, lane, [], {}, false, 'auto', []).spell.slug === 'purify' && n('heavyCC') >= 2 && r.spell.slug !== 'purify') note('Purify given up against crowd control', r.spell.slug);
     }
+    // Talents: one of each row, changed only for a threat that is there, and only where MLBBHub's guides change them (eval/README.md, "Talents").
+    const talents = (r.emblem?.talents || []).map(t => t.slug), tired = hero.builds.find(b => b.id === r.pathId)?.emblem?.talents[1]?.slug;
+    if (talents.length !== 3 || talents.some((t, i) => row.get(t) !== i)) note('talents that cannot be worn together', `${talents}`);
+    const calls = { Tenacity: burstHeroes >= 3 || manual.has('physBurst') || manual.has('magicBurst'), 'Impure Rage': n('tanks') >= 3 || threat.fedTank || manual.has('tanks'), 'Pull Yourself Together': r.spell.slug === 'purify' && threat.active.has('heavyCC'), 'Weakness Finder': n('asBasic') >= 2 || manual.has('asBasic') };
+    r.loadoutSwaps.talents.forEach(c => { if (!calls[c.to]) note('a talent changed without a reason', `${c.from} -> ${c.to}`); });
+    if (lane === 'Jungle' && r.loadoutSwaps.talents.some(c => c.slot === 1)) note("the jungler's talent for the Lord changed", `${talents}`);
+    if (lane !== 'Jungle' && calls.Tenacity && ['bargain-hunter', 'festival-of-blood'].includes(tired) && !['tenacity', 'pull-yourself-together'].includes(talents[1])) note('no Tenacity against three burst heroes', `${talents}`);
     // 6. Finished items that can be bought together, and swaps that name an enemy.
     if (new Set(items).size !== 6) note('not six different items', `${items}`);
     if (items.some(s => !e.isFinished(s) && !hero.builds.some(b => b.items.some(i => (i.slug || i) === s)))) note('an unfinished item', `${items}`);
