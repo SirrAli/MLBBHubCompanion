@@ -1,7 +1,31 @@
 // ==================== CHAIN PICKER MODAL (5 REAL LANES + ✓ DONE AUTO-COMPUTE + ★ STAR!) ====================
 // A floating window in landscape is too low for a title bar and a search box above the heroes.
 const isSlimPicker = () => IS_OVERLAY && window.matchMedia('(max-height: 480px)').matches;
+// A tap counts only on what the finger went down on. The page can redraw, or the picker can open, between the press
+// and the click, and that click would pick whatever appeared under the finger. The second half of a double tap on a
+// slot is ignored too: nobody finds a hero this soon after the picker opens.
+const PICKER_SETTLE_MS = 250;
+let _pickerOpenedAt = 0;
+let _pressStartedAt = 0;
+let _pressedOn = '';
+const actionUnder = (target) => {
+  const el = target.closest('[data-action]');
+  return el ? JSON.stringify(el.dataset) : '';
+};
+document.addEventListener('pointerdown', (e) => { _pressStartedAt = Date.now(); _pressedOn = actionUnder(e.target); }, true);
+document.addEventListener('click', (e) => {
+  const startedAt = _pressStartedAt;
+  _pressStartedAt = 0;
+  if (!startedAt) return; // a click without a press, as from a screen reader
+  const opening = startedAt < _pickerOpenedAt + PICKER_SETTLE_MS && e.target.closest('#picker-modal');
+  if (opening || (_pressedOn && _pressedOn !== actionUnder(e.target))) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
+
 function openPicker(opts) {
+  if ($('picker-modal').matches('.hidden, .modal-backdrop-closing')) _pickerOpenedAt = Date.now();
   const slot = (opts && opts.slot) || 'you';
   let defaultLane = 'All';
   if (!opts || opts.mode === 'draft') {
@@ -39,13 +63,6 @@ function nextEmptyEnemySlot(curIdx) {
 function openNextEnemyPicker() {
   const idx = nextEmptyEnemySlot(4);
   if (idx !== null) openPicker({ mode:'draft', slot:'e' + idx });
-}
-
-// The first thing a new draft needs is the enemies, so the floating window starts there.
-function offerFirstEnemy() {
-  if (!IS_OVERLAY || !state.db || state.lastAnalysis || state.draft.enemies.some(Boolean)) return;
-  if (state.tab !== 'draft' || document.querySelector('div[id$="-modal"]:not(.hidden)')) return;
-  openNextEnemyPicker();
 }
 
 function renderPickerModal() {

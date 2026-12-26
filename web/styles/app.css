@@ -291,6 +291,9 @@ button[data-action]:active { transform: scale(0.955); }
   100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
 }
 .hit-larger::after { content: ''; position: absolute; inset: -6px; }
+/* On an enemy card they grow towards the corner, not over the hero, which opens the picker or is dragged. */
+.enemy-drag-card .hit-larger.left-1::after { inset: -6px -1px -1px -6px; }
+.enemy-drag-card .hit-larger.right-1::after { inset: -6px -6px -1px -1px; }
 .section-focus-flash { animation: sectionFocusFlash 0.42s ease-out; border-radius: 0.85rem; }
 
 /* Tier crests: solid, with clipped corners */
